@@ -63,7 +63,7 @@ The owner delegated this selection to Claude on 2026-12-23.
 - A login page that shows the family crest.
 - Photo albums. All members see all albums. A member can share one album with guests through a link and a password.
 - A family tree. Each person on the tree opens an info screen with a picture, files and facts.
-- Stories that make the family history.
+- Stories that make the family history. Each member can add photos to a story.
 - Events. A member creates an event and Fado notifies the family by email.
 - Birthdays and anniversaries from the tree go into the events.
 - A member answers an event with one button. The server sends a reminder two days before an event. A member can stop the emails about events.

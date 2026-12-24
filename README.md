@@ -275,6 +275,7 @@ A member can share one album with people who have no account.
 - **Removed person:** a story keeps the id of a person with no database link. If a member removes the person, the name in the text is plain text. If a member puts the person back, the link comes back.
 - **Versions:** the server keeps the story as it was before each change. A member can put an earlier version back. The story of that moment then becomes a version too.
 - **Remove:** when a member removes a story, the rows stay. The form then shows a button that puts it back.
+- **Photos:** each member can add photos to a story. A photo is in an album or with a story, never both. The server makes the two sizes as for a photo of an album. A change of the text does not change the photos, and the versions do not include them. A guest never gets a photo of a story.
 - **Text that is not saved:** the browser keeps the text of the form in its local storage until the member saves or goes back. Thus a closed page does not lose the text.
 
 ## Events

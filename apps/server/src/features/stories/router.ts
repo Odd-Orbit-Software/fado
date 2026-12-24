@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { Database } from "../../db/client.ts";
 import { account, story, storyVersion } from "../../db/schema.ts";
 import { memberProcedure, router } from "../../trpc/trpc.ts";
+import { photosOf } from "../albums/router.ts";
 
 const idInput = z.object({ id: z.uuid() });
 const NO_STORY = new TRPCError({ code: "NOT_FOUND", message: "This story does not exist." });
@@ -112,6 +113,8 @@ export const storyRouter = router({
       isChanged: versions.length > 0,
       /** The earlier versions, the newest first. */
       versions,
+      /** The photos that members added to the story. A change of the text does not change them. */
+      photos: await photosOf(ctx.db, { storyId: one.id }),
     };
   }),
 

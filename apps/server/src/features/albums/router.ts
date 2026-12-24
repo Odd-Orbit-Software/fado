@@ -36,8 +36,8 @@ async function getAlbum(db: Reader, id: string) {
   return row;
 }
 
-/** The photos of an album that a member did not remove, in their order. */
-async function photosOf(db: Reader, albumId: string) {
+/** The photos of an album, or the photos with a story, that a member did not remove, in their order. */
+export async function photosOf(db: Reader, home: { albumId: string } | { storyId: string }) {
   const rows = await db
     .select({
       id: photo.id,
@@ -49,7 +49,12 @@ async function photosOf(db: Reader, albumId: string) {
     })
     .from(photo)
     .leftJoin(account, eq(photo.addedBy, account.id))
-    .where(and(eq(photo.albumId, albumId), isNull(photo.removedAt)))
+    .where(
+      and(
+        "albumId" in home ? eq(photo.albumId, home.albumId) : eq(photo.storyId, home.storyId),
+        isNull(photo.removedAt),
+      ),
+    )
     .orderBy(asc(photo.seq));
   return rows.map((row) => ({ ...row, ...photoUrlsFor(row.id) }));
 }
@@ -82,7 +87,7 @@ export const albumRouter = router({
         createdAt: photo.createdAt,
       })
       .from(photo)
-      .where(isNull(photo.removedAt))
+      .where(and(isNull(photo.removedAt), isNotNull(photo.albumId)))
       .orderBy(asc(photo.seq));
     const byAlbum = Map.groupBy(photos, (row) => row.albumId);
 
@@ -133,7 +138,7 @@ export const albumRouter = router({
         row.shareToken === null || row.sharePassword === null
           ? null
           : { link: shareLink(ctx.config.publicUrl, row.shareToken), password: row.sharePassword },
-      photos: await photosOf(ctx.db, row.id),
+      photos: await photosOf(ctx.db, { albumId: row.id }),
     };
   }),
 

@@ -122,6 +122,11 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
       putBack: () => pretend(),
       remove: () => pretend(),
       restore: () => pretend(),
+      addPhoto: () => pretend(),
+      refresh: () => pretend(),
+      setCaption: () => pretend(),
+      removePhoto: () => pretend(),
+      restorePhoto: () => pretend(),
     },
   });
   const treePage = useTreePage({

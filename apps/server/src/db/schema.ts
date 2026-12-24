@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -226,15 +227,17 @@ export const album = pgTable("album", {
   removedAt: timestamp("removed_at", { withTimezone: true }),
 });
 
-/** One photo of an album. The bytes of the photo are in the media folder, in two sizes. */
+/**
+ * One photo. It is in an album or it is with a story, never both.
+ * The bytes of the photo are in the media folder, in two sizes.
+ */
 export const photo = pgTable(
   "photo",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    albumId: uuid("album_id")
-      .notNull()
-      .references(() => album.id, { onDelete: "cascade" }),
-    /** The order of the photos in the album. */
+    albumId: uuid("album_id").references(() => album.id, { onDelete: "cascade" }),
+    storyId: uuid("story_id").references((): AnyPgColumn => story.id, { onDelete: "cascade" }),
+    /** The order of the photos in the album or with the story. */
     seq: bigint("seq", { mode: "number" }).notNull().generatedAlwaysAsIdentity(),
     /** The place of the large picture in the media folder. */
     path: text("path").notNull(),
@@ -250,7 +253,11 @@ export const photo = pgTable(
     /** When a member removed the photo. A removed photo can come back. */
     removedAt: timestamp("removed_at", { withTimezone: true }),
   },
-  (table) => [index("photo_album_seq").on(table.albumId, table.seq)],
+  (table) => [
+    index("photo_album_seq").on(table.albumId, table.seq),
+    index("photo_story_seq").on(table.storyId, table.seq),
+    check("photo_one_home", sql`(${table.albumId} is null) <> (${table.storyId} is null)`),
+  ],
 );
 
 /**

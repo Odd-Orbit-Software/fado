@@ -1,5 +1,9 @@
 import { storyExcerpt, storyPeople } from "@app/shared";
+import type { PhotoView } from "../features/albums/words.ts";
 import type { StorySummary, StoryView } from "../features/stories/words.ts";
+import boat from "./samples/boat.webp";
+import harbour from "./samples/dingle-1.webp";
+import pier from "./samples/pier.webp";
 
 /** The people on the sample tree who wrote the stories. */
 const WRITERS: Record<string, string> = {
@@ -32,7 +36,24 @@ const story = (
   updatedByName: by,
   isChanged: false,
   versions: [],
+  photos: [],
   ...more,
+});
+
+const photo = (
+  id: string,
+  url: string,
+  [width, height]: [number, number],
+  caption: string | null,
+): PhotoView => ({
+  id,
+  smallUrl: url,
+  fullUrl: url,
+  width,
+  height,
+  caption,
+  addedByName: "Peg Daly",
+  createdAt: "2026-11-03T10:05:00Z",
 });
 
 /** The stories of the sample family. They are fiction, as the family is. */
@@ -54,6 +75,13 @@ They were married in 1934. He kept the cap.`,
       ["Tom", "p-tom"],
       ["Kit", "p-kit"],
     ],
+    {
+      photos: [
+        photo("t-pier", pier, [609, 696], "The pier at Dingle, where Kit stood"),
+        photo("t-boat", boat, [1000, 679], "A boat of the Dingle crew"),
+        photo("t-harbour", harbour, [480, 480], null),
+      ],
+    },
   ),
   story(
     "s-creamery",

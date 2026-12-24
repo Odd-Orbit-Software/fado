@@ -59,10 +59,10 @@ export const saveFile = (personId: string, name: string, file: File) =>
       "Use a PDF document or a picture. The picture can be JPEG, HEIC, PNG, WebP, GIF, TIFF or AVIF.",
   });
 
-/** Sends one photo of an album to the server. */
-export const savePhoto = (albumId: string, photo: File) =>
+/** Sends one photo of an album, or one photo of a story, to the server. */
+export const savePhoto = (homeId: string, photo: File, home: "album" | "story" = "album") =>
   sendFile<{ id: string }>({
-    url: `/api/media/album/${albumId}/photos`,
+    url: `/api/media/${home}/${homeId}/photos`,
     method: "POST",
     file: photo,
     tooLarge: "A photo can be 30 MB at most.",

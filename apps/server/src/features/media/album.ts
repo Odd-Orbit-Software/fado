@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { and, eq, isNull } from "drizzle-orm";
-import type { FastifyInstance } from "fastify";
-import { album, photo } from "../../db/schema.ts";
+import { and, eq, isNull, or } from "drizzle-orm";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { album, photo, story } from "../../db/schema.ts";
 import type { Services } from "../../trpc/trpc.ts";
 import { GUEST_COOKIE, guestCanSee } from "../albums/guests.ts";
 import { photoUrlsFor } from "../albums/photo-url.ts";
@@ -33,12 +33,13 @@ export async function preparePhoto(upload: Buffer) {
   return { full: full.data, small: small.data, width: full.info.width, height: full.info.height };
 }
 
-/** Adds the routes that store and serve the photos of the albums. */
+/** Adds the routes that store and serve the photos of the albums and of the stories. */
 export function registerAlbumMediaRoutes(app: FastifyInstance, services: Services) {
   const { db, config } = services;
   const mediaRoot = path.resolve(config.mediaDir);
 
-  // A member gets each photo. A guest gets the photos of an album that the guest opened.
+  // A member gets each photo. A guest gets the photos of an album that the guest opened,
+  // and never a photo of a story.
   app.get("/api/media/photo/:id/:size", async (request, reply) => {
     const { id, size } = request.params as { id: string; size: string };
     const [row] =
@@ -46,8 +47,15 @@ export function registerAlbumMediaRoutes(app: FastifyInstance, services: Service
         ? await db
             .select({ albumId: photo.albumId, path: photo.path, smallPath: photo.smallPath })
             .from(photo)
-            .innerJoin(album, eq(photo.albumId, album.id))
-            .where(and(eq(photo.id, id), isNull(photo.removedAt), isNull(album.removedAt)))
+            .leftJoin(album, and(eq(photo.albumId, album.id), isNull(album.removedAt)))
+            .leftJoin(story, and(eq(photo.storyId, story.id), isNull(story.removedAt)))
+            .where(
+              and(
+                eq(photo.id, id),
+                isNull(photo.removedAt),
+                or(eq(album.id, photo.albumId), eq(story.id, photo.storyId)),
+              ),
+            )
         : [];
     const sessionToken = request.cookies[SESSION_COOKIE];
     const member =
@@ -55,6 +63,7 @@ export function registerAlbumMediaRoutes(app: FastifyInstance, services: Service
     const canSee =
       member !== null ||
       (row !== undefined &&
+        row.albumId !== null &&
         (await guestCanSee(db, request.cookies[GUEST_COOKIE] ?? null, row.albumId)));
     if (!canSee) {
       return reply.code(401).send({ error: "Sign in first." });
@@ -96,53 +105,59 @@ export function registerAlbumMediaRoutes(app: FastifyInstance, services: Service
       (_request, body, done) => done(null, body),
     );
 
-    scope.post("/api/media/album/:id/photos", async (request, reply) => {
-      const sessionToken = request.cookies[SESSION_COOKIE];
-      const member =
-        sessionToken === undefined ? null : await findAccountBySessionToken(db, sessionToken);
-      if (member === null) {
-        return reply.code(401).send({ error: "Sign in first." });
-      }
-      const { id } = request.params as { id: string };
-      const [owner] = UUID.test(id)
-        ? await db
-            .select({ id: album.id })
-            .from(album)
-            .where(and(eq(album.id, id), isNull(album.removedAt)))
-        : [];
-      if (owner === undefined) {
-        return reply.code(404).send({ error: "This album does not exist." });
-      }
-      const body = request.body;
-      // The first bytes show the type of the file. Then the picture must also open.
-      const prepared = Buffer.isBuffer(body) ? await preparePhoto(body).catch(() => null) : null;
-      if (prepared === null) {
-        return reply.code(415).send({ error: "The site cannot read this file as a photo." });
-      }
+    /** Stores the photo of a request in the album or with the story of the address. */
+    const addPhotoTo = (home: "album" | "story") =>
+      async function addPhoto(request: FastifyRequest, reply: FastifyReply) {
+        const sessionToken = request.cookies[SESSION_COOKIE];
+        const member =
+          sessionToken === undefined ? null : await findAccountBySessionToken(db, sessionToken);
+        if (member === null) {
+          return reply.code(401).send({ error: "Sign in first." });
+        }
+        const { id } = request.params as { id: string };
+        const table = home === "album" ? album : story;
+        const [owner] = UUID.test(id)
+          ? await db
+              .select({ id: table.id })
+              .from(table)
+              .where(and(eq(table.id, id), isNull(table.removedAt)))
+          : [];
+        if (owner === undefined) {
+          return reply.code(404).send({ error: `This ${home} does not exist.` });
+        }
+        const body = request.body;
+        // The first bytes show the type of the file. Then the picture must also open.
+        const prepared = Buffer.isBuffer(body) ? await preparePhoto(body).catch(() => null) : null;
+        if (prepared === null) {
+          return reply.code(415).send({ error: "The site cannot read this file as a photo." });
+        }
 
-      // The names come from the contents of the pictures, never from the browser.
-      const hash = createHash("sha256").update(prepared.full).digest("hex");
-      const folder = `album/${owner.id}`;
-      await mkdir(path.join(mediaRoot, folder), { recursive: true });
-      await Promise.all([
-        writeFile(path.join(mediaRoot, `${folder}/${hash}.webp`), prepared.full),
-        writeFile(path.join(mediaRoot, `${folder}/${hash}-small.webp`), prepared.small),
-      ]);
-      const [created] = await db
-        .insert(photo)
-        .values({
-          albumId: owner.id,
-          path: `${folder}/${hash}.webp`,
-          smallPath: `${folder}/${hash}-small.webp`,
-          width: prepared.width,
-          height: prepared.height,
-          addedBy: member.id,
-        })
-        .returning({ id: photo.id });
-      if (created === undefined) {
-        return reply.code(500).send({ error: "The site could not save the photo." });
-      }
-      return { id: created.id, ...photoUrlsFor(created.id) };
-    });
+        // The names come from the contents of the pictures, never from the browser.
+        const hash = createHash("sha256").update(prepared.full).digest("hex");
+        const folder = `${home}/${owner.id}`;
+        await mkdir(path.join(mediaRoot, folder), { recursive: true });
+        await Promise.all([
+          writeFile(path.join(mediaRoot, `${folder}/${hash}.webp`), prepared.full),
+          writeFile(path.join(mediaRoot, `${folder}/${hash}-small.webp`), prepared.small),
+        ]);
+        const [created] = await db
+          .insert(photo)
+          .values({
+            ...(home === "album" ? { albumId: owner.id } : { storyId: owner.id }),
+            path: `${folder}/${hash}.webp`,
+            smallPath: `${folder}/${hash}-small.webp`,
+            width: prepared.width,
+            height: prepared.height,
+            addedBy: member.id,
+          })
+          .returning({ id: photo.id });
+        if (created === undefined) {
+          return reply.code(500).send({ error: "The site could not save the photo." });
+        }
+        return { id: created.id, ...photoUrlsFor(created.id) };
+      };
+
+    scope.post("/api/media/album/:id/photos", addPhotoTo("album"));
+    scope.post("/api/media/story/:id/photos", addPhotoTo("story"));
   });
 }

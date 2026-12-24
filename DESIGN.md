@@ -394,6 +394,7 @@ Each size is a number of stage units (see Layout). The token values are the size
 - **The people of a story:** a list of rows below the text. Each row has the trunk mark of the person as in the year of the story. Beside it are the name, the age in that year and the relation to the member.
 - **From 60rem:** the list of people is at the right of the text and stays in view. The paragraph at one third of the height of the screen has a line of 0.125rem in ink at its left. The people of that paragraph are in black. The other people are in the grey `#8a8a8a`. If the paragraph has no linked name, all people are in black.
 - **The form:** one column, 34rem wide at most. The text field is in Brygada 1918, 1.125rem, and gets taller with its text. Each question about a name has a line of 0.1875rem in ink at its left. A person in a question is a row with a trunk mark and a quiet button.
+- **The photos of a story:** a section below the text with the title "Photos", in the rows of an album. The button "Add photos" is the second button of the page, with a line and no fill. Each photo opens the page of one photo, as in an album. The title of the story is above the photo.
 - **A story on a trunk:** a ring with a story has a dot in ink on the line of the chosen year. The radius of the dot is 3.4 units.
 
 ### The event pages

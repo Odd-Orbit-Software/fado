@@ -9,23 +9,30 @@ const dayWords = (date: string | Date) =>
     .toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
     .replaceAll(" ", "\u00a0");
 
-/** One photo for a member, with the caption and what the member can do with the photo. */
+/**
+ * One photo for a member, with the caption and what the member can do with the photo.
+ * The photo is in an album or with a story. Only an album has a cover.
+ */
 export function PhotoPage({
   album,
+  story,
   photoId,
   onCaption,
   onCover,
   onRemove,
   onRestore,
 }: {
-  album: AlbumView;
+  album: Pick<AlbumView, "id" | "name" | "photos" | "coverPhotoId">;
+  /** For a photo of a story: `album` then has the id, the title and the photos of the story. */
+  story?: boolean;
   photoId: string;
   onCaption(caption: string): Promise<void>;
-  onCover(): Promise<void>;
+  onCover?(): Promise<void>;
   onRemove(): Promise<void>;
   onRestore(): Promise<void>;
 }) {
-  const home = `/photos/${album.id}`;
+  const isStory = story === true;
+  const home = isStory ? `/stories/${album.id}` : `/photos/${album.id}`;
   const photo = album.photos.find((one) => one.id === photoId);
   const [caption, setCaption] = useState(photo?.caption ?? "");
   // True after the member removed this photo on this page: the page then offers to put it back.
@@ -41,7 +48,11 @@ export function PhotoPage({
     return (
       <div className={ui.narrow}>
         <h1 className={ui.title}>The photo is removed</h1>
-        <p className={ui.pageText}>It is not in the album “{album.name}” now.</p>
+        <p className={ui.pageText}>
+          {isStory
+            ? `It is not with the story “${album.name}” now.`
+            : `It is not in the album “${album.name}” now.`}
+        </p>
         {more.message}
         <div className={`${ui.actions} ${styles.albumActions}`}>
           <Button
@@ -58,7 +69,7 @@ export function PhotoPage({
             Put the photo back
           </Button>
           <ButtonLink to={home} plain>
-            Go to the album
+            {isStory ? "Go to the story" : "Go to the album"}
           </ButtonLink>
         </div>
       </div>
@@ -80,6 +91,7 @@ export function PhotoPage({
       albumName={album.name}
       toAlbum={home}
       toPhoto={(id) => `${home}/photo/${id}`}
+      isStory={isStory}
     >
       {photo !== undefined && (
         <div className={styles.about}>
@@ -107,7 +119,7 @@ export function PhotoPage({
             )}
             {more.message}
             <div className={ui.actions}>
-              {isCover || wasCover.current ? (
+              {onCover === undefined ? null : isCover || wasCover.current ? (
                 <p className={ui.note}>This photo shows the album in the list of albums.</p>
               ) : (
                 <Button

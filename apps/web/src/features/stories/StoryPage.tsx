@@ -9,6 +9,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageLink } from "../../lib/route.tsx";
 import { ButtonLink, uiStyles as ui } from "../../ui/ui.tsx";
+import { PhotoGrid, useAddPhotos } from "../albums/Photos.tsx";
 import { PersonRow } from "../people/PersonRow.tsx";
 import { dayOf, kinWords, lifeYears } from "../people/words.ts";
 import styles from "./Stories.module.css";
@@ -45,6 +46,8 @@ export function StoryPage({
   now,
   before,
   after,
+  onAddPhoto,
+  onAdded,
 }: {
   story: StoryView;
   tree: TreeData;
@@ -53,7 +56,13 @@ export function StoryPage({
   /** The stories before and after this story in the family history. */
   before: StorySummary | null;
   after: StorySummary | null;
+  /** Sends one photo to the site. */
+  onAddPhoto(photo: File): Promise<void>;
+  /** Gets the story again after the last photo. */
+  onAdded(): Promise<void>;
 }) {
+  const add = useAddPhotos({ onAddPhoto, onAdded });
+  const home = `/stories/${story.id}`;
   const today = dayOf(now);
   const year = storyYear(story);
   const graph = useMemo(() => buildKinGraph(tree), [tree]);
@@ -151,6 +160,22 @@ export function StoryPage({
         </aside>
       )}
 
+      <section className={styles.photos} aria-labelledby="story-photos">
+        <h2 className={ui.sectionTitle} id="story-photos">
+          Photos
+        </h2>
+        {story.photos.length === 0 ? (
+          <p className={styles.photosNote}>
+            This story has no photos yet. A photo of the people or of the place helps the family to
+            see the story.
+          </p>
+        ) : (
+          <PhotoGrid photos={story.photos} toPhoto={(photoId) => `${home}/photo/${photoId}`} />
+        )}
+        <div className={styles.photosAdd}>{add.button(true)}</div>
+        {add.message}
+      </section>
+
       <footer className={styles.foot}>
         <p className={ui.note}>
           {story.createdByName ?? "A member"} wrote this story on {dayWords(story.createdAt)}.
@@ -158,7 +183,7 @@ export function StoryPage({
             ` ${story.updatedByName ?? "A member"} changed it on ${dayWords(story.updatedAt)}.`}
         </p>
         <p>
-          <ButtonLink to={`/stories/${story.id}/edit`} plain>
+          <ButtonLink to={`${home}/edit`} plain>
             Change the story
           </ButtonLink>
         </p>

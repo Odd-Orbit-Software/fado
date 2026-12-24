@@ -135,6 +135,25 @@
   font-size: 0.9375rem;
 }
 
+/* The photos of the story are below the text, in rows as in an album. */
+.photos {
+  max-width: 40rem;
+  margin-top: 2.75rem;
+}
+
+.photos ul {
+  margin-top: 1rem;
+}
+
+.photosNote {
+  margin-top: 0.5rem;
+  color: var(--soft);
+}
+
+.photosAdd {
+  margin-top: 1.25rem;
+}
+
 .foot {
   display: grid;
   gap: 1rem;
@@ -306,6 +325,7 @@
 
   .head,
   .text,
+  .photos,
   .foot {
     grid-column: 1;
   }
@@ -313,7 +333,7 @@
   .people {
     position: sticky;
     top: 2.5rem;
-    grid-row: 2 / span 2;
+    grid-row: 2 / span 3;
     grid-column: 2;
     max-height: calc(100svh - 5rem);
     margin-top: 2rem;

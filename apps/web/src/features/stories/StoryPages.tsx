@@ -2,13 +2,14 @@ import type { StoryFields, TreeData } from "@app/shared";
 import type { ReactNode } from "react";
 import { useGo } from "../../lib/route.tsx";
 import { ButtonLink, PageTitle, uiStyles as ui } from "../../ui/ui.tsx";
+import { PhotoPage } from "../albums/PhotoPage.tsx";
 import { StoriesPage } from "./StoriesPage.tsx";
 import { StoryForm } from "./StoryForm.tsx";
 import { StoryPage } from "./StoryPage.tsx";
 import { byTime, type StorySummary, type StoryView } from "./words.ts";
 
 const NEW = /^\/stories\/new(?:\/with\/([^/]+))?$/;
-const STORY = /^\/stories\/([^/]+)(\/edit)?$/;
+const STORY = /^\/stories\/([^/]+)(?:\/(edit|photo\/([^/]+)))?$/;
 
 /** True for the address of a page of the stories. */
 export const isStoryPath = (path: string) =>
@@ -28,6 +29,12 @@ export type StoryActions = {
   putBack(storyId: string, versionId: string): Promise<void>;
   remove(storyId: string): Promise<void>;
   restore(storyId: string): Promise<void>;
+  /** Sends one photo. `refresh` then gets the story again. */
+  addPhoto(storyId: string, photo: File): Promise<void>;
+  refresh(): Promise<void>;
+  setCaption(photoId: string, caption: string): Promise<void>;
+  removePhoto(photoId: string): Promise<void>;
+  restorePhoto(photoId: string): Promise<void>;
 };
 
 function Wait({ title, text, back }: { title: string; text: string; back?: boolean }) {
@@ -151,6 +158,23 @@ export function useStoryPage({
       ),
     };
   }
+  const photoId = STORY.exec(path)?.[3];
+  if (photoId !== undefined) {
+    return {
+      title: story.title,
+      page: (
+        <PhotoPage
+          key={photoId}
+          album={{ id: story.id, name: story.title, photos: story.photos, coverPhotoId: null }}
+          story
+          photoId={photoId}
+          onCaption={(caption) => actions.setCaption(photoId, caption)}
+          onRemove={() => actions.removePhoto(photoId)}
+          onRestore={() => actions.restorePhoto(photoId)}
+        />
+      ),
+    };
+  }
   const order = typeof stories === "string" ? [] : byTime(stories);
   const at = order.findIndex((one) => one.id === story.id);
   return {
@@ -164,6 +188,8 @@ export function useStoryPage({
         now={now}
         before={at > 0 ? (order[at - 1] ?? null) : null}
         after={at === -1 ? null : (order[at + 1] ?? null)}
+        onAddPhoto={(photo) => actions.addPhoto(story.id, photo)}
+        onAdded={actions.refresh}
       />
     ),
   };

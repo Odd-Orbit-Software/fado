@@ -57,6 +57,13 @@
       "when": 1798077033770,
       "tag": "0007_tour",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798078624197,
+      "tag": "0008_story_photos",
+      "breakpoints": true
     }
   ]
 }

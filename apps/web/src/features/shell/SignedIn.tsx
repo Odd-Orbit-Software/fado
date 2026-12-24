@@ -210,6 +210,16 @@ function Pages({ family, account }: { family: Family; account: Account }) {
         await refresh(api.story.list.queryKey());
       },
       restore: (id) => changeStory(client.story.restore.mutate({ id })),
+      addPhoto: async (id, photo) => {
+        await savePhoto(id, photo, "story");
+      },
+      refresh: async () => {
+        await refresh(api.story.get.queryKey());
+      },
+      setCaption: (photoId, caption) =>
+        changeStory(client.album.setCaption.mutate({ photoId, caption })),
+      removePhoto: (photoId) => changeStory(client.album.removePhoto.mutate({ photoId })),
+      restorePhoto: (photoId) => changeStory(client.album.restorePhoto.mutate({ photoId })),
     },
   });
 

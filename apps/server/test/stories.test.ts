@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { family } from "../src/db/schema.ts";
 import { startTestApp, type TestApp } from "./harness.ts";
@@ -131,5 +132,62 @@ describe("stories", () => {
 
     await nora.mutate("story.restore", { id });
     expect((await nora.query("story.list")).data).toHaveLength(1);
+  });
+
+  describe("the photos of a story", () => {
+    const picture = () =>
+      sharp({ create: { width: 300, height: 200, channels: 3, background: "#786040" } })
+        .jpeg()
+        .toBuffer();
+    const upload = async (browser: typeof nora, storyId: string) =>
+      browser.request({
+        method: "POST",
+        url: `/api/media/story/${storyId}/photos`,
+        body: await picture(),
+        type: "application/octet-stream",
+      });
+
+    it("adds photos to a story, in the order of the uploads", async () => {
+      const id = await write();
+      expect((await read(id)).photos).toEqual([]);
+      const first = (await upload(nora, id)).json().id;
+      const second = (await upload(sean, id)).json().id;
+      const { photos } = await read(id);
+      expect(photos.map((one: { id: string }) => one.id)).toEqual([first, second]);
+      expect(photos[1]).toMatchObject({ width: 300, height: 200, addedByName: "Seán" });
+
+      const shown = await nora.request({ method: "GET", url: photos[0].fullUrl });
+      expect(shown.headers["content-type"]).toBe("image/webp");
+      // The photos of a story are not in the list of albums.
+      expect((await nora.query("album.list")).data).toEqual([]);
+    });
+
+    it("keeps the photos when a member changes the text", async () => {
+      const id = await write();
+      await upload(nora, id);
+      await sean.mutate("story.update", { id, ...FIELDS, body: "Mick lit the lamp." });
+      expect((await read(id)).photos).toHaveLength(1);
+    });
+
+    it("sets a caption, removes a photo and puts it back", async () => {
+      const id = await write();
+      const photoId = (await upload(nora, id)).json().id;
+      await nora.mutate("album.setCaption", { photoId, caption: "The shed in 1975" });
+      expect((await read(id)).photos[0].caption).toBe("The shed in 1975");
+      await nora.mutate("album.removePhoto", { photoId });
+      expect((await read(id)).photos).toEqual([]);
+      await nora.mutate("album.restorePhoto", { photoId });
+      expect((await read(id)).photos).toHaveLength(1);
+    });
+
+    it("gives no photo of a story to a visitor, and none of a removed story", async () => {
+      const id = await write();
+      const { fullUrl } = (await upload(nora, id)).json();
+      expect((await t.browser().request({ method: "GET", url: fullUrl })).statusCode).toBe(401);
+      expect((await upload(t.browser(), id)).statusCode).toBe(401);
+      await nora.mutate("story.remove", { id });
+      expect((await nora.request({ method: "GET", url: fullUrl })).statusCode).toBe(404);
+      expect((await upload(nora, id)).statusCode).toBe(404);
+    });
   });
 });

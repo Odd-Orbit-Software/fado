@@ -1,4 +1,5 @@
 import type { StoryFields } from "@app/shared";
+import type { PhotoView } from "../albums/words.ts";
 import { dateWords } from "../people/words.ts";
 
 /** A story in a list: the start of its text and the ids of its people. */
@@ -31,6 +32,8 @@ export type StoryView = StoryFields & {
   updatedByName: string | null;
   isChanged: boolean;
   versions: StoryVersionView[];
+  /** The photos that members added to the story. */
+  photos: PhotoView[];
 };
 
 /** The year of a story, or null when the family does not know it. */
