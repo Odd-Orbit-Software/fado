@@ -220,6 +220,29 @@ export const personFile = pgTable(
 );
 
 /**
+ * A date in the life of a person that a member added, for example "Moved to Dublin".
+ * The births, the weddings and the deaths are not here: the tree has them already.
+ */
+export const personMilestone = pgTable(
+  "person_milestone",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    /** A year, a year and a month, or a full date. */
+    date: text("date").notNull(),
+    /** What happened, in the words of the member. */
+    text: text("text").notNull(),
+    /** Null when the account does not exist any more. */
+    addedBy: uuid("added_by").references(() => account.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("person_milestone_person").on(table.personId)],
+);
+
+/**
  * A photo album. Each member sees each album. A member can share one album with guests:
  * the guests get a link and a password.
  */
@@ -342,7 +365,7 @@ export const treeChange = pgTable(
     accountId: uuid("account_id").references(() => account.id, { onDelete: "set null" }),
     /** `accountLink` is the link from an account to the person on the tree who is that member. */
     entity: text("entity", {
-      enum: ["person", "parentLink", "partnership", "accountLink", "personFile"],
+      enum: ["person", "parentLink", "partnership", "accountLink", "personFile", "personMilestone"],
     }).notNull(),
     /** The row before the change. Null when the change made the row. */
     before: jsonb("before"),

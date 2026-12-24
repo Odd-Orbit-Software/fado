@@ -1,5 +1,6 @@
 import {
   displayName,
+  milestoneFieldsSchema,
   parentKindSchema,
   partialDateSchema,
   partnershipKindSchema,
@@ -16,6 +17,7 @@ import {
   partnership,
   person,
   personFile,
+  personMilestone,
   photoPerson,
   recipe,
   recipeVersion,
@@ -40,6 +42,14 @@ async function getPerson(tx: Pick<Tx, "select">, id: string) {
   const [row] = await tx.select().from(person).where(eq(person.id, id));
   if (row === undefined) {
     throw new TRPCError({ code: "NOT_FOUND", message: "This person is not on the tree." });
+  }
+  return row;
+}
+
+async function getMilestone(tx: Pick<Tx, "select">, id: string) {
+  const [row] = await tx.select().from(personMilestone).where(eq(personMilestone.id, id));
+  if (row === undefined) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "This date does not exist." });
   }
   return row;
 }
@@ -158,10 +168,19 @@ async function addRelation(action: Action, personId: string, relation: RelationT
 export const treeRouter = router({
   /** The whole tree. A family tree is small, so the browser gets all of it in one answer. */
   get: memberProcedure.query(async ({ ctx }) => {
-    const [people, parentLinks, partnerships] = await Promise.all([
+    const [people, parentLinks, partnerships, milestones] = await Promise.all([
       ctx.db.select().from(person),
       ctx.db.select().from(parentLink),
       ctx.db.select().from(partnership),
+      ctx.db
+        .select({
+          id: personMilestone.id,
+          personId: personMilestone.personId,
+          date: personMilestone.date,
+          text: personMilestone.text,
+        })
+        .from(personMilestone)
+        .orderBy(personMilestone.date, personMilestone.createdAt),
     ]);
     return {
       /** The person who the member is, so the tree can show "your grandmother". */
@@ -174,8 +193,74 @@ export const treeRouter = router({
       })),
       parentLinks,
       partnerships,
+      /** The dates that members added to the lives of people. */
+      milestones,
     };
   }),
+
+  /** Adds a date to the life of a person, for example "Moved to Dublin". An undo removes it. */
+  addMilestone: memberProcedure
+    .input(z.object({ personId: z.uuid(), fields: milestoneFieldsSchema }))
+    .mutation(({ ctx, input }) =>
+      ctx.db.transaction(async (tx) => {
+        const owner = await getPerson(tx, input.personId);
+        assertCanChange(ctx.account, owner);
+        const action = startAction(
+          tx,
+          ctx.account.id,
+          `added a date to the life of ${displayName(owner)}`,
+        );
+        const [created] = await tx
+          .insert(personMilestone)
+          .values({ personId: owner.id, ...input.fields, addedBy: ctx.account.id })
+          .returning();
+        if (created === undefined) {
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        }
+        await record(action, "personMilestone", null, created);
+        return { id: created.id, actionId: action.actionId };
+      }),
+    ),
+
+  /** Changes a date in the life of a person. An undo puts the earlier date back. */
+  updateMilestone: memberProcedure
+    .input(z.object({ id: z.uuid(), fields: milestoneFieldsSchema }))
+    .mutation(({ ctx, input }) =>
+      ctx.db.transaction(async (tx) => {
+        const before = await getMilestone(tx, input.id);
+        const owner = await getPerson(tx, before.personId);
+        assertCanChange(ctx.account, owner);
+        const action = startAction(
+          tx,
+          ctx.account.id,
+          `changed a date in the life of ${displayName(owner)}`,
+        );
+        const [after] = await tx
+          .update(personMilestone)
+          .set({ ...input.fields, updatedAt: new Date() })
+          .where(eq(personMilestone.id, input.id))
+          .returning();
+        await record(action, "personMilestone", before, after ?? null);
+        return { actionId: action.actionId };
+      }),
+    ),
+
+  /** Removes a date from the life of a person. An undo puts it back. */
+  removeMilestone: memberProcedure.input(idInput).mutation(({ ctx, input }) =>
+    ctx.db.transaction(async (tx) => {
+      const before = await getMilestone(tx, input.id);
+      const owner = await getPerson(tx, before.personId);
+      assertCanChange(ctx.account, owner);
+      const action = startAction(
+        tx,
+        ctx.account.id,
+        `removed a date from the life of ${displayName(owner)}`,
+      );
+      await tx.delete(personMilestone).where(eq(personMilestone.id, input.id));
+      await record(action, "personMilestone", before, null);
+      return { actionId: action.actionId };
+    }),
+  ),
 
   /** Adds a person. `relation` joins the new person to a person who is already on the tree. */
   addPerson: memberProcedure
@@ -349,6 +434,18 @@ export const treeRouter = router({
             .returning();
           await record(action, "personFile", file, moved ?? null);
         }
+        const dates = await tx
+          .select()
+          .from(personMilestone)
+          .where(eq(personMilestone.personId, other.id));
+        for (const date of dates) {
+          const [moved] = await tx
+            .update(personMilestone)
+            .set({ personId: keep.id })
+            .where(eq(personMilestone.id, date.id))
+            .returning();
+          await record(action, "personMilestone", date, moved ?? null);
+        }
         await tx.update(account).set({ personId: keep.id }).where(eq(account.personId, other.id));
 
         // The photos, the stories and the recipes have the id of the person and no link in the database.
@@ -477,6 +574,13 @@ export const treeRouter = router({
       const files = await tx.select().from(personFile).where(eq(personFile.personId, input.id));
       for (const file of files) {
         await record(action, "personFile", file, null);
+      }
+      const dates = await tx
+        .select()
+        .from(personMilestone)
+        .where(eq(personMilestone.personId, input.id));
+      for (const date of dates) {
+        await record(action, "personMilestone", date, null);
       }
       const members = await tx
         .select({ id: account.id })

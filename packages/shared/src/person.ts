@@ -25,6 +25,20 @@ export const yearOf = (date: PartialDate) => Number(date.slice(0, 4));
 
 export const sexSchema = z.enum(["female", "male"]);
 
+/**
+ * A date in the life of a person that a member adds, for example "Moved to Dublin".
+ * The tree gives the other dates itself: the births, the weddings and the deaths.
+ */
+export const milestoneFieldsSchema = z.object({
+  date: partialDateSchema,
+  text: z
+    .string()
+    .trim()
+    .min(1, "Say what happened.")
+    .max(200, "The text can have 200 characters at most."),
+});
+export type MilestoneFields = z.infer<typeof milestoneFieldsSchema>;
+
 const shortText = z.string().trim().max(200);
 /** Changes an empty answer to null, so the database does not hold empty text. */
 const optionalText = shortText.nullable().transform((value) => (value === "" ? null : value));

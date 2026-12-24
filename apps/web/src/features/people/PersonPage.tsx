@@ -1,6 +1,7 @@
 import {
   buildKinGraph,
   displayName,
+  lifeEventKey,
   lifeEvents,
   lifeOf,
   type ParentKind,
@@ -201,7 +202,7 @@ export function PersonPage({
               {inYear.length + storiesInYear.length > 0 ? (
                 <ul className={styles.inYear}>
                   {inYear.map((event) => (
-                    <li key={`${event.kind}-${event.other.id}`}>{eventWords(event, person)}</li>
+                    <li key={lifeEventKey(event)}>{eventWords(event, person)}</li>
                   ))}
                   {storiesInYear.map((story) => (
                     <li key={story.id}>
@@ -240,15 +241,20 @@ export function PersonPage({
             </Section>
           )}
 
-          {events.length > 0 && (
-            <Section title={`The years of ${first}`}>
+          <Section title={`The years of ${first}`}>
+            {events.length === 0 ? (
+              <p className={ui.text}>The tree has no dates of {first} yet.</p>
+            ) : (
               <ol className={styles.years}>
                 {events.map((event) => (
-                  <li key={`${event.kind}-${event.other.id}`}>
+                  <li
+                    key={lifeEventKey(event)}
+                    className={event.milestone === undefined ? undefined : styles.ownYear}
+                  >
                     <button
                       type="button"
                       className={styles.yearRow}
-                      aria-pressed={event.year === year}
+                      aria-pressed={life !== null && event.year === year}
                       onClick={() => {
                         choose(event.year);
                         yearPanel.current?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -257,11 +263,25 @@ export function PersonPage({
                       <span className={styles.yearOf}>{event.year}</span>
                       <span>{eventWords(event, person)}</span>
                     </button>
+                    {event.milestone !== undefined && (
+                      <ButtonLink
+                        to={`/person/${person.id}/date/${event.milestone.id}`}
+                        plain
+                        aria-label={`Change the date: ${event.milestone.text}`}
+                      >
+                        Change
+                      </ButtonLink>
+                    )}
                   </li>
                 ))}
               </ol>
-            </Section>
-          )}
+            )}
+            <p className={`${ui.actions} ${styles.afterList}`}>
+              <ButtonLink to={`/person/${person.id}/date/new`} plain>
+                Add a date
+              </ButtonLink>
+            </p>
+          </Section>
 
           <Section title={`Stories with ${first}`}>
             {myStories.length === 0 ? (

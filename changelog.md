@@ -16,7 +16,7 @@ domain of the family.
   width of the page, and touch a part to see its names. People, parents and partners, with a page for
   each person: a photo, the dates, the places, files, and the stories and
   photos that name the person. Each page shows how the person is related
-  to you.
+  to you. A member can add dates to a life, for example "Moved to Dublin".
   After the first sign-in, a new member says which person of the tree
   they are. The site keeps a
   history of each change to the tree, and a member can undo a change.

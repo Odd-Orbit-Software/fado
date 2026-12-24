@@ -1,5 +1,6 @@
 import {
   displayName,
+  type MilestoneFields,
   type PersonFields,
   type RelationTo,
   relativesOf,
@@ -11,6 +12,7 @@ import { useGo } from "../../lib/route.tsx";
 import { ButtonLink, PageTitle, uiStyles as ui } from "../../ui/ui.tsx";
 import type { PersonPhotoView } from "../albums/words.ts";
 import { type CoupleFacts, CouplePage } from "../people/CouplePage.tsx";
+import { LifeDateForm } from "../people/LifeDateForm.tsx";
 import { PersonForm } from "../people/PersonForm.tsx";
 import type { PersonFileView } from "../people/PersonMedia.tsx";
 import { PersonPage } from "../people/PersonPage.tsx";
@@ -21,7 +23,7 @@ import { namesOf } from "../you/who.ts";
 import { type TreeChange, TreePage } from "./TreePage.tsx";
 
 const PERSON =
-  /^\/person\/([^/]+)(?:\/(edit|add\/(parent|partner|child)|ask(?:\/(\d{4}))?|couple\/([^/]+)))?$/;
+  /^\/person\/([^/]+)(?:\/(edit|add\/(parent|partner|child)|ask(?:\/(\d{4}))?|couple\/([^/]+)|date\/([^/]+)))?$/;
 
 /** The drawing of the tree that starts from one person. */
 const FROM = /^\/tree\/from\/([^/]+)$/;
@@ -84,6 +86,10 @@ export type TreeActions = {
   removePicture(personId: string): Promise<void>;
   addFile(personId: string, name: string, file: File): Promise<void>;
   removeFile(fileId: string): Promise<void>;
+  /** Adds a date to the life of a person, for example "Moved to Dublin". */
+  addDate(personId: string, fields: MilestoneFields): Promise<void>;
+  updateDate(dateId: string, fields: MilestoneFields): Promise<void>;
+  removeDate(dateId: string): Promise<void>;
   /** Changes the facts of two partners as a couple. */
   setCouple(personId: string, partnerId: string, facts: CoupleFacts): Promise<void>;
   /** Removes the link between two partners. */
@@ -219,7 +225,7 @@ export function useTreePage({
     };
   }
 
-  const [, id = "", form, as, askYear, partnerId] = PERSON.exec(path) ?? [];
+  const [, id = "", form, as, askYear, partnerId, dateId] = PERSON.exec(path) ?? [];
   const person = tree.people.find((one) => one.id === id);
   const home = `/person/${id}`;
   if (person === undefined || form === undefined) {
@@ -297,6 +303,49 @@ export function useTreePage({
             await actions.removeCouple(id, partnerId);
             go(home);
           }}
+        />
+      ),
+    };
+  }
+  if (dateId !== undefined) {
+    const before = tree.milestones?.find((one) => one.id === dateId && one.personId === id) ?? null;
+    if (dateId !== "new" && before === null) {
+      return {
+        title: "This date is not on the tree",
+        page: (
+          <div className={ui.narrow}>
+            <PageTitle>This date is not on the tree</PageTitle>
+            <p className={ui.pageText}>
+              <ButtonLink to={home} plain>
+                Go to {firstName(person)}
+              </ButtonLink>
+            </p>
+          </div>
+        ),
+      };
+    }
+    return {
+      title: `A date in the life of ${firstName(person)}`,
+      page: (
+        <LifeDateForm
+          key={path}
+          person={person}
+          before={before}
+          backTo={home}
+          onSave={async (fields) => {
+            await (before === null
+              ? actions.addDate(id, fields)
+              : actions.updateDate(before.id, fields));
+            go(home);
+          }}
+          onRemove={
+            before === null
+              ? undefined
+              : async () => {
+                  await actions.removeDate(before.id);
+                  go(home);
+                }
+          }
         />
       ),
     };

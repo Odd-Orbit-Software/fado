@@ -88,6 +88,11 @@ export function eventWords(event: LifeEvent, of: TreePerson) {
       return `${capital(other)}, the ${bySex(event.other, "mother", "father", "parent")} of ${first}, dies.`;
     case "partnerDied":
       return `${capital(other)}, the ${bySex(event.other, "wife", "husband", "partner")} of ${first}, dies.`;
+    case "own": {
+      // The words of the member, with a full stop as the other lines have.
+      const text = event.milestone?.text ?? "";
+      return /[.!?…]$/.test(text) ? text : `${text}.`;
+    }
   }
 }
 

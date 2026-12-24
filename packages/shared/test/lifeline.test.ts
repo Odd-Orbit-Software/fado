@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   generationsOf,
+  lifeEventKey,
   lifeEvents,
   lifeOf,
   relativesOf,
@@ -140,6 +141,38 @@ describe("lifeEvents", () => {
 
   it("gives no events for a person with no year of birth", () => {
     expect(lifeEvents({ ...tree, people: [person("x", null)] }, "x", today)).toEqual([]);
+  });
+
+  it("has the dates that members added, in the order of the dates", () => {
+    const milestones = [
+      { id: "m2", personId: "peg", date: "1959-11", text: "Moved to Tralee" },
+      { id: "m1", personId: "peg", date: "1959-02-01", text: "Left the creamery" },
+      { id: "m3", personId: "peg", date: "1955", text: "Finished school" },
+      { id: "m4", personId: "una", date: "1960", text: "Went to Boston" },
+    ];
+    const events = lifeEvents({ ...tree, milestones }, "peg", today)
+      .filter((event) => event.year >= 1955 && event.year <= 1960)
+      .map((event) => `${event.year} ${event.kind} ${event.milestone?.text ?? event.other.id}`);
+    expect(events).toEqual([
+      "1955 own Finished school",
+      "1959 partnered joe",
+      "1959 own Left the creamery",
+      "1959 own Moved to Tralee",
+      "1960 parentDied tom",
+    ]);
+    expect(
+      lifeEvents({ ...tree, milestones }, "peg", today).find((one) => one.kind === "own")?.age,
+    ).toBe(18);
+    const keys = lifeEvents({ ...tree, milestones }, "peg", today).map(lifeEventKey);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("shows an added date also when the tree has no year of birth", () => {
+    const milestones = [{ id: "m1", personId: "x", date: "1930", text: "Went to America" }];
+    const events = lifeEvents({ ...tree, people: [person("x", null)], milestones }, "x", today);
+    expect(events).toMatchObject([
+      { year: 1930, kind: "own", milestone: { text: "Went to America" } },
+    ]);
   });
 });
 

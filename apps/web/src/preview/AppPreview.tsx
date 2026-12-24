@@ -306,6 +306,9 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
       linkPerson: () => pretend(),
       mergePeople: () => pretend(),
       setMe: () => pretend(),
+      addDate: () => pretend(),
+      updateDate: () => pretend(),
+      removeDate: () => pretend(),
       undo: () => pretend(),
     },
   });

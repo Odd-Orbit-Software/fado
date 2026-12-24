@@ -66,6 +66,20 @@ A GEDCOM file or two members can put the same person on the tree two times. `tre
 - **Not the same person:** the site refuses two people of one line of the family, and two partners.
 - **Undo:** one undo makes two entries again, with their facts, their family and their files. The photos and the stories stay with the entry that stayed.
 
+## Dates in the life of a person
+
+The page of a person has the list "The years of". The tree gives most of its lines: the birth, the wedding, the births of children and grandchildren, and the deaths. A member adds the other dates, for example "Moved to Dublin" or "Finished college". The table is `person_milestone`. The procedures are `tree.addMilestone`, `tree.updateMilestone` and `tree.removeMilestone`.
+
+- **A date:** a year, a year and a month, or a full date. The text has 200 characters at most.
+- **Where:** the link "Add a date" is below the list. A date that a member added has the link "Change" in its row. The form to change a date also removes it.
+- **On the trunk:** the date is with the other dates of its year, below the year control.
+- **No year of birth:** the page shows the dates that members added also when the tree does not know the birth.
+- **History:** each change is in the history of the tree, and a member can undo it. When a member removes a person and then puts the person back, the dates come back too.
+- **Two entries of one person:** the dates of the two entries go to the entry that stays.
+- **Locked person:** only an admin changes the dates of a locked person.
+- **Export:** each person in `data/people.json` has the list `dates`.
+- **Not there:** the search does not look in the dates. A GEDCOM file from the site does not have them, and the import of a GEDCOM file does not read such dates.
+
 ## Pictures and files of people
 
 `apps/server/src/features/media/person.ts` has the routes. Only a member gets a picture or a file, because the tree is private.

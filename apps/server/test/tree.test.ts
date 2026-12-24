@@ -539,3 +539,107 @@ describe("the facts of a couple", () => {
     expect(await couple()).toMatchObject({ startDate: "1959-09-12" });
   });
 });
+
+describe("the dates in the life of a person", () => {
+  const dates = async () =>
+    ((await tree()).milestones as { id: string; personId: string; date: string; text: string }[])
+      .map((one) => `${one.date} ${one.text}`)
+      .join("; ");
+
+  it("adds a date, changes it and removes it, and each step has an undo", async () => {
+    const peg = await add("Peg", undefined, { birthDate: "1937" });
+    const added = await nora.mutate("tree.addMilestone", {
+      personId: peg,
+      fields: { date: "1958-09", text: "  Moved to Dublin  " },
+    });
+    expect(added.message).toBeUndefined();
+    await nora.mutate("tree.addMilestone", {
+      personId: peg,
+      fields: { date: "1955", text: "Finished school" },
+    });
+    // The oldest date is first.
+    expect(await dates()).toBe("1955 Finished school; 1958-09 Moved to Dublin");
+
+    const changed = await nora.mutate("tree.updateMilestone", {
+      id: added.data.id,
+      fields: { date: "1959", text: "Moved to Dublin with Una" },
+    });
+    expect(await dates()).toBe("1955 Finished school; 1959 Moved to Dublin with Una");
+    await nora.mutate("tree.undo", { actionId: changed.data.actionId });
+    expect(await dates()).toBe("1955 Finished school; 1958-09 Moved to Dublin");
+
+    const removed = await nora.mutate("tree.removeMilestone", { id: added.data.id });
+    expect(await dates()).toBe("1955 Finished school");
+    await nora.mutate("tree.undo", { actionId: removed.data.actionId });
+    expect(await dates()).toBe("1955 Finished school; 1958-09 Moved to Dublin");
+
+    await nora.mutate("tree.undo", { actionId: added.data.actionId });
+    expect(await dates()).toBe("1955 Finished school");
+    const history = (await nora.query("tree.history")).data as { summary: string }[];
+    expect(history.map((one) => one.summary)).toContain("added a date to the life of Peg Kelly");
+  });
+
+  it("refuses a date with no text, a wrong date, an unknown person and a visitor", async () => {
+    const peg = await add("Peg");
+    const result = async (fields: unknown, personId = peg) =>
+      (await nora.mutate("tree.addMilestone", { personId, fields })).status;
+    expect(await result({ date: "1958", text: "   " })).toBe(400);
+    expect(await result({ date: "58", text: "Moved to Dublin" })).toBe(400);
+    expect(await result({ date: "1958-02-30", text: "Moved to Dublin" })).toBe(400);
+    expect(await result({ date: "1958", text: "a".repeat(201) })).toBe(400);
+    expect(
+      await result({ date: "1958", text: "Moved" }, "7b0f0d6e-58f6-4f43-9d2e-3f0a6f0c1a11"),
+    ).toBe(404);
+    expect(
+      (
+        await t.browser().mutate("tree.addMilestone", {
+          personId: peg,
+          fields: { date: "1958", text: "Moved" },
+        })
+      ).status,
+    ).toBe(401);
+    expect(
+      (await nora.mutate("tree.removeMilestone", { id: "7b0f0d6e-58f6-4f43-9d2e-3f0a6f0c1a11" }))
+        .status,
+    ).toBe(404);
+    expect(await dates()).toBe("");
+  });
+
+  it("keeps the dates of a removed person for the undo, and moves them when two entries join", async () => {
+    const peg = await add("Peg", undefined, { birthDate: "1937" });
+    const second = await add("Margaret", undefined, { birthDate: "1937" });
+    await nora.mutate("tree.addMilestone", {
+      personId: second,
+      fields: { date: "1958", text: "Moved to Dublin" },
+    });
+
+    const removed = await nora.mutate("tree.removePerson", { id: second });
+    expect(await dates()).toBe("");
+    await nora.mutate("tree.undo", { actionId: removed.data.actionId });
+    expect(await dates()).toBe("1958 Moved to Dublin");
+
+    const joined = await nora.mutate("tree.mergePeople", { keepId: peg, otherId: second });
+    expect(joined.message).toBeUndefined();
+    expect((await tree()).milestones).toMatchObject([{ personId: peg, text: "Moved to Dublin" }]);
+    await nora.mutate("tree.undo", { actionId: joined.data.actionId });
+    expect((await tree()).milestones).toMatchObject([
+      { personId: second, text: "Moved to Dublin" },
+    ]);
+  });
+
+  it("stops a member from adding a date to a locked person", async () => {
+    const peg = await add("Peg");
+    const admin = await t.addAccount({ email: "admin@example.com", name: "Ann", role: "admin" });
+    const ann = t.browser();
+    await ann.signInAs(admin.id);
+    expect((await ann.mutate("tree.setLocked", { id: peg, locked: true })).message).toBeUndefined();
+    expect(
+      (
+        await nora.mutate("tree.addMilestone", {
+          personId: peg,
+          fields: { date: "1958", text: "Moved" },
+        })
+      ).status,
+    ).toBe(403);
+  });
+});

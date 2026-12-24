@@ -32,7 +32,12 @@ export type TreeData = {
     startDate: PartialDate | null;
     endDate: PartialDate | null;
   }[];
+  /** The dates that members added to the lives of people. Absent when a tree has none. */
+  milestones?: readonly Milestone[];
 };
+
+/** A date in the life of a person that a member added, for example "Moved to Dublin". */
+export type Milestone = { id: string; personId: string; date: PartialDate; text: string };
 
 /** A day, with 1 for January. */
 export type Day = { year: number; month: number; day: number };
@@ -164,9 +169,13 @@ export type LifeEvent = {
     | "childBorn"
     | "grandchildBorn"
     | "parentDied"
-    | "partnerDied";
-  /** The relative of the event. For "born" and "died" it is the person. */
+    | "partnerDied"
+    /** A date that a member added. */
+    | "own";
+  /** The relative of the event. For "born", "died" and "own" it is the person. */
   other: TreePerson;
+  /** Only for "own": the date that the member added. */
+  milestone?: Milestone;
   /** For "partnered": how the two people are together. */
   partnership?: PartnershipKind;
 };
@@ -179,18 +188,49 @@ const ORDER: LifeEvent["kind"][] = [
   "grandchildBorn",
   "parentDied",
   "partnerDied",
+  "own",
   "died",
 ];
 
+/** A name for one event that no other event of the same life has. */
+export const lifeEventKey = (event: LifeEvent) =>
+  `${event.kind}-${event.milestone?.id ?? event.other.id}`;
+
 /**
- * What happened in the life of a person, from the dates of the close family: the oldest event first.
- * It has only events with a known year, between the birth of the person and the end of the life.
+ * What happened in the life of a person, from the dates of the close family and the dates that
+ * members added: the oldest event first. The dates of the family are there only with a known
+ * year, between the birth of the person and the end of the life. A date that a member added
+ * is always there.
  */
 export function lifeEvents(tree: TreeData, id: string, today: Day): LifeEvent[] {
   const person = tree.people.find((one) => one.id === id);
-  const life = person === undefined ? null : lifeOf(person, today);
-  if (person === undefined || life === null) {
+  if (person === undefined) {
     return [];
+  }
+  const life = lifeOf(person, today);
+  const own: LifeEvent[] = (tree.milestones ?? [])
+    .filter((one) => one.personId === id)
+    .map((milestone) => {
+      const [year] = parts(milestone.date);
+      return {
+        year,
+        age: life === null ? 0 : year - life.birthYear,
+        kind: "own",
+        other: person,
+        milestone,
+      };
+    });
+  const inTime = (list: LifeEvent[]) =>
+    list.sort(
+      (a, b) =>
+        a.year - b.year ||
+        ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) ||
+        (a.milestone?.date ?? "").localeCompare(b.milestone?.date ?? "") ||
+        (a.other.birthDate ?? "").localeCompare(b.other.birthDate ?? "") ||
+        (a.milestone?.id ?? "").localeCompare(b.milestone?.id ?? ""),
+    );
+  if (life === null) {
+    return inTime(own);
   }
   const events: LifeEvent[] = [];
   const add = (
@@ -239,17 +279,13 @@ export function lifeEvents(tree: TreeData, id: string, today: Day): LifeEvent[] 
   }
   // A grandchild with two parents who are both children of the person shows one time.
   const seen = new Set<string>();
-  return events
-    .filter((event) => {
+  return inTime([
+    ...events.filter((event) => {
       const key = `${event.kind} ${event.other.id}`;
       return seen.has(key) ? false : seen.add(key);
-    })
-    .sort(
-      (a, b) =>
-        a.year - b.year ||
-        ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) ||
-        (a.other.birthDate ?? "").localeCompare(b.other.birthDate ?? ""),
-    );
+    }),
+    ...own,
+  ]);
 }
 
 /**

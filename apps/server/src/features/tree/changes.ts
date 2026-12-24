@@ -8,6 +8,7 @@ import {
   partnership,
   person,
   personFile,
+  personMilestone,
   treeChange,
 } from "../../db/schema.ts";
 
@@ -17,6 +18,7 @@ export type PersonRow = typeof person.$inferSelect;
 export type ParentLinkRow = typeof parentLink.$inferSelect;
 export type PartnershipRow = typeof partnership.$inferSelect;
 export type PersonFileRow = typeof personFile.$inferSelect;
+export type PersonMilestoneRow = typeof personMilestone.$inferSelect;
 /** The link from an account to the person on the tree who is that member. */
 export type AccountLinkRow = { accountId: string; personId: string };
 
@@ -29,7 +31,9 @@ type RowOf<E extends Entity> = E extends "person"
       ? PartnershipRow
       : E extends "personFile"
         ? PersonFileRow
-        : AccountLinkRow;
+        : E extends "personMilestone"
+          ? PersonMilestoneRow
+          : AccountLinkRow;
 
 /** One action of a member. Each change that the action makes goes into the history together. */
 export type Action = { tx: Tx; actionId: string; accountId: string; summary: string };
@@ -136,6 +140,20 @@ async function undoPersonFileChange(
   }
 }
 
+/** A date in the life of a person: the undo puts the row back as it was before the change. */
+async function undoPersonMilestoneChange(
+  tx: Tx,
+  before: PersonMilestoneRow | null,
+  after: PersonMilestoneRow | null,
+) {
+  if (after !== null) {
+    await tx.delete(personMilestone).where(eq(personMilestone.id, after.id));
+  }
+  if (before !== null) {
+    await tx.insert(personMilestone).values(before).onConflictDoNothing();
+  }
+}
+
 /**
  * The database removes the link of an account when its person goes off the tree.
  * The undo puts the link back, unless the member chose a different person after that.
@@ -186,6 +204,12 @@ export async function undoAction(tx: Tx, actionId: string) {
           tx,
           before as PersonFileRow | null,
           after as PersonFileRow | null,
+        );
+      } else if (change.entity === "personMilestone") {
+        await undoPersonMilestoneChange(
+          tx,
+          before as PersonMilestoneRow | null,
+          after as PersonMilestoneRow | null,
         );
       } else {
         await undoAccountLinkChange(tx, before as AccountLinkRow | null);

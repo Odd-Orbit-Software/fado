@@ -160,6 +160,14 @@
   font-weight: 600;
 }
 
+/* A date that a member added: the row, then the link that changes the date. */
+.ownYear {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: baseline;
+}
+
 /* A story in the list of a person. The row is a link, and the title is in the story typeface. */
 .storyName {
   font-family: var(--display);

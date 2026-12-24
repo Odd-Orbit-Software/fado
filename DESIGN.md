@@ -365,6 +365,7 @@ Each size is a number of stage units (see Layout). The token values are the size
 - **Phone:** the name is first. The trunk is below it, in the centre, `min(84vw, 20.5rem, 42svh)` wide. The chosen year, the slider and the events of that year are below the trunk.
 - **From 48rem:** the name and the chosen year are on the left. The trunk is on the right, `min(44vw, 26rem)` wide, then `min(38vw, 34rem)` from 60rem.
 - **Below:** two columns from 48rem. The left column has the years of the life and the facts. The right column has the family.
+- **A date that a member added:** a row in the years of the life, as the rows that the tree gives. The plain link "Change" is at the right of the row. The plain link "Add a date" is below the list.
 - **Picture:** the picture of the person is a small print below the name. It is 4.25rem wide, then 5.5rem from 60rem. It has the proportions 4 to 5 and square corners. The life years and the relation are beside it. A touch opens the full picture. A person with no picture has no placeholder.
 - **Files:** a list in the right column, below the family. Each row has the name of the file as a link in 600 and one line in the Note size and Soft Grey. A plain button removes the file.
 - **Chosen year:** a figure in Brygada 1918 500, 2.75rem, then 3.5rem from 60rem. One line in Soft Grey beside it gives the age and the number of the ring.

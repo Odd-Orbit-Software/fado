@@ -67,8 +67,10 @@ export {
   generationsOf,
   type Life,
   type LifeEvent,
+  lifeEventKey,
   lifeEvents,
   lifeOf,
+  type Milestone,
   type Relatives,
   relativesOf,
   type TreeData,
@@ -76,6 +78,8 @@ export {
 } from "./lifeline.ts";
 export {
   displayName,
+  type MilestoneFields,
+  milestoneFieldsSchema,
   type ParentKind,
   type PartialDate,
   type PartnershipKind,

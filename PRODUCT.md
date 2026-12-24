@@ -64,6 +64,7 @@ The owner delegated this selection to Claude on 2026-12-23.
 - A new member says which person of the tree they are, directly after the first sign-in. The site lists the people with the name of the member. A member who is not on the tree adds their own entry.
 - Photo albums. All members see all albums. A member can share one album with guests through a link and a password.
 - A family tree. The tree page shows the family as a drawing, with lines between partners and from parents to children. Each person on the tree opens an info screen with a picture, files and facts.
+- Dates in the life of a person that a member adds, for example "Moved to Dublin". They are in the years of the life, with the births, the weddings and the deaths from the tree.
 - Stories that make the family history. Each member can add photos to a story.
 - Family recipes. A recipe can be the recipe of one person on the tree, and it can be part of a story. A page for the kitchen shows a recipe in large type and keeps the screen on. The owner asked for the recipes on 2026-12-24. They are in the place "Stories" of the menu, because the menu has five places.
 - Events. A member creates an event and Fado notifies the family by email.

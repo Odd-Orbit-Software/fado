@@ -12,6 +12,7 @@ import {
   eventAnswer,
   family,
   personFile,
+  personMilestone,
   photo,
   photoPerson,
   recipe,
@@ -178,6 +179,10 @@ export function registerExportRoute(app: FastifyInstance, services: Services) {
 
     const personFolder = oneTime();
     const filesOf = Map.groupBy(files, (file) => file.personId);
+    const datesOf = Map.groupBy(
+      await db.select().from(personMilestone).orderBy(asc(personMilestone.date)),
+      (one) => one.personId,
+    );
     const people = [];
     for (const one of tree.people as ((typeof tree.people)[number] & {
       photoPath?: string | null;
@@ -206,6 +211,12 @@ export function registerExportRoute(app: FastifyInstance, services: Services) {
             addedAt: file.createdAt,
           })),
         ),
+        /** The dates that members added to the life, for example "Moved to Dublin". */
+        dates: (datesOf.get(one.id) ?? []).map((date) => ({
+          date: date.date,
+          text: date.text,
+          addedBy: by(date.addedBy),
+        })),
       });
     }
     addJson("people", people);

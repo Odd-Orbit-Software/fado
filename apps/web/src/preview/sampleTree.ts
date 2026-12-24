@@ -90,6 +90,11 @@ export const SAMPLE_TREE: TreeData = {
     couple("c4", "p-brigid", "p-sean", "1988-09-03"),
     { ...couple("c5", "p-luca", "p-nora", "2016"), kind: "partners" },
   ],
+  milestones: [
+    { id: "d1", personId: "p-peg", date: "1954-09", text: "Started work at the creamery" },
+    { id: "d2", personId: "p-peg", date: "1975", text: "Moved to Tralee" },
+    { id: "d3", personId: "p-nora", date: "2012", text: "Finished college in Cork" },
+  ],
 };
 
 /** The newest changes to the sample tree. */

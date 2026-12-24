@@ -533,6 +533,18 @@ function Pages({ family, account }: { family: Family; account: Account }) {
         await ask(client.tree.setMe.mutate({ personId }));
         await refreshTree();
       },
+      async addDate(personId, fields) {
+        await ask(client.tree.addMilestone.mutate({ personId, fields }));
+        await refreshTree();
+      },
+      async updateDate(id, fields) {
+        await ask(client.tree.updateMilestone.mutate({ id, fields }));
+        await refreshTree();
+      },
+      async removeDate(id) {
+        await ask(client.tree.removeMilestone.mutate({ id }));
+        await refreshTree();
+      },
       async undo(actionId) {
         await ask(client.tree.undo.mutate({ actionId })).finally(refreshTree);
       },
