@@ -6,10 +6,10 @@ A release is a version of the site that a person can install with no source code
 
 The version of the next release is the field `version` of the `package.json` in the root folder. A branch that changes code sets a new version:
 
-| Change | Number | Example |
-| --- | --- | --- |
-| A fix. | The patch number. | 0.1.0 to 0.1.1 |
-| A new feature. | The minor number. | 0.1.1 to 0.2.0 |
+| Change                                                                                    | Number            | Example        |
+| ----------------------------------------------------------------------------------------- | ----------------- | -------------- |
+| A fix.                                                                                    | The patch number. | 0.1.0 to 0.1.1 |
+| A new feature.                                                                            | The minor number. | 0.1.1 to 0.2.0 |
 | A change that makes work for the person who runs a site, for example a setting that goes. | The major number. | 0.2.0 to 1.0.0 |
 
 The same branch adds a section for the version to [changelog.md](../changelog.md). The heading of the section is `## ` and the version.
@@ -43,13 +43,13 @@ The publish job is in the environment **release** of the repository. To approve 
 
 For version `X.Y.Z`:
 
-| Thing | Name |
-| --- | --- |
-| The image of the app. | `ghcr.io/odd-orbit-software/fado:X.Y.Z` and `:latest` |
-| The image of the backup worker. | `ghcr.io/odd-orbit-software/fado-backup:X.Y.Z` and `:latest` |
-| The tag in the repository. | `vX.Y.Z` |
-| The install files. | `family-site-X.Y.Z.tar.gz` |
-| The checksum of the install files. | `SHA256SUMS` |
+| Thing                              | Name                                                         |
+| ---------------------------------- | ------------------------------------------------------------ |
+| The image of the app.              | `ghcr.io/odd-orbit-software/fado:X.Y.Z` and `:latest`        |
+| The image of the backup worker.    | `ghcr.io/odd-orbit-software/fado-backup:X.Y.Z` and `:latest` |
+| The tag in the repository.         | `vX.Y.Z`                                                     |
+| The install files.                 | `family-site-X.Y.Z.tar.gz`                                   |
+| The checksum of the install files. | `SHA256SUMS`                                                 |
 
 The text of the release on GitHub is the section of the version in the changelog.
 

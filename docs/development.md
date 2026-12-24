@@ -90,11 +90,11 @@ The setup link of that site is in the log of the app container. The script print
 
 GitHub runs three workflows from `.github/workflows`:
 
-| Workflow | When | What it does |
-| --- | --- | --- |
-| CI (`ci.yml`) | Each push and each pull request. | `pnpm check`, the build of the web app and `scripts/smoke-test.sh`. On a pull request it also checks the version. |
-| Release (`release.yml`) | CI passes on `main`. | Publishes a release if `package.json` has a version with no tag. See [release.md](release.md). |
-| Deploy (`deploy.yml`) | CI passes on `main`. | Updates one site on a server. See [deploy.md](deploy.md). |
+| Workflow                | When                             | What it does                                                                                                      |
+| ----------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| CI (`ci.yml`)           | Each push and each pull request. | `pnpm check`, the build of the web app and `scripts/smoke-test.sh`. On a pull request it also checks the version. |
+| Release (`release.yml`) | CI passes on `main`.             | Publishes a release if `package.json` has a version with no tag. See [release.md](release.md).                    |
+| Deploy (`deploy.yml`)   | CI passes on `main`.             | Updates one site on a server. See [deploy.md](deploy.md).                                                         |
 
 ## Database changes
 
@@ -109,16 +109,16 @@ GitHub runs three workflows from `.github/workflows`:
 
 ## Layout
 
-| Path              | Contents                                             |
-| ----------------- | ---------------------------------------------------- |
-| `apps/server`     | The Fastify server, the API and the database schema. |
-| `apps/web`        | The React front end.                                 |
-| `packages/shared` | Code that the server and the front end both use.     |
+| Path              | Contents                                                                          |
+| ----------------- | --------------------------------------------------------------------------------- |
+| `apps/server`     | The Fastify server, the API and the database schema.                              |
+| `apps/web`        | The React front end.                                                              |
+| `packages/shared` | Code that the server and the front end both use.                                  |
 | `deploy`          | The files of Compose for the web server, the backup worker and the update script. |
-| `scripts`         | The version check, the test of the containers and the files of a release. |
-| `docs`            | The documents.                                       |
-| `.github`         | The workflows for CI, releases and deploys.          |
-| `tools`           | Scripts that make assets.                            |
+| `scripts`         | The version check, the test of the containers and the files of a release.         |
+| `docs`            | The documents.                                                                    |
+| `.github`         | The workflows for CI, releases and deploys.                                       |
+| `tools`           | Scripts that make assets.                                                         |
 
 The product name is in `packages/shared/src/product.ts` only. Do not write the name in other code.
 

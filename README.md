@@ -38,15 +38,15 @@ docker compose logs app | grep "no accounts"
 
 ## Documents
 
-| Document | Contents |
-| --- | --- |
-| [docs/install.md](docs/install.md) | How to install a site, set it up and update it. |
-| [docs/backup.md](docs/backup.md) | The daily backup, and how to put a backup back. |
-| [docs/deploy.md](docs/deploy.md) | How GitHub updates your site after each change to `main`. |
-| [docs/release.md](docs/release.md) | The versions, the changelog and the Release workflow. |
-| [docs/reference.md](docs/reference.md) | How each part of the site works. |
-| [docs/development.md](docs/development.md) | How to change the code and run the checks. |
-| [changelog.md](changelog.md) | The changes of each release. |
+| Document                                   | Contents                                                  |
+| ------------------------------------------ | --------------------------------------------------------- |
+| [docs/install.md](docs/install.md)         | How to install a site, set it up and update it.           |
+| [docs/backup.md](docs/backup.md)           | The daily backup, and how to put a backup back.           |
+| [docs/deploy.md](docs/deploy.md)           | How GitHub updates your site after each change to `main`. |
+| [docs/release.md](docs/release.md)         | The versions, the changelog and the Release workflow.     |
+| [docs/reference.md](docs/reference.md)     | How each part of the site works.                          |
+| [docs/development.md](docs/development.md) | How to change the code and run the checks.                |
+| [changelog.md](changelog.md)               | The changes of each release.                              |
 
 ## Work on the code
 

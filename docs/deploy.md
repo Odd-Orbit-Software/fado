@@ -57,18 +57,18 @@ On GitHub, open the repository. Go to **Settings**, then **Secrets and variables
 
 Add these secrets:
 
-| Secret | Value |
-| --- | --- |
-| `DEPLOY_HOST` | The address of the server, for example `family.example`. |
-| `DEPLOY_USER` | The user of step 2. |
-| `DEPLOY_SSH_KEY` | The full private key, the file `~/.ssh/family_site_deploy`. |
-| `DEPLOY_KNOWN_HOSTS` | The output of `ssh-keyscan` from step 3. |
-| `DEPLOY_PORT` | Optional. Only when SSH is not on port 22. |
+| Secret               | Value                                                       |
+| -------------------- | ----------------------------------------------------------- |
+| `DEPLOY_HOST`        | The address of the server, for example `family.example`.    |
+| `DEPLOY_USER`        | The user of step 2.                                         |
+| `DEPLOY_SSH_KEY`     | The full private key, the file `~/.ssh/family_site_deploy`. |
+| `DEPLOY_KNOWN_HOSTS` | The output of `ssh-keyscan` from step 3.                    |
+| `DEPLOY_PORT`        | Optional. Only when SSH is not on port 22.                  |
 
 On the tab **Variables**, add this variable:
 
-| Variable | Value |
-| --- | --- |
+| Variable     | Value                                                                               |
+| ------------ | ----------------------------------------------------------------------------------- |
 | `DEPLOY_URL` | The address of the site, for example `https://family.example`. No slash at the end. |
 
 Then delete the private key from your computer, or keep it in a safe place.

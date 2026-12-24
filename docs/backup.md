@@ -52,15 +52,15 @@ The worker then makes a backup each day at 03:00.
 
 All settings are in `.env`.
 
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| `COMPOSE_PROFILES` | empty | `backup` starts the worker. |
-| `BACKUP_FOLDER` | `./backups` | The folder on the server for the backup files. |
-| `BACKUP_HOUR` | `3` | The hour of the daily backup, from 0 to 23. |
-| `TZ` | `UTC` | The time zone of that hour, for example `Europe/Dublin`. |
-| `BACKUP_KEEP_DAYS` | `14` | The worker removes a backup that is older than this number of days. `0` keeps each backup. |
-| `BACKUP_PASSWORD` | empty | With a password, the worker encrypts each file. The name of the file then ends in `.tar.enc`. |
-| `BACKUP_REMOTE` | empty | A second place for each backup. See below. |
+| Setting            | Default     | Meaning                                                                                       |
+| ------------------ | ----------- | --------------------------------------------------------------------------------------------- |
+| `COMPOSE_PROFILES` | empty       | `backup` starts the worker.                                                                   |
+| `BACKUP_FOLDER`    | `./backups` | The folder on the server for the backup files.                                                |
+| `BACKUP_HOUR`      | `3`         | The hour of the daily backup, from 0 to 23.                                                   |
+| `TZ`               | `UTC`       | The time zone of that hour, for example `Europe/Dublin`.                                      |
+| `BACKUP_KEEP_DAYS` | `14`        | The worker removes a backup that is older than this number of days. `0` keeps each backup.    |
+| `BACKUP_PASSWORD`  | empty       | With a password, the worker encrypts each file. The name of the file then ends in `.tar.enc`. |
+| `BACKUP_REMOTE`    | empty       | A second place for each backup. See below.                                                    |
 
 A backup has all the data of the family, so set `BACKUP_PASSWORD`. Write the password down and keep it away from the server. Nobody can read an encrypted backup without its password.
 

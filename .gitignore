@@ -20,3 +20,6 @@ __pycache__/
 
 # The backup files of a production install.
 /backups/
+
+# The material of the owner that is not part of the product, for example the crest of the family.
+.impeccable/reference/
