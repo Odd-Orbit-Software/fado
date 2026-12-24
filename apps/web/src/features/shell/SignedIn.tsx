@@ -2,6 +2,7 @@ import { type Account, birthdaysInMonth, dayOfDate, type Inks, nextBirthday } fr
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { api, client } from "../../api.ts";
+import { useInstall } from "../../lib/install.ts";
 import { toProblem } from "../../lib/problem.ts";
 import { BrowserRoutes, useGo, usePath } from "../../lib/route.tsx";
 import { saveFile, savePhoto, savePicture, saveRecording, sendGedcom } from "../../lib/upload.ts";
@@ -98,6 +99,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     ...api.event.list.queryOptions(),
     enabled: isHome || isEventPath(path),
   });
+  const install = useInstall();
   const eventId = openEventId(path);
   const feed = useQuery({ ...api.event.feed.queryOptions(), enabled: path === FEED_PATH });
   const event = useQuery({
@@ -549,6 +551,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       "You",
       <YouPage
         account={account}
+        install={install}
         onName={async (name) => {
           await ask(client.auth.setName.mutate({ name }));
           await Promise.all([

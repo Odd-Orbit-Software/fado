@@ -1,5 +1,6 @@
 import type { Account } from "@app/shared";
 import { type FormEvent, useState } from "react";
+import type { Install } from "../../lib/install.ts";
 import {
   Button,
   Check,
@@ -20,6 +21,7 @@ export function YouPage({
   onEventMail,
   onDigestMail,
   onTour,
+  install,
   onSignOut,
 }: {
   account: Account;
@@ -33,6 +35,8 @@ export function YouPage({
   onDigestMail(on: boolean): Promise<void>;
   /** Starts the tour of the site from its first step. */
   onTour(): void;
+  /** What the site knows about its place on the home screen of the device. */
+  install: Install;
   onSignOut(): Promise<void>;
 }) {
   const [name, setName] = useState(account.name);
@@ -46,6 +50,7 @@ export function YouPage({
   const digestAction = useAction();
   const [digestMail, setDigestMail] = useState(account.digestMail);
   const signOutAction = useAction();
+  const installAction = useAction();
 
   function saveName(event: FormEvent) {
     event.preventDefault();
@@ -226,6 +231,46 @@ export function YouPage({
           )}
         </ul>
       </Section>
+
+      {!install.isInstalled && (
+        <Section title="The site on your phone">
+          <div className={ui.stack}>
+            <p className={ui.text}>
+              Put the site on the home screen of your phone. It then opens as an app. Its icon is
+              the crest of the family, or the rings when the family has no crest.
+            </p>
+            {install.canAsk ? (
+              <>
+                {installAction.message}
+                <div>
+                  <Button
+                    quiet
+                    busy={installAction.busy}
+                    onClick={() =>
+                      void installAction.run(async () =>
+                        (await install.ask()) ? "The site is on this device." : undefined,
+                      )
+                    }
+                  >
+                    Put the site on this device
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <ul className={ui.stack}>
+                <li className={ui.text}>
+                  <b>On an iPhone or an iPad:</b> open the site in Safari and push the Share button.
+                  Then choose “Add to Home Screen”.
+                </li>
+                <li className={ui.text}>
+                  <b>On an Android phone:</b> open the site in Chrome and open the menu with the
+                  three dots. Then choose “Add to Home screen”.
+                </li>
+              </ul>
+            )}
+          </div>
+        </Section>
+      )}
 
       <Section title="Tour of the site">
         <div className={ui.stack}>

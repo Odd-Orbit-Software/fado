@@ -3,6 +3,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { queryClient } from "./api.ts";
+// The site must hear the browser early, when it offers to put the site on the device.
+import "./lib/install.ts";
 import "./styles/base.css";
 
 const root = document.getElementById("root");

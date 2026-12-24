@@ -357,6 +357,15 @@ A member can put the family calendar in the calendar of a phone or of a computer
 - **A new address:** the member can make a new address or stop the address. The old address stops immediately.
 - **The log:** the server writes `[secret]` in its log in place of the secret part.
 
+## The site on the home screen of a phone
+
+A member can put the site on the home screen of a phone. The site then opens as an app. The code is in `apps/server/src/features/install/` and `apps/web/src/lib/install.ts`.
+
+- **The manifest:** `/api/app/manifest.webmanifest` has the name of the family and a short name. "The McKinney Family" gives the short name "McKinney".
+- **The icons:** the server draws the crest on a white square, as PNG pictures of 64, 180, 192 and 512 pixels. An install with no crest gets rings, with one ring in gold. The same icon is the icon of the browser tab.
+- **The page of the member:** the section "The site on your phone" has a button when the browser can ask the member. For other browsers it gives the steps for an iPhone and for an Android phone.
+- **No offline use:** the site has no service worker. It needs a connection.
+
 ## Comments
 
 A member writes a comment on a photo or on a story. `apps/server/src/features/comments/router.ts` has the procedures.

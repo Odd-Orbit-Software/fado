@@ -94,6 +94,7 @@ const PEOPLE = SAMPLE_TREE.people;
  * - `&page=/person/p-peg/ask/1958` shows the form that asks a member for a story.
  * - `&page=/events/calendar` shows the address of the family calendar. `&feed=none` shows none.
  * - `&page=/person/p-peg/couple/p-joe` shows the form for the facts of a couple.
+ * - `&page=/you&install=ask` shows the button that puts the site on the device. `&install=done` shows no section.
  * - `&tour=offer` shows the offer of the tour. `&tour=1` shows its first step, and so on.
  * - `&page=/events` shows the sample events, `&page=/events/e-peg` an event and
  *   `&page=/events/e-peg/edit` the form. `&events=none` shows a family with no events.
@@ -355,6 +356,11 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     page = (
       <YouPage
         account={account}
+        install={{
+          isInstalled: query.get("install") === "done",
+          canAsk: query.get("install") === "ask",
+          ask: () => pretend().then(() => true),
+        }}
         onName={pretend}
         onPassword={() => pretend()}
         onEmail={pretend}

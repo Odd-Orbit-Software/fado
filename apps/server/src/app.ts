@@ -9,6 +9,7 @@ import { findAccountBySessionToken, SESSION_COOKIE } from "./features/auth/sessi
 import { registerEventRoutes } from "./features/events/calendar.ts";
 import { registerFeedRoute } from "./features/events/feed.ts";
 import { hideFeedToken } from "./features/events/feed-url.ts";
+import { registerInstallRoutes } from "./features/install/routes.ts";
 import { registerAlbumMediaRoutes } from "./features/media/album.ts";
 import { registerCrestRoutes } from "./features/media/crest.ts";
 import { registerPersonMediaRoutes } from "./features/media/person.ts";
@@ -125,6 +126,7 @@ export async function buildApp(options: AppOptions) {
   registerFeedRoute(app, services);
   registerGedcomRoutes(app, services);
   registerExportRoute(app, services);
+  registerInstallRoutes(app, services);
 
   if (config.webDist !== undefined) {
     await app.register(fastifyStatic, { root: config.webDist, wildcard: false });

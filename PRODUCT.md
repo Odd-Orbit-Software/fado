@@ -79,6 +79,7 @@ The owner delegated this selection to Claude on 2026-12-23.
 - Sound recordings with a story: a member records a relative, or adds a sound file.
 - The family calendar in the calendar of a phone: each member gets a private address for a calendar program.
 - The facts of a couple: married or partners, the date of the wedding, and the date that the two parted.
+- The site on the home screen of a phone, with the crest as the icon.
 - A full export of the family's data.
 - An optional GEDCOM import. An install can also start empty.
 
