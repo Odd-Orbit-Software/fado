@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { startTestApp, type TestApp } from "./harness.ts";
@@ -15,6 +16,8 @@ const photo = (width = 300, height = 200) =>
     .jpeg()
     .toBuffer();
 
+/** A small picture that `heif-enc` made, in the type of an iPhone photo. */
+const HEIC = readFileSync(new URL("./files/sample.heic", import.meta.url));
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n");
 const SVG = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
 const NOT_A_PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
@@ -216,7 +219,21 @@ describe("the files of a person", () => {
     }
   });
 
-  it("refuses a HEIC picture, which the site cannot read yet", async () => {
+  it("reads a HEIC picture from an iPhone and keeps it as a JPEG file", async () => {
+    expect((await postFile(nora, HEIC, "From the phone")).statusCode).toBe(200);
+    const file = (await files()).at(-1);
+    expect(file.mime).toBe("image/jpeg");
+    const response = await nora.request({ method: "GET", url: file.url });
+    const shown = await sharp(response.rawPayload).metadata();
+    expect([shown.format, shown.width, shown.height]).toEqual(["jpeg", 64, 48]);
+
+    // The same picture as the picture of the person.
+    expect((await putPicture(nora, HEIC)).statusCode).toBe(200);
+    const picture = await nora.request({ method: "GET", url: (await peg()).pictureUrl });
+    expect((await sharp(picture.rawPayload).metadata()).format).toBe("webp");
+  });
+
+  it("refuses a file that says that it is HEIC and has no picture", async () => {
     // The first box of a HEIC file: its size, "ftyp", then the brands.
     const heic = Buffer.concat([
       Buffer.from([0, 0, 0, 24]),

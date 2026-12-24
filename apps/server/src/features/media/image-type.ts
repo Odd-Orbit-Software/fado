@@ -23,14 +23,13 @@ export function detectImageType(bytes: Uint8Array): ImageType | null {
 }
 
 export type FileType = {
-  extension: "png" | "jpg" | "webp" | "pdf" | "gif" | "tif" | "avif";
+  extension: "png" | "jpg" | "webp" | "pdf" | "gif" | "tif" | "avif" | "heic";
   mime: string;
 };
 
 /**
- * Finds the type of a file that a member can add to a person: a PDF document or a picture.
- * The server keeps these files as they are, so more types of picture are possible here
- * than for a picture that the server makes again.
+ * Finds the type of a file that a member can add: a PDF document or a picture.
+ * HEIC is the type of most iPhone photos. `openImage` reads the pictures.
  */
 export function detectFileType(bytes: Uint8Array): FileType | null {
   const startsWith = (signature: number[], offset = 0) =>
@@ -48,12 +47,15 @@ export function detectFileType(bytes: Uint8Array): FileType | null {
   if (startsWith([0x49, 0x49, 0x2a, 0x00]) || startsWith([0x4d, 0x4d, 0x00, 0x2a])) {
     return { extension: "tif", mime: "image/tiff" };
   }
-  // An AVIF file starts with a box that names its brands. HEIC has the same box with other brands.
+  // An AVIF file and a HEIC file start with a box that names the brands of the file.
   if (text(4, 8) === "ftyp") {
     const size = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0);
     const brands = text(8, Math.min(Math.max(size, 12), 64, bytes.length));
     if (/^avi[fs]/.test(brands) || /^.{8}(?:.{4})*avi[fs]/s.test(brands)) {
       return { extension: "avif", mime: "image/avif" };
+    }
+    if (/^(?:.{8})?(?:.{4})*(?:hei[cxms]|hev[cmsx]|mif1|msf1)/s.test(brands)) {
+      return { extension: "heic", mime: "image/heic" };
     }
     return null;
   }

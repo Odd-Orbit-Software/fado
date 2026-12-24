@@ -227,9 +227,9 @@ The pages after the login draw a person as the cross-section of a tree. One ring
 
 `apps/server/src/features/media/person.ts` has the routes. Only a member gets a picture or a file, because the tree is private.
 
-- **Picture:** the server accepts PNG, JPEG, WebP, GIF, TIFF and AVIF. It makes a new WebP file from the upload, 1400 pixels on the longest side at most. Nothing from the uploaded file stays, so the place of a photo does not stay. An upload can be 12 MB at most.
-- **File:** the server keeps the bytes as they are. It finds the type from the first bytes and accepts only PDF, PNG, JPEG, WebP, GIF, TIFF and AVIF. An upload can be 25 MB at most. A browser cannot show a TIFF picture, so the member gets it as a download.
-- **HEIC:** the server refuses HEIC, the type of most iPhone photos, because its image library cannot read it.
+- **Picture:** the server accepts JPEG, HEIC, PNG, WebP, GIF, TIFF and AVIF. It makes a new WebP file from the upload, 1400 pixels on the longest side at most. Nothing from the uploaded file stays, so the place of a photo does not stay. An upload can be 12 MB at most.
+- **File:** the server keeps the bytes as they are. It finds the type from the first bytes and accepts only PDF, JPEG, HEIC, PNG, WebP, GIF, TIFF and AVIF. An upload can be 25 MB at most. A browser cannot show a TIFF picture, so the member gets it as a download.
+- **HEIC:** HEIC is the type of most iPhone photos. The image library of the server cannot read it, so `apps/server/src/features/media/open-image.ts` reads such a picture with a second decoder. The server keeps a HEIC file of a person as a JPEG file, because a browser cannot show HEIC. A HEIC photo of 12 megapixels takes approximately 4 seconds and 500 MB of memory. The server does no other work during that time.
 - **Folder:** the bytes are in `person/ID` below the media folder (`MEDIA_DIR`). The name of each file comes from its contents.
 - **Undo:** the tree history records each change to a picture or a file. When a member removes a picture or a file, the bytes stay in the media folder, so an undo can put it back. No command removes these bytes yet.
 
@@ -237,7 +237,7 @@ The pages after the login draw a person as the cross-section of a tree. One ring
 
 `apps/server/src/features/albums` has the API. `apps/server/src/features/media/album.ts` has the routes that store and serve the photos.
 
-- **Photo:** the server accepts PNG, JPEG, WebP, GIF, TIFF and AVIF. An upload can be 30 MB at most. The server refuses HEIC.
+- **Photo:** the server accepts JPEG, HEIC, PNG, WebP, GIF, TIFF and AVIF. An upload can be 30 MB at most.
 - **Two sizes:** the server makes two new WebP files from each upload. The large file is 2400 pixels on the longest side at most. The small file is 640 pixels at most. Nothing from the uploaded file stays, so the place of a photo does not stay.
 - **No original:** the server does not keep the uploaded file. A member must keep the original photo in a different place.
 - **Folder:** the files are in `album/ID` below the media folder (`MEDIA_DIR`). The name of each file comes from its contents.

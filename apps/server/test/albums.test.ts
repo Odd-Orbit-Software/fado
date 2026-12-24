@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { family } from "../src/db/schema.ts";
@@ -115,6 +116,15 @@ describe("photos", () => {
     expect(facts).toMatchObject({ width: 2400, height: 1800 });
     expect(facts.exif).toBeUndefined();
     expect((await sharp((await get(nora, photo.smallUrl)).rawPayload).metadata()).width).toBe(640);
+  });
+
+  it("reads a HEIC photo from an iPhone", async () => {
+    const id = await newAlbum();
+    await addPhoto(id, readFileSync(new URL("./files/sample.heic", import.meta.url)));
+    const [photo] = (await album(id)).photos;
+    expect(photo).toMatchObject({ width: 64, height: 48 });
+    const facts = await sharp((await get(nora, photo.fullUrl)).rawPayload).metadata();
+    expect(facts).toMatchObject({ format: "webp", width: 64, height: 48 });
   });
 
   it("keeps the order of the uploads, and shows the first three in the list", async () => {

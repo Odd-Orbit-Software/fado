@@ -4,12 +4,12 @@ import path from "node:path";
 import { displayName } from "@app/shared";
 import { eq } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import sharp from "sharp";
 import { person, personFile } from "../../db/schema.ts";
 import type { Services } from "../../trpc/trpc.ts";
 import { findAccountBySessionToken, SESSION_COOKIE } from "../auth/sessions.ts";
 import { record, startAction } from "../tree/changes.ts";
 import { detectFileType } from "./image-type.ts";
+import { openImage } from "./open-image.ts";
 import { fileUrlFor, pictureUrlFor } from "./person-url.ts";
 
 export const MAX_PICTURE_BYTES = 12 * 1024 * 1024;
@@ -24,8 +24,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
  * turned the correct way up, and with no facts from the camera, such as the place of the photo.
  * A GIF that moves gives its first picture.
  */
-export const preparePicture = (upload: Buffer) =>
-  sharp(upload, { limitInputPixels: MAX_INPUT_PIXELS })
+export const preparePicture = async (upload: Buffer) =>
+  (await openImage(upload, MAX_INPUT_PIXELS))
     .rotate()
     .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
     .toColourspace("srgb")
@@ -149,6 +149,8 @@ export function registerPersonMediaRoutes(app: FastifyInstance, services: Servic
         "image/gif",
         "image/tiff",
         "image/avif",
+        "image/heic",
+        "image/heif",
         "application/pdf",
         "application/octet-stream",
       ],
@@ -167,11 +169,7 @@ export function registerPersonMediaRoutes(app: FastifyInstance, services: Servic
         }
         const body = request.body;
         // The first bytes show the type of the file. Then the picture must also open.
-        const type = Buffer.isBuffer(body) ? detectFileType(body) : null;
-        const picture =
-          Buffer.isBuffer(body) && type !== null && type.extension !== "pdf"
-            ? await preparePicture(body).catch(() => null)
-            : null;
+        const picture = Buffer.isBuffer(body) ? await preparePicture(body).catch(() => null) : null;
         if (picture === null) {
           return reply.code(415).send({ error: "The picture must be an image file." });
         }
@@ -200,8 +198,15 @@ export function registerPersonMediaRoutes(app: FastifyInstance, services: Servic
       if (member === null || owner === null) {
         return reply;
       }
-      const body = request.body;
-      const type = Buffer.isBuffer(body) ? detectFileType(body) : null;
+      let body = request.body;
+      let type = Buffer.isBuffer(body) ? detectFileType(body) : null;
+      // A browser cannot show a HEIC picture, so the site keeps it as a JPEG picture.
+      if (Buffer.isBuffer(body) && type?.extension === "heic") {
+        body = await openImage(body, MAX_INPUT_PIXELS)
+          .then((image) => image.jpeg({ quality: 90 }).toBuffer())
+          .catch(() => null);
+        type = body === null ? null : { extension: "jpg", mime: "image/jpeg" };
+      }
       if (!Buffer.isBuffer(body) || type === null) {
         return reply.code(415).send({ error: "The file must be a PDF document or a picture." });
       }

@@ -72,7 +72,7 @@ export function AlbumPage({
             id={id}
             type="file"
             multiple
-            accept="image/png,image/jpeg,image/webp,image/gif,image/tiff,image/avif"
+            accept="image/png,image/jpeg,image/webp,image/gif,image/tiff,image/avif,image/heic,image/heif,.heic,.heif"
             aria-describedby={add.problemId}
             onChange={(event) => {
               const files = Array.from(event.target.files ?? []);

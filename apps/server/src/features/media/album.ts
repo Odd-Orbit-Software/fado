@@ -3,13 +3,12 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { and, eq, isNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import sharp from "sharp";
 import { album, photo } from "../../db/schema.ts";
 import type { Services } from "../../trpc/trpc.ts";
 import { GUEST_COOKIE, guestCanSee } from "../albums/guests.ts";
 import { photoUrlsFor } from "../albums/photo-url.ts";
 import { findAccountBySessionToken, SESSION_COOKIE } from "../auth/sessions.ts";
-import { detectFileType } from "./image-type.ts";
+import { openImage } from "./open-image.ts";
 
 export const MAX_PHOTO_BYTES = 30 * 1024 * 1024;
 /** The longest side of the large picture and of the small picture, in pixels. */
@@ -23,9 +22,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
  * the correct way up, with no facts from the camera, such as the place of the photo.
  */
 export async function preparePhoto(upload: Buffer) {
-  const turned = sharp(upload, { limitInputPixels: MAX_INPUT_PIXELS })
-    .rotate()
-    .toColourspace("srgb");
+  const turned = (await openImage(upload, MAX_INPUT_PIXELS)).rotate().toColourspace("srgb");
   const size = (side: number, quality: number) =>
     turned
       .clone()
@@ -91,6 +88,8 @@ export function registerAlbumMediaRoutes(app: FastifyInstance, services: Service
         "image/gif",
         "image/tiff",
         "image/avif",
+        "image/heic",
+        "image/heif",
         "application/octet-stream",
       ],
       { parseAs: "buffer", bodyLimit: MAX_PHOTO_BYTES },
@@ -116,11 +115,7 @@ export function registerAlbumMediaRoutes(app: FastifyInstance, services: Service
       }
       const body = request.body;
       // The first bytes show the type of the file. Then the picture must also open.
-      const type = Buffer.isBuffer(body) ? detectFileType(body) : null;
-      const prepared =
-        Buffer.isBuffer(body) && type !== null && type.extension !== "pdf"
-          ? await preparePhoto(body).catch(() => null)
-          : null;
+      const prepared = Buffer.isBuffer(body) ? await preparePhoto(body).catch(() => null) : null;
       if (prepared === null) {
         return reply.code(415).send({ error: "The site cannot read this file as a photo." });
       }

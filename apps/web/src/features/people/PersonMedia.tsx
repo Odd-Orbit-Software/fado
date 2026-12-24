@@ -68,7 +68,7 @@ export function PictureActions({
           className={ui.file}
           id={id}
           type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif,image/tiff,image/avif"
+          accept="image/png,image/jpeg,image/webp,image/gif,image/tiff,image/avif,image/heic,image/heif,.heic,.heif"
           aria-describedby={action.problemId}
           onChange={(event) => {
             const picture = event.target.files?.[0];
@@ -193,7 +193,7 @@ export function FilesSection({
             className={ui.file}
             id={id}
             type="file"
-            accept="application/pdf,image/png,image/jpeg,image/webp,image/gif,image/tiff,image/avif"
+            accept="application/pdf,image/png,image/jpeg,image/webp,image/gif,image/tiff,image/avif,image/heic,image/heif,.heic,.heif"
             onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = "";

@@ -45,7 +45,7 @@ export const savePicture = (personId: string, picture: File) =>
     method: "PUT",
     file: picture,
     tooLarge: "This picture is too large. Use a picture of 12 MB or smaller.",
-    wrongType: "Use a picture. It can be JPEG, PNG, WebP, GIF, TIFF or AVIF.",
+    wrongType: "Use a picture. It can be JPEG, HEIC, PNG, WebP, GIF, TIFF or AVIF.",
   });
 
 /** Sends a file of a person to the server, with the name that the member gave. */
@@ -56,7 +56,7 @@ export const saveFile = (personId: string, name: string, file: File) =>
     file,
     tooLarge: "This file is too large. Use a file of 25 MB or smaller.",
     wrongType:
-      "Use a PDF document or a picture. The picture can be JPEG, PNG, WebP, GIF, TIFF or AVIF.",
+      "Use a PDF document or a picture. The picture can be JPEG, HEIC, PNG, WebP, GIF, TIFF or AVIF.",
   });
 
 /** Sends one photo of an album to the server. */
@@ -66,5 +66,6 @@ export const savePhoto = (albumId: string, photo: File) =>
     method: "POST",
     file: photo,
     tooLarge: "A photo can be 30 MB at most.",
-    wrongType: "The site cannot read this file as a photo. Use JPEG, PNG, WebP, GIF, TIFF or AVIF.",
+    wrongType:
+      "The site cannot read this file as a photo. Use JPEG, HEIC, PNG, WebP, GIF, TIFF or AVIF.",
   });
