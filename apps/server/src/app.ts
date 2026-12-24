@@ -4,6 +4,7 @@ import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from "@trpc/server/a
 import Fastify from "fastify";
 import { GUEST_COOKIE } from "./features/albums/guests.ts";
 import { findAccountBySessionToken, SESSION_COOKIE } from "./features/auth/sessions.ts";
+import { registerEventRoutes } from "./features/events/calendar.ts";
 import { registerAlbumMediaRoutes } from "./features/media/album.ts";
 import { registerCrestRoutes } from "./features/media/crest.ts";
 import { registerPersonMediaRoutes } from "./features/media/person.ts";
@@ -15,14 +16,26 @@ export const API_PREFIX = "/api";
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 
-export type AppOptions = Omit<Services, "limits" | "setupToken"> & {
+export type AppOptions = Omit<Services, "limits" | "setupToken" | "later"> & {
   setupToken?: string | null;
+  /** Tests give their own, so they can wait for the work. */
+  later?: Services["later"];
 };
 
 export async function buildApp(options: AppOptions) {
   const { config } = options;
+  /** The work that is not done yet. The server waits for it before it stops. */
+  const pending = new Set<Promise<void>>();
   const services: Services = {
     ...options,
+    later:
+      options.later ??
+      ((work) => {
+        const job = work()
+          .catch((error: unknown) => app.log.error({ err: error }, "Work after an answer failed"))
+          .finally(() => pending.delete(job));
+        pending.add(job);
+      }),
     setupToken: options.setupToken ?? null,
     limits: {
       loginLinkByClient: new RateLimiter(10, FIFTEEN_MINUTES),
@@ -38,6 +51,9 @@ export async function buildApp(options: AppOptions) {
   });
 
   await app.register(fastifyCookie);
+  app.addHook("onClose", async () => {
+    await Promise.all(pending);
+  });
 
   await app.register(fastifyTRPCPlugin, {
     prefix: `${API_PREFIX}/trpc`,
@@ -83,6 +99,7 @@ export async function buildApp(options: AppOptions) {
   registerCrestRoutes(app, services);
   registerPersonMediaRoutes(app, services);
   registerAlbumMediaRoutes(app, services);
+  registerEventRoutes(app, services);
 
   if (config.webDist !== undefined) {
     await app.register(fastifyStatic, { root: config.webDist, wildcard: false });

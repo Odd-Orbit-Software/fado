@@ -18,6 +18,8 @@ export const accountSchema = z.object({
   name: z.string(),
   role: accountRoleSchema,
   hasPassword: z.boolean(),
+  /** True when the member wants the emails about family events. */
+  eventMail: z.boolean(),
 });
 export type Account = z.infer<typeof accountSchema>;
 

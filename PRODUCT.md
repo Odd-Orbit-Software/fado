@@ -66,6 +66,7 @@ The owner delegated this selection to Claude on 2026-12-23.
 - Stories that make the family history.
 - Events. A member creates an event and Fado notifies the family by email.
 - Birthdays and anniversaries from the tree go into the events.
+- A member answers an event with one button. The server sends a reminder two days before an event. A member can stop the emails about events.
 - Members tag people in photos. The info screen of a person collects those photos.
 - A walkthrough that shows how to use the site. A member can skip it and can run it again.
 - A full export of the family's data.

@@ -51,6 +51,8 @@ export const account = pgTable("account", {
   passwordHash: text("password_hash"),
   /** The person on the tree who this member is. The tree shows each relative in relation to this person. */
   personId: uuid("person_id").references(() => person.id, { onDelete: "set null" }),
+  /** False when the member does not want the emails about family events. */
+  eventMail: boolean("event_mail").notNull().default(true),
   createdAt: createdAt(),
 });
 
@@ -352,4 +354,48 @@ export const storyVersion = pgTable(
     writtenAt: timestamp("written_at", { withTimezone: true }).notNull(),
   },
   (table) => [index("story_version_story_seq").on(table.storyId, table.seq)],
+);
+
+/**
+ * A day that the family plans together. The day and the time are those on the clocks
+ * at the place of the event. They have no time zone.
+ */
+export const event = pgTable(
+  "event",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    /** The day, in the form "2027-01-16". */
+    date: text("date").notNull(),
+    /** The start time, in the form "19:30". Null when the event has no start time. */
+    time: text("time"),
+    place: text("place").notNull().default(""),
+    details: text("details").notNull().default(""),
+    /** Null when the account does not exist any more. */
+    createdBy: uuid("created_by").references(() => account.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedBy: uuid("updated_by").references(() => account.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When a member cancelled the event. A cancelled event can come back. */
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    /** When the server sent the reminder for the day. Null when it did not send one. */
+    reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+  },
+  (table) => [index("event_date").on(table.date)],
+);
+
+/** The answer of one member to one event: the member comes or does not come. */
+export const eventAnswer = pgTable(
+  "event_answer",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => event.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => account.id, { onDelete: "cascade" }),
+    going: boolean("going").notNull(),
+    answeredAt: timestamp("answered_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.eventId, table.accountId] })],
 );

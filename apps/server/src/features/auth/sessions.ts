@@ -37,5 +37,6 @@ export function toAccount(row: AccountRow): Account {
     name: row.name,
     role: row.role,
     hasPassword: row.passwordHash !== null,
+    eventMail: row.eventMail,
   };
 }

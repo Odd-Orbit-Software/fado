@@ -105,6 +105,26 @@
   margin-top: 1rem;
 }
 
+.leadLink {
+  text-decoration: none;
+}
+
+.leadLink:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 0.09375rem;
+  text-underline-offset: 0.3rem;
+}
+
+/* The answer of the member to the event of the lead. */
+.answered {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  margin-top: 0.5rem;
+  font-weight: 600;
+}
+
 .steps {
   margin-top: 0.5rem;
 }

@@ -31,10 +31,18 @@ export async function startTestApp(options: Pick<AppOptions, "setupToken"> = {})
   const database = createDatabase(config.databaseUrl);
   const { db } = database;
   await db.execute(
-    sql`truncate table family, account, person, tree_change, album, story restart identity cascade`,
+    sql`truncate table family, account, person, tree_change, album, story, event restart identity cascade`,
   );
   const { mailer, sent } = createMemoryMailer();
-  const app = await buildApp({ config, db, mailer, ...options });
+  // The tests wait for the work that the server does after an answer.
+  const jobs: Promise<void>[] = [];
+  const app = await buildApp({
+    config,
+    db,
+    mailer,
+    later: (work) => void jobs.push(work()),
+    ...options,
+  });
 
   /** A browser with its own cookies. */
   function browser() {
@@ -111,11 +119,17 @@ export async function startTestApp(options: Pick<AppOptions, "setupToken"> = {})
 
   return {
     app,
+    config,
     db,
+    mailer,
     sent,
     browser,
     addAccount,
     lastToken,
+    /** Waits until the server did the work that it does after an answer. */
+    async idle() {
+      await Promise.all(jobs.splice(0));
+    },
     async close() {
       await app.close();
       await database.close();

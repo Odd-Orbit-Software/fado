@@ -1,0 +1,230 @@
+/*
+ * The family calendar. A day is a figure, and what happens on it is beside the figure.
+ * An event has a name in the display face. A birthday is one quiet line with the trunk of the person.
+ */
+.page {
+  max-width: 73rem;
+}
+
+.add {
+  margin-top: 1.5rem;
+}
+
+.show {
+  margin-top: 1rem;
+}
+
+/* Each month has a line above it and its name as a heading. */
+.months {
+  margin-top: 2.25rem;
+}
+
+.month {
+  padding: 1.25rem 0 1.5rem;
+  border-top: 0.0625rem solid var(--line);
+}
+
+.monthName {
+  font-family: var(--display);
+  font-size: 1.6875rem;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.008em;
+}
+
+.days {
+  margin-top: 0.75rem;
+}
+
+/* One day: the figure at the left, and its entries beside it. */
+.day {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 0.75rem 0;
+}
+
+.figure {
+  display: block;
+  font-family: var(--display);
+  font-size: 2.125rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+
+.weekday {
+  display: block;
+  margin-top: 0.1875rem;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.entries {
+  display: grid;
+  gap: 0.625rem;
+  /* The name of the first entry is on the line of the figure. */
+  padding-top: 0.125rem;
+}
+
+.event {
+  display: block;
+  max-width: 36rem;
+  text-decoration: none;
+}
+
+.eventName {
+  display: block;
+  font-family: var(--display);
+  font-size: 1.4375rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.familyName {
+  color: var(--ink);
+  font-weight: 600;
+  /* Commissioner has a narrow word space. Heavy words need a little more. */
+  word-spacing: 0.06em;
+}
+
+.event:hover .eventName,
+.family:hover .familyName {
+  text-decoration: underline;
+  text-decoration-thickness: 0.09375rem;
+  text-underline-offset: 0.25rem;
+}
+
+.eventLine {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+/* A birthday or an anniversary from the tree: one line, smaller than an event. */
+.family {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.25rem;
+  color: var(--soft);
+  text-decoration: none;
+}
+
+.family svg {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.earlierList {
+  max-width: 40rem;
+}
+
+/* An earlier event in its list: the name, and the day at the right. */
+.earlier {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+  min-height: 2rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.earlier b {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.earlier:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 0.09375rem;
+  text-underline-offset: 0.25rem;
+}
+
+/* The page of one event. */
+.one {
+  max-width: 36rem;
+}
+
+.when {
+  margin-top: 1rem;
+  font-family: var(--display);
+  font-size: 1.5625rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.time {
+  white-space: nowrap;
+}
+
+.place {
+  margin-top: 0.375rem;
+  font-size: 1.0625rem;
+}
+
+.details {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.details p {
+  white-space: pre-line;
+}
+
+/* Who comes: each answer with its number and the names. */
+.answers {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.answers dt {
+  font-weight: 600;
+  word-spacing: 0.06em;
+}
+
+.count {
+  margin-left: 0.25rem;
+  color: var(--soft);
+  font-weight: 400;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.answers dd {
+  margin: 0.125rem 0 0;
+}
+
+.foot {
+  margin-top: 2.75rem;
+  padding-top: 1.25rem;
+  border-top: 0.0625rem solid var(--line);
+}
+
+@media (min-width: 48rem) {
+  /* The month is at the left, and its days are beside it. */
+  .month {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .monthName {
+    padding-top: 0.875rem;
+  }
+
+  .days {
+    margin-top: 0;
+  }
+}

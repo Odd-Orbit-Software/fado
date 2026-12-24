@@ -1,6 +1,7 @@
 import { buildApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { createDatabase } from "./db/client.ts";
+import { startReminders } from "./features/events/reminders.ts";
 import { needsSetup } from "./features/setup/router.ts";
 import { createSmtpMailer } from "./mail/mailer.ts";
 import { newToken } from "./security/tokens.ts";
@@ -13,15 +14,16 @@ await database.migrate();
 // An install with no accounts gets a setup link. Only a person who can read the server log has it.
 const setupToken = (await needsSetup(database.db)) ? newToken().token : null;
 
-const app = await buildApp({
-  config,
-  db: database.db,
-  mailer: createSmtpMailer(config.smtp),
-  setupToken,
-});
+const mailer = createSmtpMailer(config.smtp);
+const app = await buildApp({ config, db: database.db, mailer, setupToken });
+
+const stopReminders = startReminders({ config, db: database.db, mailer }, (error) =>
+  app.log.error({ err: error }, "The reminders for the events failed"),
+);
 
 async function stop(signal: string) {
   app.log.info(`Received ${signal}. The server stops.`);
+  stopReminders();
   await app.close();
   await database.close();
   process.exit(0);

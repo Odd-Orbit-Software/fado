@@ -1,4 +1,4 @@
-import { type Account, birthdaysInMonth, type Inks, nextBirthday } from "@app/shared";
+import { type Account, birthdaysInMonth, dayOfDate, type Inks, nextBirthday } from "@app/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { api, client } from "../../api.ts";
@@ -7,6 +7,8 @@ import { BrowserRoutes, usePath } from "../../lib/route.tsx";
 import { saveFile, savePhoto, savePicture } from "../../lib/upload.ts";
 import { openAlbumId, useAlbumPage } from "../albums/AlbumPages.tsx";
 import { albumLine } from "../albums/words.ts";
+import { isEventPath, openEventId, useEventPage } from "../events/EventPages.tsx";
+import { homeEvents } from "../events/words.ts";
 import { birthdayLead, HomePage } from "../home/HomePage.tsx";
 import { MembersPage } from "../members/MembersPage.tsx";
 import { SettingsPage } from "../settings/SettingsPage.tsx";
@@ -15,7 +17,7 @@ import { isStoryPath, openStoryId, useStoryPage } from "../stories/StoryPages.ts
 import { dayWords } from "../stories/words.ts";
 import { isTreePath, openPersonId, useTreePage } from "../tree/TreePages.tsx";
 import { YouPage } from "../you/YouPage.tsx";
-import { LATER, LaterPage, NoPage } from "./LaterPage.tsx";
+import { NoPage } from "./LaterPage.tsx";
 import { Shell } from "./Shell.tsx";
 
 type Family = { name: string; crestUrl: string | null; inks: Inks };
@@ -46,7 +48,17 @@ function Pages({ family, account }: { family: Family; account: Account }) {
   const invites = useQuery({ ...api.invite.listOpen.queryOptions(), enabled: path === "/members" });
   const tree = useQuery({
     ...api.tree.get.queryOptions(),
-    enabled: isHome || isTreePath(path) || isStoryPath(path),
+    enabled: isHome || isTreePath(path) || isStoryPath(path) || isEventPath(path),
+  });
+  const events = useQuery({
+    ...api.event.list.queryOptions(),
+    enabled: isHome || isEventPath(path),
+  });
+  const eventId = openEventId(path);
+  const event = useQuery({
+    ...api.event.get.queryOptions({ id: eventId ?? "" }),
+    enabled: eventId !== null,
+    retry: false,
   });
   const stories = useQuery({
     ...api.story.list.queryOptions(),
@@ -171,6 +183,45 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     },
   });
 
+  /** Does an action on the events, then gets the events again. */
+  const changeEvent = async (request: Promise<unknown>) => {
+    await ask(request);
+    await Promise.all([refresh(api.event.list.queryKey()), refresh(api.event.get.queryKey())]);
+  };
+  const todayDay = dayOfDate(new Date());
+  const eventPage = useEventPage({
+    path,
+    events: events.data ?? (events.isError ? "problem" : "loading"),
+    // The event stays on the page after a member cancels it, so the page can offer to put it back.
+    event:
+      eventId === null
+        ? "loading"
+        : (event.data ??
+          (event.isError
+            ? event.error.data?.code === "NOT_FOUND" || event.error.data?.code === "BAD_REQUEST"
+              ? "none"
+              : "problem"
+            : "loading")),
+    tree: tree.data ?? null,
+    today: todayDay,
+    calendarHref: (id) => `/api/events/${id}/calendar.ics`,
+    actions: {
+      async create(fields, tell) {
+        const created = await ask(client.event.create.mutate({ ...fields, tell }));
+        await refresh(api.event.list.queryKey());
+        return created.id;
+      },
+      update: (id, fields, tell) =>
+        changeEvent(client.event.update.mutate({ id, ...fields, tell })),
+      async remove(id, tell) {
+        await ask(client.event.remove.mutate({ id, tell }));
+        await refresh(api.event.list.queryKey());
+      },
+      restore: (id) => changeEvent(client.event.restore.mutate({ id })),
+      answer: (id, going) => changeEvent(client.event.answer.mutate({ id, going })),
+    },
+  });
+
   const treePage = useTreePage({
     path,
     tree: tree.data ?? (tree.isError ? "problem" : "loading"),
@@ -246,6 +297,19 @@ function Pages({ family, account }: { family: Family; account: Account }) {
             today.getMonth() + 1,
             today.getDate(),
           );
+    const two = (value: number) => String(value).padStart(2, "0");
+    const home = homeEvents({
+      events: events.data ?? [],
+      today: todayDay,
+      birthday:
+        next === null
+          ? null
+          : {
+              lead: birthdayLead(next, today),
+              date: `${next.year}-${two(next.month)}-${two(next.day)}`,
+            },
+      onAnswer: (id, going) => void changeEvent(client.event.answer.mutate({ id, going })),
+    });
     return frame(
       "Home",
       <HomePage
@@ -259,8 +323,8 @@ function Pages({ family, account }: { family: Family; account: Account }) {
               }
             : null
         }
-        // Events and stories are not in this version of the site.
-        lead={next === null ? null : birthdayLead(next, today)}
+        lead={home.lead}
+        events={home.rows}
         album={
           newest === undefined
             ? null
@@ -305,6 +369,9 @@ function Pages({ family, account }: { family: Family; account: Account }) {
   if (storyPage !== null) {
     return frame(storyPage.title, storyPage.page);
   }
+  if (eventPage !== null) {
+    return frame(eventPage.title, eventPage.page);
+  }
 
   if (path === "/you") {
     return frame(
@@ -320,6 +387,10 @@ function Pages({ family, account }: { family: Family; account: Account }) {
         }}
         onPassword={async (password) => {
           await ask(client.auth.setPassword.mutate({ password }));
+          await refresh(api.auth.me.queryKey());
+        }}
+        onEventMail={async (on) => {
+          await ask(client.auth.setEventMail.mutate({ on }));
           await refresh(api.auth.me.queryKey());
         }}
         onSignOut={async () => {
@@ -370,8 +441,5 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     );
   }
 
-  const later = LATER[path as keyof typeof LATER];
-  return later === undefined
-    ? frame("This page does not exist", <NoPage />)
-    : frame(later.title, <LaterPage {...later} />);
+  return frame("This page does not exist", <NoPage />);
 }

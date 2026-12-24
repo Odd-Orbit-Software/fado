@@ -15,6 +15,20 @@ export {
   type NextBirthday,
   nextBirthday,
 } from "./birthdays.ts";
+export {
+  addDays,
+  dayDateSchema,
+  dayOfDate,
+  daysBetween,
+  dayTimeSchema,
+  type EventFields,
+  eventDayWords,
+  eventFieldsSchema,
+  eventTimeWords,
+  eventWhenWords,
+  type FamilyDay,
+  familyDays,
+} from "./event.ts";
 export { familyInitials, type PublicFamily, publicFamilySchema } from "./family.ts";
 export { DEFAULT_INKS, type Inks, inksFromPixels, inksSchema, luminanceOf } from "./inks.ts";
 export {

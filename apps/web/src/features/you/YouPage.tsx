@@ -2,6 +2,7 @@ import type { Account } from "@app/shared";
 import { type FormEvent, useState } from "react";
 import {
   Button,
+  Check,
   Field,
   GoRow,
   PageTitle,
@@ -15,17 +16,22 @@ export function YouPage({
   account,
   onName,
   onPassword,
+  onEventMail,
   onSignOut,
 }: {
   account: Account;
   onName(name: string): Promise<void>;
   onPassword(password: string): Promise<void>;
+  /** Starts or stops the emails about family events. */
+  onEventMail(on: boolean): Promise<void>;
   onSignOut(): Promise<void>;
 }) {
   const [name, setName] = useState(account.name);
   const [password, setPassword] = useState("");
   const nameAction = useAction();
   const passwordAction = useAction();
+  const mailAction = useAction();
+  const [eventMail, setEventMail] = useState(account.eventMail);
   const signOutAction = useAction();
 
   function saveName(event: FormEvent) {
@@ -103,6 +109,34 @@ export function YouPage({
                 : "Set the password"}
           </Button>
         </form>
+      </Section>
+
+      <Section title="Emails">
+        <div className={ui.stack}>
+          <p className={ui.text}>
+            The site can send you an email about a new event, a change and a reminder two days
+            before.
+          </p>
+          <Check
+            label="Send me the emails about family events"
+            checked={eventMail}
+            disabled={mailAction.busy}
+            onChange={(event) => {
+              const on = event.target.checked;
+              setEventMail(on);
+              void mailAction.run(async () => {
+                try {
+                  await onEventMail(on);
+                } catch (error) {
+                  setEventMail(!on);
+                  throw error;
+                }
+                return on ? "You get the emails about events." : "You get no emails about events.";
+              });
+            }}
+          />
+          {mailAction.message}
+        </div>
       </Section>
 
       <Section title="The site">

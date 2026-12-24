@@ -224,8 +224,6 @@ The system has two contexts. The values in this record are the values in the cod
 - **Before sign-in:** the sign-in page, the invite page, the setup pages and the message page. Each of them is the cross-section of the tree of the family. The rings are black pictures. The crest is at the heart. The main button is black.
 - **After sign-in:** the frame with the menu, the home page, and the pages You, Family members and Site settings. The trunk of a person is a drawing that the code computes. The main button has the deep colour of the crest.
 
-The pages Photos, Tree, Stories and Events are not built. Each shows a title and one sentence. This record gives them no components.
-
 The product name is provisional. The name is in `packages/shared/src/product.ts` only. Read the name from that file.
 
 **Key Characteristics:**
@@ -397,6 +395,18 @@ Each size is a number of stage units (see Layout). The token values are the size
 - **From 60rem:** the list of people is at the right of the text and stays in view. The paragraph at one third of the height of the screen has a line of 0.125rem in ink at its left. The people of that paragraph are in black. The other people are in the grey `#8a8a8a`. If the paragraph has no linked name, all people are in black.
 - **The form:** one column, 34rem wide at most. The text field is in Brygada 1918, 1.125rem, and gets taller with its text. Each question about a name has a line of 0.1875rem in ink at its left. A person in a question is a row with a trunk mark and a quiet button.
 - **A story on a trunk:** a ring with a story has a dot in ink on the line of the chosen year. The radius of the dot is 3.4 units.
+
+### The event pages
+
+- The events are a calendar in type. A day is a figure. The only drawing is the trunk mark beside a birthday.
+- **The calendar:** each month has a line above it and its name in Brygada 1918 500, 1.6875rem. From 48rem the name is at the left and the days are beside it, 12.5rem from the left.
+- **A day:** the number of the day is a figure in Brygada 1918 500, 2.125rem, in a column 3.25rem wide. The short name of the day of the week is below it in Soft Grey, 0.875rem. For the day of today, the word "Today" is there.
+- **An event in the calendar:** one link. It has the name in the Item name size. Below it is one line in Soft Grey with the time, the place and the answers.
+- **A birthday or an anniversary:** one line in Commissioner. The name is in ink at weight 600 and the other words are in Soft Grey. A birthday has the trunk mark of the person, 1.75rem wide, and is a link to the person. These lines are smaller than an event, so the plans of the family are the first thing that a member reads.
+- **An event:** one column, 36rem wide at most. The day and the time are in Brygada 1918 500, 1.5625rem. The place is below them at 1.0625rem.
+- **The answer:** before the answer, the section has the title "Are you going?", the main button "I'm going" and the plain action "Can't make it". After the answer, the title is the answer and one plain action changes it.
+- **The answers of the family:** three lists: "Going", "Not going" and "No answer". Each has its number in Soft Grey and the names as one sentence.
+- **The form:** one column, 34rem wide at most. The day and the time use the date control and the time control of the browser, because a phone then shows its own picker.
 
 ### The stage before sign-in
 

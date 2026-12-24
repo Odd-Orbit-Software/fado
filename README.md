@@ -44,9 +44,15 @@ The stories and the tree connect in these places:
 
 A story has one date, not a period. A story has no photos and no place yet. The stories have no curated reading order yet. An admin cannot lock a story.
 
-The menu also shows Events. This page says that it is not ready.
+The events are the calendar of the family. They have these pages:
 
-Events do not exist yet.
+- The page of the events shows the events to come, month by month. It also shows the birthdays and the wedding anniversaries from the tree. A member can hide those.
+- The page of an event shows the day, the time, the place and the answers of the members. A member answers with one button.
+- A form adds an event, changes it or cancels it. The member decides if the family gets an email.
+
+The home page starts with the next event or the next birthday. It then lists the three events after that one.
+
+An event has one day. It has no end time and it does not repeat. A guest cannot see an event.
 
 ## Requirements
 
@@ -102,7 +108,7 @@ The development server shows each page with sample data and no server:
 | `http://localhost:4300/?preview=app`     | The pages after login.   |
 | `http://localhost:4300/?preview=guest`   | A shared album.          |
 
-`apps/web/src/preview/Preview.tsx` lists the options of each preview. For the pages after the login, `apps/web/src/preview/AppPreview.tsx` lists them. For example, `&page=/tree` shows the tree and `&page=/person/p-peg` shows a person of the sample family in `apps/web/src/preview/sampleTree.ts`. `&page=/photos` shows the sample albums in `apps/web/src/preview/sampleAlbums.ts`. `&page=/stories` shows the sample stories in `apps/web/src/preview/sampleStories.ts`. The production build does not include the previews.
+`apps/web/src/preview/Preview.tsx` lists the options of each preview. For the pages after the login, `apps/web/src/preview/AppPreview.tsx` lists them. For example, `&page=/tree` shows the tree and `&page=/person/p-peg` shows a person of the sample family in `apps/web/src/preview/sampleTree.ts`. `&page=/photos` shows the sample albums in `apps/web/src/preview/sampleAlbums.ts`. `&page=/stories` shows the sample stories in `apps/web/src/preview/sampleStories.ts`. `&page=/events` shows the sample events in `apps/web/src/preview/sampleEvents.ts`. The production build does not include the previews.
 
 ## First setup
 
@@ -268,6 +274,21 @@ A member can share one album with people who have no account.
 - **Versions:** the server keeps the story as it was before each change. A member can put an earlier version back. The story of that moment then becomes a version too.
 - **Remove:** when a member removes a story, the rows stay. The form then shows a button that puts it back.
 - **Text that is not saved:** the browser keeps the text of the form in its local storage until the member saves or goes back. Thus a closed page does not lose the text.
+
+## Events
+
+`packages/shared/src/event.ts` has the format of an event and the code that makes the calendar. `apps/server/src/features/events` has the API, the reminders and the calendar file.
+
+- **Day and time:** an event has a day and, if the member gives one, a start time. They are the day and the time on the clocks at the place of the event. They have no time zone.
+- **Answers:** each member can say "I'm going" or "Can't make it", and can change the answer. The member who adds an event gets the answer "I'm going". Each member sees the answers of the others.
+- **Calendar of the family:** the page of the events adds the birthdays of the living people for the next 12 months. It also adds the wedding anniversaries of the couples who are married and living. The tree must know the full date.
+- **Emails:** the server can send four emails about an event: for a new event, for a change, for a cancelled event, and a reminder. The form has a box for each of the first three. The form ticks the box for a new event. The member who does the action gets no email.
+- **Reminder:** the server sends one reminder for each event, two days before the day or one day before it. A member who answered "Can't make it" gets no reminder. An event that a member added in its last three days gets no reminder.
+- **When the reminder goes:** the server looks for reminders when it starts and then each hour. It sends none before 08:00 on the clock of the server. In the container that clock is UTC.
+- **No emails:** a member can stop the emails about events on the page "You".
+- **After the answer:** the server sends the emails after it answers the member, so the form does not wait. A problem goes to the server log.
+- **Calendar file:** `/api/events/<id>/calendar.ics` gives an event as a calendar file for the calendar of a phone or a computer. Only a member gets it. An event with a start time is one hour long in the file.
+- **Cancel:** when a member cancels an event, the row and the answers stay. The form then shows a button that puts the event back.
 
 ## Typefaces
 

@@ -140,6 +140,18 @@ export const authRouter = router({
       return toAccount({ ...ctx.account, name: input.name });
     }),
 
+  /** Starts or stops the emails about family events for the member who is logged in. */
+  setEventMail: memberProcedure
+    .input(z.object({ on: z.boolean() }))
+    .output(accountSchema)
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
+        .update(account)
+        .set({ eventMail: input.on })
+        .where(eq(account.id, ctx.account.id));
+      return toAccount({ ...ctx.account, eventMail: input.on });
+    }),
+
   logOut: publicProcedure.mutation(async ({ ctx }) => {
     if (ctx.sessionToken !== null) {
       await deleteSession(ctx.db, ctx.sessionToken);

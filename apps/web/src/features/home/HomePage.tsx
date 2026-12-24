@@ -12,9 +12,16 @@ export type HomeLead = {
   text: string;
   /** The trunk of the person of the day, with a sentence for a member who cannot see it. */
   trunk: (TrunkOf & { label: string }) | null;
+  /** The address of the page of the event. A birthday has none. */
+  to?: string | undefined;
+  /** The answer of the member to the event. Null when the member did not answer. */
+  answer?: boolean | null | undefined;
   /** The member can answer an event. A birthday has no answer. */
   onAnswer?: ((going: boolean) => void) | undefined;
 };
+
+/** One of the next events, as a row of the home page. */
+export type HomeEvent = { id: string; name: string; when: string };
 
 export type HomeAlbum = {
   name: string;
@@ -109,6 +116,7 @@ export function HomePage({
   today,
   firstSteps,
   lead,
+  events = [],
   birthdays,
   album,
   story,
@@ -120,6 +128,8 @@ export function HomePage({
   firstSteps: FirstSteps | null;
   /** Null when the family has no event and no birthday to come. */
   lead: HomeLead | null;
+  /** The events that come after the lead. The page shows three at most. */
+  events?: readonly HomeEvent[];
   birthdays: readonly Birthday[] | "loading" | "problem";
   /** Null when the family has no album. The page then has no photo section. */
   album: HomeAlbum | null;
@@ -158,15 +168,31 @@ export function HomePage({
         {lead !== null && (
           <div className={styles.lead}>
             <p className={styles.when}>{lead.when}</p>
-            <h2 className={styles.leadName}>{lead.name}</h2>
+            <h2 className={styles.leadName}>
+              {lead.to === undefined ? (
+                lead.name
+              ) : (
+                <PageLink to={lead.to} className={styles.leadLink} mark={false}>
+                  {lead.name}
+                </PageLink>
+              )}
+            </h2>
             <p className={styles.leadText}>{lead.text}</p>
-            {lead.onAnswer !== undefined && (
+            {lead.onAnswer !== undefined && (lead.answer ?? null) === null && (
               <div className={styles.answers}>
                 <Button onClick={() => lead.onAnswer?.(true)}>I’m going</Button>
                 <Button plain onClick={() => lead.onAnswer?.(false)}>
                   Can’t make it
                 </Button>
               </div>
+            )}
+            {lead.to !== undefined && (lead.answer ?? null) !== null && (
+              <p className={styles.answered}>
+                {lead.answer === true ? "You are going." : "You are not going."}{" "}
+                <ButtonLink to={lead.to} plain>
+                  See the event
+                </ButtonLink>
+              </p>
             )}
           </div>
         )}
@@ -181,6 +207,18 @@ export function HomePage({
                 {steps.map((step) => (
                   <li key={step.to}>
                     <GoRow {...step} />
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+
+          {events.length > 0 && (
+            <Section title="Next events">
+              <ul className={ui.rows}>
+                {events.slice(0, 3).map((event) => (
+                  <li key={event.id}>
+                    <GoRow to={`/events/${event.id}`} label={event.name} text={event.when} />
                   </li>
                 ))}
               </ul>

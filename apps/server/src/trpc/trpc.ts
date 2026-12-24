@@ -12,6 +12,11 @@ export type Services = {
   config: Config;
   db: Database;
   mailer: Mailer;
+  /**
+   * Does work after the server answered the member, for example an email to each relative.
+   * A problem in that work goes to the server log. The member does not wait for it.
+   */
+  later(work: () => Promise<void>): void;
   limits: {
     /** Requests for a login link, for each client address. */
     loginLinkByClient: RateLimiter;

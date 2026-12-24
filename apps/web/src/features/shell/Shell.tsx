@@ -88,7 +88,8 @@ export function Shell({
                   isOpen={
                     (place.path === "/tree" && /^\/(tree|person)\//.test(path)) ||
                     (place.path === "/photos" && path.startsWith("/photos/")) ||
-                    (place.path === "/stories" && path.startsWith("/stories/"))
+                    (place.path === "/stories" && path.startsWith("/stories/")) ||
+                    (place.path === "/events" && path.startsWith("/events/"))
                   }
                 >
                   {place.icon}

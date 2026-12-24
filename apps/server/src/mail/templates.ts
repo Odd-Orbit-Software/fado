@@ -1,4 +1,4 @@
-import { INVITE_DAYS, LOGIN_LINK_MINUTES } from "@app/shared";
+import { type EventFields, eventWhenWords, INVITE_DAYS, LOGIN_LINK_MINUTES } from "@app/shared";
 import type { Mail } from "./mailer.ts";
 
 function escapeHtml(text: string) {
@@ -42,5 +42,77 @@ export function inviteMail(input: {
     "Use this link to join:",
     input.url,
     `The link works for ${INVITE_DAYS} days.`,
+  ]);
+}
+
+type EventMailInput = {
+  to: string;
+  siteName: string;
+  /** The member who did the action. */
+  byName: string;
+  event: EventFields;
+  /** The address of the page of the event. */
+  url: string;
+  /** The address of the page where a member stops these emails. */
+  settingsUrl: string;
+};
+
+/** The lines about an event that each email about it has. */
+const eventLines = (event: EventFields) => [
+  event.title,
+  eventWhenWords(event),
+  ...(event.place === "" ? [] : [event.place]),
+];
+
+const stopLines = (input: Pick<EventMailInput, "siteName" | "settingsUrl">) => [
+  `You get this email because you are a member of ${input.siteName}. To stop the emails about events, use this page:`,
+  input.settingsUrl,
+];
+
+/** Tells a member about a new event. */
+export function newEventMail(input: EventMailInput): Mail {
+  return buildMail(input.to, `${input.event.title}: ${eventWhenWords(input.event)}`, [
+    "Hello,",
+    `${input.byName} added an event to ${input.siteName}:`,
+    ...eventLines(input.event),
+    ...input.event.details.split(/\n\s*\n/).filter((part) => part.trim() !== ""),
+    "See the event and say if you can come:",
+    input.url,
+    ...stopLines(input),
+  ]);
+}
+
+/** Tells a member that an event changed. */
+export function changedEventMail(input: EventMailInput): Mail {
+  return buildMail(input.to, `Changed: ${input.event.title}`, [
+    "Hello,",
+    `${input.byName} changed an event on ${input.siteName}. It is now:`,
+    ...eventLines(input.event),
+    "See the event:",
+    input.url,
+    ...stopLines(input),
+  ]);
+}
+
+/** Tells a member that an event does not happen. */
+export function cancelledEventMail(input: Omit<EventMailInput, "url">): Mail {
+  return buildMail(input.to, `Cancelled: ${input.event.title}`, [
+    "Hello,",
+    `${input.byName} cancelled this event on ${input.siteName}:`,
+    ...eventLines(input.event),
+    ...stopLines(input),
+  ]);
+}
+
+/** Reminds a member of an event that comes in one day or in two days. */
+export function reminderEventMail(input: Omit<EventMailInput, "byName"> & { days: number }): Mail {
+  const when = input.days === 1 ? "Tomorrow" : `In ${input.days} days`;
+  return buildMail(input.to, `${when}: ${input.event.title}`, [
+    "Hello,",
+    `${when}, the family has this event:`,
+    ...eventLines(input.event),
+    "See the event and say if you can come:",
+    input.url,
+    ...stopLines(input),
   ]);
 }

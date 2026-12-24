@@ -1,17 +1,20 @@
-import { type Account, birthdaysInMonth, DEFAULT_INKS, nextBirthday } from "@app/shared";
+import { type Account, birthdaysInMonth, DEFAULT_INKS, dayOfDate, nextBirthday } from "@app/shared";
 import type { ReactNode } from "react";
 import crest from "../assets/plates/crest.png";
 import { openAlbumId, useAlbumPage } from "../features/albums/AlbumPages.tsx";
+import { openEventId, useEventPage } from "../features/events/EventPages.tsx";
+import { homeEvents } from "../features/events/words.ts";
 import { birthdayLead, HomePage } from "../features/home/HomePage.tsx";
 import { MembersPage } from "../features/members/MembersPage.tsx";
 import { SettingsPage } from "../features/settings/SettingsPage.tsx";
-import { LATER, LaterPage, NoPage } from "../features/shell/LaterPage.tsx";
+import { NoPage } from "../features/shell/LaterPage.tsx";
 import { Shell } from "../features/shell/Shell.tsx";
 import { openStoryId, useStoryPage } from "../features/stories/StoryPages.tsx";
 import { useTreePage } from "../features/tree/TreePages.tsx";
 import { YouPage } from "../features/you/YouPage.tsx";
 import { FixedRoutes } from "../lib/route.tsx";
 import { SAMPLE_ALBUM_LIST, SAMPLE_ALBUMS } from "./sampleAlbums.ts";
+import { SAMPLE_EVENT_LIST, SAMPLE_EVENTS } from "./sampleEvents.ts";
 import { SAMPLE_STORIES, SAMPLE_STORY_LIST } from "./sampleStories.ts";
 import dingle1 from "./samples/dingle-1.webp";
 import dingle2 from "./samples/dingle-2.webp";
@@ -45,8 +48,10 @@ const PEOPLE = SAMPLE_TREE.people;
  * The pages for a member who is logged in, with sample data and no server.
  *
  * - `/?preview=app` shows the home page. `&page=/members` opens another page.
- * - `&state=new` shows a site with one member. `&state=full` shows sample events, photos and stories,
- *   which this version of the site does not have yet.
+ * - `&state=new` shows a site with one member. `&state=full` shows the home page with sample events,
+ *   photos and stories.
+ * - `&page=/events` shows the sample events, `&page=/events/e-peg` an event and
+ *   `&page=/events/e-peg/edit` the form. `&events=none` shows a family with no events.
  * - `&role=admin` shows the pages of an admin. `&crest=none` shows a family with no crest.
  * - `&name=` sets the family name. `&member=` sets the name of the member.
  * - `&day=` sets the day of January 2027 that is today. `&hour=` sets the hour.
@@ -86,6 +91,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     name: query.get("member") ?? (isNew ? "Seán McKinney" : "Nora McKinney"),
     role: isNew || query.get("role") === "admin" ? "admin" : "member",
     hasPassword: query.get("password") === "set",
+    eventMail: true,
   };
   const members = isNew ? MEMBERS.filter((member) => member.id === "7") : MEMBERS;
 
@@ -137,6 +143,40 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     },
   });
 
+  const todayDay = dayOfDate(today);
+  const events = query.get("events") === "none" || isNew ? [] : SAMPLE_EVENT_LIST;
+  const eventId = openEventId(path);
+  const eventPage = useEventPage({
+    path,
+    events,
+    event:
+      eventId === null ? "loading" : (SAMPLE_EVENTS.find((one) => one.id === eventId) ?? "none"),
+    tree: sampleTree,
+    today: todayDay,
+    calendarHref: () => "#",
+    // The preview saves nothing. After a new event, it opens an event of the sample family.
+    actions: {
+      create: (fields) => pretend(fields.title).then(() => "e-peg"),
+      update: (_id, fields) => pretend(fields.title),
+      remove: () => pretend(),
+      restore: () => pretend(),
+      answer: () => pretend(),
+    },
+  });
+  // The home page of the full site shows the events. The quiet site shows the next birthday.
+  const home = homeEvents({
+    events: state === "full" ? events : [],
+    today: todayDay,
+    birthday:
+      next === null || birthday === null
+        ? null
+        : {
+            lead: birthday,
+            date: `${next.year}-${String(next.month).padStart(2, "0")}-${String(next.day).padStart(2, "0")}`,
+          },
+    onAnswer() {},
+  });
+
   const albumId = openAlbumId(path);
   const albumPage = useAlbumPage({
     path,
@@ -167,16 +207,8 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
       memberName={account.name}
       today={today}
       firstSteps={isNew ? { addCrest: crestUrl === null, setPassword: !account.hasPassword } : null}
-      lead={
-        state === "full" && birthday !== null
-          ? {
-              ...birthday,
-              name: "Granny Peg’s 90th",
-              text: "Dingle, from 3 o’clock. 14 are going. The gold ring is the ninetieth.",
-              onAnswer() {},
-            }
-          : birthday
-      }
+      lead={home.lead}
+      events={home.rows}
       birthdays={isNew ? [] : birthdaysInMonth(PEOPLE, 2027, 1)}
       album={
         state === "full"
@@ -213,6 +245,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
         account={account}
         onName={pretend}
         onPassword={() => pretend()}
+        onEventMail={() => pretend()}
         onSignOut={async () => {
           await pretend();
           location.assign("/?preview=login");
@@ -266,10 +299,11 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     ({ title, page } = albumPage);
   } else if (storyPage !== null) {
     ({ title, page } = storyPage);
+  } else if (eventPage !== null) {
+    ({ title, page } = eventPage);
   } else if (path !== "/") {
-    const later = LATER[path as keyof typeof LATER];
-    title = later?.title ?? "This page does not exist";
-    page = later === undefined ? <NoPage /> : <LaterPage {...later} />;
+    title = "This page does not exist";
+    page = <NoPage />;
   }
 
   return (
