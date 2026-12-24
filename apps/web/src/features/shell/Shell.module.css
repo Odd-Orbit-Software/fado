@@ -78,6 +78,30 @@
   line-clamp: 2;
 }
 
+/* The search: on a phone, a mark beside the member. On a wide screen, a line below the menu. */
+.search {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  text-decoration: none;
+}
+
+.search svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke-width: 1.6;
+}
+
+.search span {
+  display: none;
+}
+
+.search[aria-current="page"] {
+  color: var(--deep);
+}
+
 .you {
   word-spacing: 0.06em;
   display: flex;
@@ -267,6 +291,40 @@
     left: 0;
     width: 0.25rem;
     height: auto;
+  }
+
+  .search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.875rem;
+    width: auto;
+    height: 3.125rem;
+    margin-top: 1rem;
+    padding: 0 1.75rem;
+  }
+
+  .search span {
+    display: inline;
+  }
+
+  .search:hover {
+    background: #f3f3f3;
+  }
+
+  .search[aria-current="page"] {
+    font-weight: 700;
+  }
+
+  .search[aria-current="page"]::before {
+    position: absolute;
+    top: 0.5625rem;
+    bottom: 0.5625rem;
+    left: 0;
+    width: 0.25rem;
+    background: var(--deep);
+    content: "";
   }
 
   .you {

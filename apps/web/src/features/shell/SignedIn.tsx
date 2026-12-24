@@ -12,6 +12,7 @@ import { homeEvents } from "../events/words.ts";
 import { birthdayLead, HomePage } from "../home/HomePage.tsx";
 import { MemberPage } from "../members/MemberPage.tsx";
 import { MembersPage } from "../members/MembersPage.tsx";
+import { SearchPage } from "../search/SearchPage.tsx";
 import { type RemovedItem, RemovedPage, removedItems } from "../settings/RemovedPage.tsx";
 import { SettingsPage } from "../settings/SettingsPage.tsx";
 import { saveCrest } from "../setup/SetupScreen.tsx";
@@ -482,6 +483,15 @@ function Pages({ family, account }: { family: Family; account: Account }) {
   }
   if (eventPage !== null) {
     return frame(eventPage.title, eventPage.page);
+  }
+
+  if (path === "/search") {
+    return frame(
+      "Search",
+      <SearchPage
+        onFind={(text) => ask(queryClient.fetchQuery(api.search.find.queryOptions({ text })))}
+      />,
+    );
   }
 
   if (path === "/you") {

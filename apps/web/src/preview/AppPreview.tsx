@@ -1,4 +1,11 @@
-import { type Account, birthdaysInMonth, DEFAULT_INKS, dayOfDate, nextBirthday } from "@app/shared";
+import {
+  type Account,
+  birthdaysInMonth,
+  DEFAULT_INKS,
+  dayOfDate,
+  displayName,
+  nextBirthday,
+} from "@app/shared";
 import type { ReactNode } from "react";
 import crest from "../assets/plates/crest.png";
 import { openAlbumId, useAlbumPage } from "../features/albums/AlbumPages.tsx";
@@ -7,6 +14,7 @@ import { homeEvents } from "../features/events/words.ts";
 import { birthdayLead, HomePage } from "../features/home/HomePage.tsx";
 import { MemberPage } from "../features/members/MemberPage.tsx";
 import { type Member, MembersPage } from "../features/members/MembersPage.tsx";
+import { SearchPage } from "../features/search/SearchPage.tsx";
 import { RemovedPage, removedItems } from "../features/settings/RemovedPage.tsx";
 import { SettingsPage } from "../features/settings/SettingsPage.tsx";
 import { NoPage } from "../features/shell/LaterPage.tsx";
@@ -56,6 +64,7 @@ const PEOPLE = SAMPLE_TREE.people;
  * - `&page=/settings&role=admin&gedcom=checked` shows the answer of the site for a GEDCOM file.
  * - `&page=/members/6&role=admin` shows what an admin can do for one member.
  * - `&page=/settings/removed&role=admin` shows the removed things. `&removed=none` shows none.
+ * - `&page=/search&q=peg` shows the search with results. `&q=xyz` shows a search with none.
  * - `&tour=offer` shows the offer of the tour. `&tour=1` shows its first step, and so on.
  * - `&page=/events` shows the sample events, `&page=/events/e-peg` an event and
  *   `&page=/events/e-peg/edit` the form. `&events=none` shows a family with no events.
@@ -349,6 +358,59 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
         }
         onInvite={pretend}
         onCancel={() => pretend()}
+      />
+    );
+  } else if (path === "/search") {
+    title = "Search";
+    const typed = query.get("q");
+    page = (
+      <SearchPage
+        {...(typed === null ? {} : { startText: typed })}
+        onFind={async (text) => {
+          await pretend();
+          return text.toLowerCase().startsWith("x")
+            ? { people: [], stories: [], albums: [], photos: [], events: [] }
+            : {
+                people: PEOPLE.filter((one) =>
+                  /peg|margaret/i.test(`${one.givenName} ${one.knownAs}`),
+                )
+                  .slice(0, 3)
+                  .map((one) => ({
+                    id: one.id,
+                    name: displayName(one),
+                    birthDate: one.birthDate,
+                    deathDate: one.deathDate,
+                    isLiving: one.isLiving,
+                  })),
+                stories: [
+                  {
+                    id: "s-regatta",
+                    title: "The night of the regatta",
+                    date: "1958-08",
+                    text: "…and Peg rowed the last length with one oar, because the other was in the harbour. Nobody in Dingle forgot it, and she did not let them…",
+                  },
+                  {
+                    id: "s-hay",
+                    title: "The day the hay shed burned",
+                    date: "1976-08",
+                    text: "Peg saw the smoke first, from the kitchen window.",
+                  },
+                ],
+                albums: [{ id: "a-dingle", name: "Dingle, summer 1978", date: "1978-07" }],
+                photos: [
+                  {
+                    id: "f-pier",
+                    caption: "Peg and the children on the harbour wall",
+                    to: "/photos/a-dingle/photo/f-pier",
+                    from: "Dingle, summer 1978",
+                    smallUrl: dingle1,
+                  },
+                ],
+                events: [
+                  { id: "e-peg", title: "Peg’s 90th birthday", date: "2027-01-16", time: "15:00" },
+                ],
+              };
+        }}
       />
     );
   } else if (path === "/settings/removed") {

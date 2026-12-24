@@ -76,3 +76,10 @@ export const CheckIcon = () => (
     <path d="m4.5 12.5 5 5 10-11" />
   </Icon>
 );
+
+export const SearchIcon = () => (
+  <Icon>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="m15.5 15.5 5 5" />
+  </Icon>
+);

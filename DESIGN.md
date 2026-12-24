@@ -569,6 +569,7 @@ The first letters of the name of a member, in a circle of 2.625rem with a black 
 - **Open place in the column:** the deep colour, 700, and a line 0.25rem wide at the left side of the row.
 - **Family:** the crest and the family name are one link to the home page. A family with no crest shows its initials in Brygada 600 (1.625rem, then 3.25rem from 60rem).
 - **Member:** the initials are a link to the page You. From 60rem the name is beside them, and it gets an underline on hover and when the page is open.
+- **Search:** on a phone, a magnifier of 1.5rem in a target of 2.75rem, beside the initials. From 60rem it is a row below the five places, 1rem lower, with the same marks for hover and for the open page.
 
 ### Ring stage (before sign-in)
 

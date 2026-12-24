@@ -316,6 +316,16 @@ A member can share one album with people who have no account.
 - **Admin:** an admin makes a member an admin, or an admin a member. The site always keeps one admin.
 - **Remove:** an admin removes the account of a different member. The sessions of that member stop. The photos, the stories and the changes of the member stay on the site with no name.
 
+## Search
+
+The frame of each page has a link to the search. `apps/server/src/features/search/router.ts` has the one procedure.
+
+- **Where it looks:** the names of the people, the titles and the texts of the stories, the names of the albums, the captions of the photos, and the titles, the places and the details of the events.
+- **Words:** each word of the member must be there. A word has two letters or more.
+- **Accents:** "sean" finds "Seán". The server compares the text with small letters and no accents.
+- **Results:** eight of each kind at most. A removed thing is not in the results.
+- **Back:** the page keeps the words in the tab of the browser. When the member comes back from a result, the results are there.
+
 ## Weekly email
 
 `apps/server/src/features/digest/digest.ts` sends one email each week. The server looks one time each hour, together with the reminders for the events.

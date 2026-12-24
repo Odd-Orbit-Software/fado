@@ -5,6 +5,7 @@ import { binRouter } from "../features/bin/router.ts";
 import { eventRouter } from "../features/events/router.ts";
 import { familyRouter } from "../features/family/router.ts";
 import { inviteRouter } from "../features/invites/router.ts";
+import { searchRouter } from "../features/search/router.ts";
 import { setupRouter } from "../features/setup/router.ts";
 import { storyRouter } from "../features/stories/router.ts";
 import { treeRouter } from "../features/tree/router.ts";
@@ -22,6 +23,7 @@ export const appRouter = router({
   event: eventRouter,
   family: familyRouter,
   invite: inviteRouter,
+  search: searchRouter,
   setup: setupRouter,
   shared: sharedRouter,
   story: storyRouter,

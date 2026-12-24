@@ -1,7 +1,14 @@
 import { familyInitials, type Inks } from "@app/shared";
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { PageLink, usePath } from "../../lib/route.tsx";
-import { EventsIcon, HomeIcon, PhotosIcon, StoriesIcon, TreeIcon } from "../../ui/icons.tsx";
+import {
+  EventsIcon,
+  HomeIcon,
+  PhotosIcon,
+  SearchIcon,
+  StoriesIcon,
+  TreeIcon,
+} from "../../ui/icons.tsx";
 import { Initials } from "../../ui/ui.tsx";
 import styles from "./Shell.module.css";
 
@@ -23,7 +30,7 @@ export function memberInitials(name: string) {
 
 /**
  * The frame of each page for a member who is logged in: the family, the menu with the five
- * places, and the member. On a phone the menu is a bar at the bottom of the screen.
+ * places, the search and the member. On a phone the menu is a bar at the bottom of the screen.
  * On a wide screen all three are in a column on the left.
  * `title` is the name of the open page. The tab of the browser shows it.
  */
@@ -107,6 +114,10 @@ export function Shell({
             ))}
           </ul>
         </nav>
+        <PageLink to="/search" className={styles.search} aria-label="Search">
+          <SearchIcon />
+          <span aria-hidden="true">Search</span>
+        </PageLink>
         <PageLink to="/you" className={styles.you} aria-label={`You: ${memberName}`}>
           <Initials>{memberInitials(memberName)}</Initials>
           <span className={styles.youName} aria-hidden="true">

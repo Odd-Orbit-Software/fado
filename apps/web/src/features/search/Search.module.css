@@ -1,0 +1,16 @@
+.page {
+  max-width: 40rem;
+}
+
+.form {
+  display: block;
+  max-width: 34rem;
+  margin-top: 1.5rem;
+}
+
+.picture {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: cover;
+}
