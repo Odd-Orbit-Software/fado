@@ -33,6 +33,8 @@ export const family = pgTable(
     crestPath: text("crest_path"),
     /** Null until the first admin completes the setup sequence. */
     setupCompletedAt: timestamp("setup_completed_at", { withTimezone: true }),
+    /** When the server sent the weekly email the last time. Null when it sent none. */
+    digestSentAt: timestamp("digest_sent_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (table) => [check("family_single_row", sql`${table.id} = 1`)],
@@ -54,6 +56,8 @@ export const account = pgTable("account", {
   personId: uuid("person_id").references(() => person.id, { onDelete: "set null" }),
   /** False when the member does not want the emails about family events. */
   eventMail: boolean("event_mail").notNull().default(true),
+  /** False when the member does not want the weekly email about what is new. */
+  digestMail: boolean("digest_mail").notNull().default(true),
   /** When the member finished or stopped the tour of the site. Null for a member who did not see it. */
   tourDoneAt: timestamp("tour_done_at", { withTimezone: true }),
   createdAt: createdAt(),

@@ -135,3 +135,26 @@ export function reminderEventMail(input: Omit<EventMailInput, "byName"> & { days
     ...stopLines(input),
   ]);
 }
+
+/** The weekly email: what the other members put on the site, and the events of the next week. */
+export function digestMail(input: {
+  to: string;
+  siteName: string;
+  news: readonly { text: string; url?: string }[];
+  coming: readonly { text: string; url: string }[];
+  siteUrl: string;
+  settingsUrl: string;
+}): Mail {
+  const lines = (items: readonly { text: string; url?: string }[]) =>
+    items.flatMap((one) => (one.url === undefined ? [one.text] : [one.text, one.url]));
+  return buildMail(input.to, `New this week on ${input.siteName}`, [
+    "Hello,",
+    `This is new on ${input.siteName} from the last week.`,
+    ...lines(input.news),
+    ...(input.coming.length === 0
+      ? []
+      : ["The family has these events in the next week.", ...lines(input.coming)]),
+    `You get this email one time each week because you are a member of ${input.siteName}. The site sends it only when something is new. To stop it, use this page:`,
+    input.settingsUrl,
+  ]);
+}

@@ -38,6 +38,7 @@ export function toAccount(row: AccountRow): Account {
     role: row.role,
     hasPassword: row.passwordHash !== null,
     eventMail: row.eventMail,
+    digestMail: row.digestMail,
     needsTour: row.tourDoneAt === null,
   };
 }

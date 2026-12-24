@@ -78,6 +78,13 @@
       "when": 1798079990441,
       "tag": "0010_email_change",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798080663473,
+      "tag": "0011_digest",
+      "breakpoints": true
     }
   ]
 }

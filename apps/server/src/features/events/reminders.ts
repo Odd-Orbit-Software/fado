@@ -3,6 +3,7 @@ import { and, eq, gt, isNull, lte } from "drizzle-orm";
 import { account, event, eventAnswer } from "../../db/schema.ts";
 import { reminderEventMail } from "../../mail/templates.ts";
 import type { Services } from "../../trpc/trpc.ts";
+import { sendDigest } from "../digest/digest.ts";
 import { getSiteName } from "../family/site.ts";
 import { eventUrls } from "./router.ts";
 
@@ -84,12 +85,18 @@ export async function sendReminders(
   return sent;
 }
 
-/** Looks for reminders to send when the server starts and then one time each hour. Gives a function that stops it. */
+/**
+ * Looks for reminders and for the weekly email to send when the server starts and then
+ * one time each hour. Gives a function that stops it.
+ */
 export function startReminders(
   services: Pick<Services, "db" | "mailer" | "config">,
   onProblem: (error: unknown) => void,
 ) {
-  const run = () => void sendReminders(services).catch(onProblem);
+  const run = () =>
+    void sendReminders(services)
+      .then(() => sendDigest(services))
+      .catch(onProblem);
   run();
   const timer = setInterval(run, 60 * 60 * 1000);
   return () => clearInterval(timer);

@@ -18,6 +18,7 @@ export function YouPage({
   onPassword,
   onEmail,
   onEventMail,
+  onDigestMail,
   onTour,
   onSignOut,
 }: {
@@ -28,6 +29,8 @@ export function YouPage({
   onEmail(email: string): Promise<void>;
   /** Starts or stops the emails about family events. */
   onEventMail(on: boolean): Promise<void>;
+  /** Starts or stops the weekly email about what is new. */
+  onDigestMail(on: boolean): Promise<void>;
   /** Starts the tour of the site from its first step. */
   onTour(): void;
   onSignOut(): Promise<void>;
@@ -40,6 +43,8 @@ export function YouPage({
   const passwordAction = useAction();
   const mailAction = useAction();
   const [eventMail, setEventMail] = useState(account.eventMail);
+  const digestAction = useAction();
+  const [digestMail, setDigestMail] = useState(account.digestMail);
   const signOutAction = useAction();
 
   function saveName(event: FormEvent) {
@@ -179,6 +184,29 @@ export function YouPage({
             }}
           />
           {mailAction.message}
+          <p className={ui.text}>
+            On each Sunday, the site can also send you one email with the new photos, stories and
+            people of the week. It sends no email in a week with nothing new.
+          </p>
+          <Check
+            label="Send me the weekly email about what is new"
+            checked={digestMail}
+            disabled={digestAction.busy}
+            onChange={(event) => {
+              const on = event.target.checked;
+              setDigestMail(on);
+              void digestAction.run(async () => {
+                try {
+                  await onDigestMail(on);
+                } catch (error) {
+                  setDigestMail(!on);
+                  throw error;
+                }
+                return on ? "You get the weekly email." : "You get no weekly email.";
+              });
+            }}
+          />
+          {digestAction.message}
         </div>
       </Section>
 

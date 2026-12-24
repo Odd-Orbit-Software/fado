@@ -493,6 +493,10 @@ function Pages({ family, account }: { family: Family; account: Account }) {
           await ask(client.auth.setEventMail.mutate({ on }));
           await refresh(api.auth.me.queryKey());
         }}
+        onDigestMail={async (on) => {
+          await ask(client.auth.setDigestMail.mutate({ on }));
+          await refresh(api.auth.me.queryKey());
+        }}
         onTour={() => changeTour(0, "/")}
         onSignOut={async () => {
           keepTour(null);

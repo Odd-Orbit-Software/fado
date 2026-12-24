@@ -99,6 +99,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     role: isNew || query.get("role") === "admin" ? "admin" : "member",
     hasPassword: query.get("password") === "set",
     eventMail: true,
+    digestMail: true,
     needsTour: false,
   };
   const shown = isNew ? MEMBERS.filter((member) => member.id === "7") : MEMBERS;
@@ -298,6 +299,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
         onPassword={() => pretend()}
         onEmail={pretend}
         onEventMail={() => pretend()}
+        onDigestMail={() => pretend()}
         onTour={() => changeTour(0, "/")}
         onSignOut={async () => {
           await pretend();

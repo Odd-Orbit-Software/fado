@@ -20,6 +20,8 @@ export const accountSchema = z.object({
   hasPassword: z.boolean(),
   /** True when the member wants the emails about family events. */
   eventMail: z.boolean(),
+  /** False when the member does not want the weekly email about what is new. */
+  digestMail: z.boolean(),
   /** True for a member who did not take the tour of the site and did not stop it. */
   needsTour: z.boolean(),
 });

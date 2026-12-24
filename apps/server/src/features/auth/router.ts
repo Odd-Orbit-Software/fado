@@ -208,6 +208,18 @@ export const authRouter = router({
       return toAccount({ ...ctx.account, eventMail: input.on });
     }),
 
+  /** Starts or stops the weekly email about what is new, for the member who is logged in. */
+  setDigestMail: memberProcedure
+    .input(z.object({ on: z.boolean() }))
+    .output(accountSchema)
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
+        .update(account)
+        .set({ digestMail: input.on })
+        .where(eq(account.id, ctx.account.id));
+      return toAccount({ ...ctx.account, digestMail: input.on });
+    }),
+
   /** Notes that the member finished or stopped the tour, so the site does not offer it again. */
   finishTour: memberProcedure.output(accountSchema).mutation(async ({ ctx }) => {
     const tourDoneAt = ctx.account.tourDoneAt ?? new Date();

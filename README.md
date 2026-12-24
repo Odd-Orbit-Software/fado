@@ -305,6 +305,16 @@ A member can share one album with people who have no account.
 - **Admin:** an admin makes a member an admin, or an admin a member. The site always keeps one admin.
 - **Remove:** an admin removes the account of a different member. The sessions of that member stop. The photos, the stories and the changes of the member stay on the site with no name.
 
+## Weekly email
+
+`apps/server/src/features/digest/digest.ts` sends one email each week. The server looks one time each hour, together with the reminders for the events.
+
+- **When:** on Sunday, after 08:00 on the clock of the server. The clock of the container is UTC.
+- **What:** the photos that members added to albums, the new stories, the new people on the tree and the new members. The email also lists the events of the next seven days.
+- **Not their own work:** a member does not read about their own work. A member with nothing to read gets no email.
+- **No news, no email:** in a week with nothing new, the server sends no email.
+- **Stop:** a member stops the weekly email on the page "You".
+
 ## Removed things
 
 When a member removes an album, a photo, a story or an event, the site keeps the rows and the files. `apps/server/src/features/bin/router.ts` gives the removed things to an admin.
