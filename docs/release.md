@@ -26,7 +26,7 @@ node scripts/version.mjs check --base origin/main
 
 The version `0.0.0` means "no release yet". The Release workflow never releases it.
 
-The repository starts with `0.0.0`, so the first push does not publish a release. The changelog already has the section for `0.1.0`. To publish the first release, set `version` to `0.1.0` in `package.json` and merge that change to `main`.
+The repository started with `0.0.0`, so the first pushes did not publish a release. The first release is `1.0.0`.
 
 ## What the Release workflow does
 

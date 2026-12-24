@@ -3,7 +3,7 @@
 Each release has a section here. The version in `package.json` selects the
 section for the next release. See [docs/release.md](docs/release.md).
 
-## 0.1.0
+## 1.0.0
 
 The first release. One install is the private site of one family, on the
 domain of the family.
