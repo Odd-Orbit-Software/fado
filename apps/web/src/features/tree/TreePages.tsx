@@ -8,8 +8,9 @@ import {
 } from "@app/shared";
 import type { ReactNode } from "react";
 import { useGo } from "../../lib/route.tsx";
-import { PageTitle, uiStyles as ui } from "../../ui/ui.tsx";
+import { ButtonLink, PageTitle, uiStyles as ui } from "../../ui/ui.tsx";
 import type { PersonPhotoView } from "../albums/words.ts";
+import { type CoupleFacts, CouplePage } from "../people/CouplePage.tsx";
 import { PersonForm } from "../people/PersonForm.tsx";
 import type { PersonFileView } from "../people/PersonMedia.tsx";
 import { PersonPage } from "../people/PersonPage.tsx";
@@ -18,7 +19,8 @@ import { AskPage, type StoryQuestion } from "../stories/AskPage.tsx";
 import type { StorySummary } from "../stories/words.ts";
 import { type TreeChange, TreePage } from "./TreePage.tsx";
 
-const PERSON = /^\/person\/([^/]+)(?:\/(edit|add\/(parent|partner|child)|ask(?:\/(\d{4}))?))?$/;
+const PERSON =
+  /^\/person\/([^/]+)(?:\/(edit|add\/(parent|partner|child)|ask(?:\/(\d{4}))?|couple\/([^/]+)))?$/;
 
 /** True for the address of a page of the tree. */
 export const isTreePath = (path: string) =>
@@ -73,9 +75,32 @@ export type TreeActions = {
   removePicture(personId: string): Promise<void>;
   addFile(personId: string, name: string, file: File): Promise<void>;
   removeFile(fileId: string): Promise<void>;
+  /** Changes the facts of two partners as a couple. */
+  setCouple(personId: string, partnerId: string, facts: CoupleFacts): Promise<void>;
+  /** Removes the link between two partners. */
+  removeCouple(personId: string, partnerId: string): Promise<void>;
   /** Asks a member for a story of a person. Gives the name of the member. */
   askStory(personId: string, question: StoryQuestion): Promise<string>;
 };
+
+/** The partners of a person, with the facts of each couple. The first couple is first. */
+function couplesOf(tree: TreeData, personId: string) {
+  const people = new Map(tree.people.map((one) => [one.id, one]));
+  return tree.partnerships
+    .filter((pair) => pair.personAId === personId || pair.personBId === personId)
+    .flatMap((pair) => {
+      const partner = people.get(pair.personAId === personId ? pair.personBId : pair.personAId);
+      return partner === undefined
+        ? []
+        : [
+            {
+              partner,
+              facts: { kind: pair.kind, startDate: pair.startDate, endDate: pair.endDate },
+            },
+          ];
+    })
+    .sort((a, b) => (a.facts.startDate ?? "9999").localeCompare(b.facts.startDate ?? "9999"));
+}
 
 /** The page that shows when the site does not have the tree. */
 function NoTree({ hasProblem }: { hasProblem: boolean }) {
@@ -152,7 +177,7 @@ export function useTreePage({
     };
   }
 
-  const [, id = "", form, as, askYear] = PERSON.exec(path) ?? [];
+  const [, id = "", form, as, askYear, partnerId] = PERSON.exec(path) ?? [];
   const person = tree.people.find((one) => one.id === id);
   const home = `/person/${id}`;
   if (person === undefined || form === undefined) {
@@ -193,13 +218,58 @@ export function useTreePage({
       ),
     };
   }
+  if (partnerId !== undefined) {
+    const couple = couplesOf(tree, id).find((one) => one.partner.id === partnerId);
+    if (couple === undefined) {
+      return {
+        title: "This couple is not on the tree",
+        page: (
+          <div className={ui.narrow}>
+            <PageTitle>This couple is not on the tree</PageTitle>
+            <p className={ui.pageText}>
+              A member possibly removed the link between the two people.
+            </p>
+            <p className={ui.pageText}>
+              <ButtonLink to={home} plain>
+                Go back to {firstName(person)}
+              </ButtonLink>
+            </p>
+          </div>
+        ),
+      };
+    }
+    return {
+      title: `${firstName(person)} and ${firstName(couple.partner)}`,
+      page: (
+        <CouplePage
+          key={path}
+          person={person}
+          partner={couple.partner}
+          couple={couple.facts}
+          onSave={async (facts) => {
+            await actions.setCouple(id, partnerId, facts);
+            go(`${home}/edit`);
+          }}
+          onRemove={async () => {
+            await actions.removeCouple(id, partnerId);
+            go(home);
+          }}
+        />
+      ),
+    };
+  }
   if (form === "edit") {
     return {
       title: `Change the facts of ${firstName(person)}`,
       page: (
         <PersonForm
           key={path}
-          job={{ do: "change", person, others: othersOf(tree, person) }}
+          job={{
+            do: "change",
+            person,
+            others: othersOf(tree, person),
+            couples: couplesOf(tree, id),
+          }}
           backTo={home}
           onMerge={async (otherId) => {
             await actions.mergePeople(id, otherId);

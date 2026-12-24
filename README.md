@@ -223,6 +223,15 @@ The pages after the login draw a person as the cross-section of a tree. One ring
 - `packages/shared/src/lifeline.ts` finds the length of a life, the close family, the dated events of a life and the generation of each person. It has no database code. `packages/shared/test/lifeline.test.ts` tests it.
 - On the tree page, the year control shows each small trunk as large as it was in the chosen year.
 
+## The facts of a couple
+
+The form for the facts of a person lists the partners of the person. Each partner has the plain action "Change". It opens the page of the couple, `/person/<id>/couple/<partner id>`.
+
+- **The facts:** married or partners, the date of the wedding or of the start, and the date that the two parted.
+- **The anniversary:** with the full date of a wedding, the family calendar shows the wedding anniversary each year. It does this only while the two are living and did not part.
+- **Not a couple:** the page can remove the link between the two people. The two people and their children stay on the tree.
+- **Undo:** each change is in the list of changes on the tree page. `tree.setCouple` and `tree.removeCouple` do the work.
+
 ## Two entries of one person
 
 A GEDCOM file or two members can put the same person on the tree two times. `tree.mergePeople` in `apps/server/src/features/tree/router.ts` joins the two entries.

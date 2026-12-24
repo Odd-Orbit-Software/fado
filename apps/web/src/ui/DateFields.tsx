@@ -39,6 +39,14 @@ export function toDate(parts: DateParts, name: string): string | null {
   if (day !== "" && !/^\d{1,2}$/.test(day)) {
     throw new Error(`Type the day of the ${name} as a number, for example 16.`);
   }
+  // The month before a wrong day, for example 31 February.
+  const monthName = MONTHS[Number(parts.month) - 1];
+  if (day !== "" && monthName !== undefined) {
+    const days = new Date(Date.UTC(Number(year), Number(parts.month), 0)).getUTCDate();
+    if (Number(day) < 1 || Number(day) > days) {
+      throw new Error(`${monthName} ${year} has ${days} days. Correct the day of the ${name}.`);
+    }
+  }
   return [year, parts.month, day]
     .filter((part) => part !== "")
     .map((part) => part.padStart(2, "0"))

@@ -93,6 +93,7 @@ const PEOPLE = SAMPLE_TREE.people;
  * - `&page=/search&q=peg` shows the search with results. `&q=xyz` shows a search with none.
  * - `&page=/person/p-peg/ask/1958` shows the form that asks a member for a story.
  * - `&page=/events/calendar` shows the address of the family calendar. `&feed=none` shows none.
+ * - `&page=/person/p-peg/couple/p-joe` shows the form for the facts of a couple.
  * - `&tour=offer` shows the offer of the tour. `&tour=1` shows its first step, and so on.
  * - `&page=/events` shows the sample events, `&page=/events/e-peg` an event and
  *   `&page=/events/e-peg/edit` the form. `&events=none` shows a family with no events.
@@ -198,6 +199,8 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     photos: samplePhotosOf(/^\/person\/([^/]+)/.exec(path)?.[1] ?? ""),
     members: members.filter((one) => one.id !== account.id),
     actions: {
+      setCouple: () => pretend(),
+      removeCouple: () => pretend(),
       askStory: (_id, question) =>
         pretend(question.question).then(
           () => members.find((one) => one.id === question.toAccountId)?.name ?? "The member",

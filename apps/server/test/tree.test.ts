@@ -476,3 +476,66 @@ describe("tree.mergePeople", () => {
     expect(after.people).toHaveLength(5);
   });
 });
+
+describe("the facts of a couple", () => {
+  it("keeps the day of the wedding, changes it back with an undo, and removes the link", async () => {
+    const peg = await add("Peg");
+    const joe = await add("Joe", { as: "partner", of: peg });
+    const una = await add("Una");
+    const couple = async () => (await nora.query("tree.get")).data.partnerships[0];
+
+    // The order of the two people does not matter.
+    const set = await nora.mutate("tree.setCouple", {
+      personId: joe,
+      partnerId: peg,
+      kind: "married",
+      startDate: "1959-09-12",
+      endDate: null,
+    });
+    expect(set.message).toBeUndefined();
+    expect(await couple()).toMatchObject({
+      kind: "married",
+      startDate: "1959-09-12",
+      endDate: null,
+    });
+    const [change] = (await nora.query("tree.history")).data;
+    expect(change.summary).toBe("changed the facts of Joe Kelly and Peg Kelly as a couple");
+
+    // The end cannot be before the start. A year is sufficient for a date.
+    const wrong = { personId: peg, partnerId: joe, kind: "partners", startDate: "1959-09-12" };
+    expect((await nora.mutate("tree.setCouple", { ...wrong, endDate: "1958" })).status).toBe(400);
+    const ended = await nora.mutate("tree.setCouple", { ...wrong, endDate: "1959" });
+    expect(ended.status).toBe(200);
+    expect(await couple()).toMatchObject({ kind: "partners", endDate: "1959" });
+
+    // Two people who are not a couple, and a visitor.
+    expect(
+      (
+        await nora.mutate("tree.setCouple", {
+          personId: peg,
+          partnerId: una,
+          kind: "married",
+          startDate: null,
+          endDate: null,
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (await t.browser().mutate("tree.removeCouple", { personId: peg, partnerId: joe })).status,
+    ).toBe(401);
+
+    // An undo puts the couple back as it was before the change.
+    await nora.mutate("tree.undo", { actionId: ended.data.actionId });
+    expect(await couple()).toMatchObject({
+      kind: "married",
+      startDate: "1959-09-12",
+      endDate: null,
+    });
+
+    const removed = await nora.mutate("tree.removeCouple", { personId: peg, partnerId: joe });
+    expect((await nora.query("tree.get")).data.partnerships).toEqual([]);
+    expect((await nora.query("tree.get")).data.people).toHaveLength(3);
+    await nora.mutate("tree.undo", { actionId: removed.data.actionId });
+    expect(await couple()).toMatchObject({ startDate: "1959-09-12" });
+  });
+});

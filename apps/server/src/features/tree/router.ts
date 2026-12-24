@@ -1,6 +1,7 @@
 import {
   displayName,
   parentKindSchema,
+  partialDateSchema,
   partnershipKindSchema,
   personFieldsSchema,
   type RelationTo,
@@ -89,6 +90,25 @@ async function addParentLink(
   }
   const [created] = await tx.insert(parentLink).values(link).returning();
   await record(action, "parentLink", null, created ?? null);
+}
+
+const coupleInput = z.object({ personId: z.uuid(), partnerId: z.uuid() });
+
+/** Gets a couple and its two people. An admin lock on one of them stops a member. */
+async function getCouple(tx: Tx, member: AccountRow, input: z.infer<typeof coupleInput>) {
+  const a = await getPerson(tx, input.personId);
+  const b = await getPerson(tx, input.partnerId);
+  assertCanChange(member, a);
+  assertCanChange(member, b);
+  const [personAId, personBId] = [a.id, b.id].sort() as [string, string];
+  const [before] = await tx
+    .select()
+    .from(partnership)
+    .where(and(eq(partnership.personAId, personAId), eq(partnership.personBId, personBId)));
+  if (before === undefined) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "The tree does not have this couple." });
+  }
+  return { before, a, b };
 }
 
 async function addPartnership(
@@ -370,6 +390,62 @@ export const treeRouter = router({
         return { actionId: action.actionId };
       }),
     ),
+
+  /**
+   * Changes the facts of a couple: married or not, the day of the start and the day of the end.
+   * The day of the start of a married couple is the day of the wedding.
+   */
+  setCouple: memberProcedure
+    .input(
+      coupleInput.extend({
+        kind: partnershipKindSchema,
+        startDate: partialDateSchema.nullable(),
+        endDate: partialDateSchema.nullable(),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      ctx.db.transaction(async (tx) => {
+        const { before, a, b } = await getCouple(tx, ctx.account, input);
+        if (
+          input.startDate !== null &&
+          input.endDate !== null &&
+          // Two dates can have different detail, for example "1959" and "1959-09-12".
+          input.endDate < input.startDate.slice(0, input.endDate.length)
+        ) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "The end is before the start. Make sure that the two dates are correct.",
+          });
+        }
+        const action = startAction(
+          tx,
+          ctx.account.id,
+          `changed the facts of ${displayName(a)} and ${displayName(b)} as a couple`,
+        );
+        const [after] = await tx
+          .update(partnership)
+          .set({ kind: input.kind, startDate: input.startDate, endDate: input.endDate })
+          .where(eq(partnership.id, before.id))
+          .returning();
+        await record(action, "partnership", before, after ?? null);
+        return { actionId: action.actionId };
+      }),
+    ),
+
+  /** Removes the link between two partners. The two people and their children stay on the tree. */
+  removeCouple: memberProcedure.input(coupleInput).mutation(({ ctx, input }) =>
+    ctx.db.transaction(async (tx) => {
+      const { before, a, b } = await getCouple(tx, ctx.account, input);
+      const action = startAction(
+        tx,
+        ctx.account.id,
+        `removed the link between the partners ${displayName(a)} and ${displayName(b)}`,
+      );
+      await tx.delete(partnership).where(eq(partnership.id, before.id));
+      await record(action, "partnership", before, null);
+      return { actionId: action.actionId };
+    }),
+  ),
 
   /** Removes a person and the links of that person. An undo puts them back. */
   removePerson: memberProcedure.input(idInput).mutation(({ ctx, input }) =>

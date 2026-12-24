@@ -343,6 +343,14 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     photos: personPhotos.data ?? null,
     members: members.data?.filter((one) => one.id !== account.id) ?? null,
     actions: {
+      async setCouple(personId, partnerId, facts) {
+        await ask(client.tree.setCouple.mutate({ personId, partnerId, ...facts }));
+        await refreshTree();
+      },
+      async removeCouple(personId, partnerId) {
+        await ask(client.tree.removeCouple.mutate({ personId, partnerId }));
+        await refreshTree();
+      },
       async askStory(personId, question) {
         return (await ask(client.story.ask.mutate({ personId, ...question }))).toName;
       },

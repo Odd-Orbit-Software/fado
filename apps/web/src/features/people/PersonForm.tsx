@@ -20,6 +20,7 @@ import {
   uiStyles as ui,
   useAction,
 } from "../../ui/ui.tsx";
+import { type CoupleFacts, coupleWords } from "./CouplePage.tsx";
 import { firstName, lifeYears } from "./words.ts";
 
 export type PersonFormJob =
@@ -33,8 +34,16 @@ export type PersonFormJob =
       /** The people on the tree who can be this relative. */
       others?: TreePerson[];
     }
-  /** `others` are the other people on the tree: one of them can be a second entry of the person. */
-  | { do: "change"; person: TreePerson; others?: TreePerson[] };
+  /**
+   * `others` are the other people on the tree: one of them can be a second entry of the person.
+   * `couples` are the partners of the person, with the facts of each couple.
+   */
+  | {
+      do: "change";
+      person: TreePerson;
+      others?: TreePerson[];
+      couples?: { partner: TreePerson; facts: CoupleFacts }[];
+    };
 
 /** The name of a person in a list, with the years of the life. */
 const optionWords = (person: TreePerson) =>
@@ -311,6 +320,28 @@ export function PersonForm({
           </ButtonLink>
         </div>
       </form>
+
+      {job.do === "change" && (job.couples ?? []).length > 0 && (
+        <Section title={(job.couples ?? []).length === 1 ? "Partner" : "Partners"}>
+          <ul className={ui.rows}>
+            {(job.couples ?? []).map(({ partner, facts }) => (
+              <li key={partner.id}>
+                <span className={ui.rowText}>
+                  <b>{displayName(partner)}</b>
+                  <span>{coupleWords(facts)}.</span>
+                </span>
+                <ButtonLink
+                  to={`/person/${job.person.id}/couple/${partner.id}`}
+                  plain
+                  aria-label={`Change the facts of ${firstName(job.person)} and ${firstName(partner)} as a couple`}
+                >
+                  Change
+                </ButtonLink>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       {job.do === "change" && onMerge !== undefined && others.length > 0 && (
         <Section title="On the tree two times">
