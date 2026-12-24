@@ -1,5 +1,8 @@
-import { type FormEvent, useRef, useState } from "react";
-import { Button, ButtonLink, Field, uiStyles as ui, useAction } from "../../ui/ui.tsx";
+import { buildKinGraph, displayName, type TreeData } from "@app/shared";
+import { type FormEvent, useMemo, useRef, useState } from "react";
+import { Button, ButtonLink, Field, SelectField, uiStyles as ui, useAction } from "../../ui/ui.tsx";
+import { PersonRow } from "../people/PersonRow.tsx";
+import { dayOf, kinWords, lifeYears } from "../people/words.ts";
 import styles from "./Albums.module.css";
 import { OnePhoto } from "./Photos.tsx";
 import type { AlbumView } from "./words.ts";
@@ -17,6 +20,7 @@ export function PhotoPage({
   album,
   story,
   photoId,
+  who,
   onCaption,
   onCover,
   onRemove,
@@ -26,6 +30,14 @@ export function PhotoPage({
   /** For a photo of a story: `album` then has the id, the title and the photos of the story. */
   story?: boolean;
   photoId: string;
+  /** The tree, so the member can say who is in the photo. The page has no such section without it. */
+  who?: {
+    tree: TreeData;
+    viewerPersonId: string | null;
+    now: Date;
+    /** Saves the full list of the people in the photo. */
+    onPeople(people: string[]): Promise<void>;
+  };
   onCaption(caption: string): Promise<void>;
   onCover?(): Promise<void>;
   onRemove(): Promise<void>;
@@ -111,6 +123,8 @@ export function PhotoPage({
             </Button>
           </form>
 
+          {who !== undefined && <InPhoto key={photo.id} people={photo.people ?? []} who={who} />}
+
           <div className={ui.stack}>
             {photo.createdAt !== undefined && (
               <p className={ui.note}>
@@ -152,5 +166,107 @@ export function PhotoPage({
         </div>
       )}
     </OnePhoto>
+  );
+}
+
+/**
+ * The people of the tree who are in a photo. The member chooses a person from the tree.
+ * Each person is a link to the page of the person, and that page shows the photo.
+ */
+function InPhoto({
+  people,
+  who,
+}: {
+  people: readonly string[];
+  who: NonNullable<Parameters<typeof PhotoPage>[0]["who"]>;
+}) {
+  const { tree, viewerPersonId, now, onPeople } = who;
+  const [addId, setAddId] = useState("");
+  const change = useAction();
+  const today = dayOf(now);
+  const graph = useMemo(() => buildKinGraph(tree), [tree]);
+  const byId = useMemo(() => new Map(tree.people.map((one) => [one.id, one])), [tree]);
+  // A person whom a member removed from the tree is not in the list.
+  const inPhoto = people.flatMap((id) => byId.get(id) ?? []);
+  const others = useMemo(
+    () =>
+      tree.people
+        .filter((one) => !people.includes(one.id))
+        .sort((a, b) => displayName(a).localeCompare(displayName(b))),
+    [tree, people],
+  );
+
+  return (
+    <section className={ui.stack} aria-labelledby="in-photo">
+      <h2 className={ui.sectionTitle} id="in-photo">
+        In this photo
+      </h2>
+      {inPhoto.length === 0 ? (
+        <p className={ui.note}>
+          Nobody yet. Choose each person of the tree who is in the photo. The page of the person
+          then shows this photo.
+        </p>
+      ) : (
+        <ul className={styles.inPhoto}>
+          {inPhoto.map((person) => (
+            <li key={person.id}>
+              <div className={styles.inPhotoWho}>
+                <PersonRow
+                  person={person}
+                  today={today}
+                  text={[lifeYears(person), kinWords(graph, viewerPersonId, person) ?? ""]
+                    .filter((part) => part !== "")
+                    .join(". ")}
+                />
+              </div>
+              <Button
+                plain
+                aria-label={`Remove ${displayName(person)} from the photo`}
+                onClick={() =>
+                  void change.run(async () => {
+                    await onPeople(people.filter((id) => id !== person.id));
+                    return `${displayName(person)} is not in the list now.`;
+                  })
+                }
+              >
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {others.length > 0 && (
+        <SelectField
+          label="Add a person"
+          value={addId}
+          onChange={(event) => setAddId(event.target.value)}
+          aria-describedby={change.problemId}
+        >
+          <option value="">Choose a person</option>
+          {others.map((person) => (
+            <option key={person.id} value={person.id}>
+              {[displayName(person), lifeYears(person)].filter(Boolean).join(", ")}
+            </option>
+          ))}
+        </SelectField>
+      )}
+      {change.message}
+      {addId !== "" && (
+        <Button
+          quiet
+          busy={change.busy}
+          onClick={() =>
+            void change.run(async () => {
+              const person = byId.get(addId);
+              await onPeople([...people, addId]);
+              setAddId("");
+              return person === undefined ? undefined : `${displayName(person)} is in the photo.`;
+            })
+          }
+        >
+          Add the person
+        </Button>
+      )}
+    </section>
   );
 }

@@ -242,6 +242,7 @@ The pages after the login draw a person as the cross-section of a tree. One ring
 - **No original:** the server does not keep the uploaded file. A member must keep the original photo in a different place.
 - **Folder:** the files are in `album/ID` below the media folder (`MEDIA_DIR`). The name of each file comes from its contents.
 - **Remove:** when a member removes a photo or an album, the rows and the files stay. The page then shows a button that puts it back. No command removes these rows and files yet.
+- **People:** on the page of a photo, a member says which people of the tree are in the photo. The page of each of those people then shows the photo. This works for a photo of an album and for a photo of a story. The table `photo_person` keeps the id of a person with no database link, as a story does. A guest does not get the people of a photo.
 
 ### Albums for guests
 

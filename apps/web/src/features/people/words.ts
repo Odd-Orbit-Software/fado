@@ -53,7 +53,12 @@ export function kinWords(graph: KinGraph, viewerId: string | null, person: TreeP
     return "You";
   }
   const kinship = findKinship(graph, viewerId, person.id);
-  return kinship === null ? null : `Your ${describeKinship(kinship, person.sex)}`;
+  if (kinship === null) {
+    return null;
+  }
+  const words = describeKinship(kinship, person.sex);
+  // "Partner of your first cousin" already has the word "your".
+  return words.startsWith("partner of your ") ? `P${words.slice(1)}` : `Your ${words}`;
 }
 
 const bySex = (person: TreePerson, female: string, male: string, other: string) =>

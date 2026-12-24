@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { partialDateSchema } from "@app/shared";
 import { TRPCError } from "@trpc/server";
-import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "../../db/client.ts";
-import { account, album, family, photo } from "../../db/schema.ts";
+import { account, album, family, photo, photoPerson, story } from "../../db/schema.ts";
 import { newSharePassword, normalizeSharePassword } from "../../security/share-password.ts";
 import { secretsMatch } from "../../security/tokens.ts";
 import { memberProcedure, publicProcedure, router } from "../../trpc/trpc.ts";
@@ -56,7 +56,33 @@ export async function photosOf(db: Reader, home: { albumId: string } | { storyId
       ),
     )
     .orderBy(asc(photo.seq));
-  return rows.map((row) => ({ ...row, ...photoUrlsFor(row.id) }));
+  const people = await peopleOf(
+    db,
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) => ({
+    ...row,
+    ...photoUrlsFor(row.id),
+    /** The ids of the people of the tree who are in the photo. */
+    people: people.get(row.id) ?? [],
+  }));
+}
+
+/** The people in each of the photos, in the order in which members added them. */
+async function peopleOf(db: Reader, photoIds: string[]) {
+  const rows =
+    photoIds.length === 0
+      ? []
+      : await db
+          .select({ photoId: photoPerson.photoId, personId: photoPerson.personId })
+          .from(photoPerson)
+          .where(inArray(photoPerson.photoId, photoIds))
+          .orderBy(asc(photoPerson.createdAt));
+  const byPhoto = new Map<string, string[]>();
+  for (const row of rows) {
+    byPhoto.set(row.photoId, [...(byPhoto.get(row.photoId) ?? []), row.personId]);
+  }
+  return byPhoto;
 }
 
 const shareLink = (publicUrl: string, token: string) => `${publicUrl}/shared/${token}`;
@@ -216,6 +242,94 @@ export const albumRouter = router({
         throw NO_PHOTO;
       }
       return { done: true };
+    }),
+
+  /**
+   * Says which people of the tree are in a photo. The list replaces the list that the photo had.
+   * The server does not make sure that each id is a person: a page shows only people of the tree.
+   */
+  setPhotoPeople: memberProcedure
+    .input(z.object({ photoId: z.uuid(), people: z.array(z.uuid()).max(60) }))
+    .mutation(async ({ ctx, input }) => {
+      const [row] = await ctx.db
+        .select({ id: photo.id })
+        .from(photo)
+        .where(and(eq(photo.id, input.photoId), isNull(photo.removedAt)));
+      if (row === undefined) {
+        throw NO_PHOTO;
+      }
+      const people = [...new Set(input.people)];
+      await ctx.db.transaction(async (tx) => {
+        const before = await tx
+          .select({ personId: photoPerson.personId })
+          .from(photoPerson)
+          .where(eq(photoPerson.photoId, input.photoId));
+        const had = new Set(before.map((one) => one.personId));
+        const gone = [...had].filter((id) => !people.includes(id));
+        if (gone.length > 0) {
+          await tx
+            .delete(photoPerson)
+            .where(
+              and(eq(photoPerson.photoId, input.photoId), inArray(photoPerson.personId, gone)),
+            );
+        }
+        // Each new person gets a later time, so the order of the list stays.
+        const start = Date.now();
+        const added = people.filter((id) => !had.has(id));
+        if (added.length > 0) {
+          await tx.insert(photoPerson).values(
+            added.map((personId, index) => ({
+              photoId: input.photoId,
+              personId,
+              addedBy: ctx.account.id,
+              createdAt: new Date(start + index),
+            })),
+          );
+        }
+      });
+      return { done: true };
+    }),
+
+  /**
+   * The photos that a person is in, the newest first. Each photo says where it is:
+   * in an album or with a story.
+   */
+  ofPerson: memberProcedure
+    .input(z.object({ personId: z.uuid() }))
+    .query(async ({ ctx, input }) => {
+      const rows = await ctx.db
+        .select({
+          id: photo.id,
+          width: photo.width,
+          height: photo.height,
+          caption: photo.caption,
+          albumId: album.id,
+          albumName: album.name,
+          storyId: story.id,
+          storyTitle: story.title,
+        })
+        .from(photoPerson)
+        .innerJoin(photo, eq(photoPerson.photoId, photo.id))
+        .leftJoin(album, and(eq(photo.albumId, album.id), isNull(album.removedAt)))
+        .leftJoin(story, and(eq(photo.storyId, story.id), isNull(story.removedAt)))
+        .where(
+          and(
+            eq(photoPerson.personId, input.personId),
+            isNull(photo.removedAt),
+            or(isNotNull(album.id), isNotNull(story.id)),
+          ),
+        )
+        .orderBy(desc(photo.seq));
+      return rows.map(({ albumId, albumName, storyId, storyTitle, ...rest }) => ({
+        ...rest,
+        ...photoUrlsFor(rest.id),
+        /** The page of the photo. */
+        to:
+          albumId !== null
+            ? `/photos/${albumId}/photo/${rest.id}`
+            : `/stories/${storyId}/photo/${rest.id}`,
+        from: albumId !== null ? albumName : storyTitle,
+      }));
     }),
 
   /** Removes a photo from its album. `restorePhoto` puts it back. */

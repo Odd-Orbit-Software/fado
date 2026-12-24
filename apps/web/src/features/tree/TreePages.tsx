@@ -2,6 +2,7 @@ import { type PersonFields, type RelationTo, relativesOf, type TreeData } from "
 import type { ReactNode } from "react";
 import { useGo } from "../../lib/route.tsx";
 import { PageTitle, uiStyles as ui } from "../../ui/ui.tsx";
+import type { PersonPhotoView } from "../albums/words.ts";
 import { PersonForm } from "../people/PersonForm.tsx";
 import type { PersonFileView } from "../people/PersonMedia.tsx";
 import { PersonPage } from "../people/PersonPage.tsx";
@@ -58,6 +59,7 @@ export function useTreePage({
   now,
   changes,
   files,
+  photos,
   stories,
   actions,
 }: {
@@ -68,6 +70,8 @@ export function useTreePage({
   viewerPersonId: string | null;
   now: Date;
   changes: readonly TreeChange[] | null;
+  /** The photos of the person whose page is open. Null while the site gets them. */
+  photos: readonly PersonPhotoView[] | null;
   /** The files of the person whose page is open. Null while the site gets them. */
   files: readonly PersonFileView[] | null;
   actions: TreeActions;
@@ -118,6 +122,7 @@ export function useTreePage({
           personId={id}
           now={now}
           files={files}
+          photos={photos}
           stories={stories}
           media={{
             setPicture: (picture) => actions.setPicture(id, picture),

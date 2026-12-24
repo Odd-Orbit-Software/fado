@@ -33,6 +33,7 @@ export type StoryActions = {
   addPhoto(storyId: string, photo: File): Promise<void>;
   refresh(): Promise<void>;
   setCaption(photoId: string, caption: string): Promise<void>;
+  setPeople(photoId: string, people: string[]): Promise<void>;
   removePhoto(photoId: string): Promise<void>;
   restorePhoto(photoId: string): Promise<void>;
 };
@@ -168,6 +169,12 @@ export function useStoryPage({
           album={{ id: story.id, name: story.title, photos: story.photos, coverPhotoId: null }}
           story
           photoId={photoId}
+          who={{
+            tree,
+            viewerPersonId,
+            now,
+            onPeople: (people) => actions.setPeople(photoId, people),
+          }}
           onCaption={(caption) => actions.setCaption(photoId, caption)}
           onRemove={() => actions.removePhoto(photoId)}
           onRestore={() => actions.restorePhoto(photoId)}

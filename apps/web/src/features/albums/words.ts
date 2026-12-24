@@ -11,7 +11,12 @@ export type PhotoView = {
   caption: string | null;
   addedByName?: string | null;
   createdAt?: string | Date;
+  /** The ids of the people of the tree who are in the photo. A guest does not get them. */
+  people?: string[];
 };
+
+/** A photo that a person is in, with the address of its page and the name of its album or story. */
+export type PersonPhotoView = PhotoView & { to: string; from: string | null };
 
 /** An album in the list of albums, with its first photos. */
 export type AlbumSummary = {

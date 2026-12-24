@@ -176,6 +176,25 @@
   margin-top: 1.75rem;
 }
 
+/* The people in a photo: each row is a person, with the action at the right. */
+.inPhoto {
+  justify-self: stretch;
+  border-top: 0.0625rem solid var(--line);
+}
+
+.inPhoto li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 0.0625rem solid var(--line);
+}
+
+.inPhotoWho {
+  flex: 1;
+  min-width: 0;
+}
+
 /* The link and the password for guests. */
 .share {
   margin: 1.75rem 0 0;

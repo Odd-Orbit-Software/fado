@@ -93,13 +93,13 @@ export function useAddPhotos({
 }
 
 /** The photos of an album or of a story in rows. Each photo keeps its proportions, as a print. */
-export function PhotoGrid({
+export function PhotoGrid<T extends PhotoView>({
   photos,
   toPhoto,
 }: {
-  photos: readonly PhotoView[];
+  photos: readonly T[];
   /** The address of the page of one photo. */
-  toPhoto(photoId: string): string;
+  toPhoto(photoId: string, photo: T): string;
 }) {
   return (
     <ul className={styles.grid}>
@@ -108,7 +108,7 @@ export function PhotoGrid({
           key={photo.id}
           style={{ "--ar": (photo.width / photo.height).toFixed(3) } as CSSProperties}
         >
-          <PageLink to={toPhoto(photo.id)} mark={false}>
+          <PageLink to={toPhoto(photo.id, photo)} mark={false}>
             <img
               src={photo.smallUrl}
               alt={altOf(photo, index)}

@@ -64,6 +64,13 @@
       "when": 1798078624197,
       "tag": "0008_story_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798078982889,
+      "tag": "0009_photo_people",
+      "breakpoints": true
     }
   ]
 }

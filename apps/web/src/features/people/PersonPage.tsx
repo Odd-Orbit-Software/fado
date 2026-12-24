@@ -12,6 +12,8 @@ import { useMemo, useRef, useState } from "react";
 import { PageLink } from "../../lib/route.tsx";
 import { Trunk } from "../../ui/Trunk.tsx";
 import { Button, ButtonLink, PageTitle, Section, uiStyles as ui, useAction } from "../../ui/ui.tsx";
+import { PhotoGrid } from "../albums/Photos.tsx";
+import type { PersonPhotoView } from "../albums/words.ts";
 import { byTime, type StorySummary, storyYear } from "../stories/words.ts";
 import styles from "./People.module.css";
 import {
@@ -52,6 +54,7 @@ export function PersonPage({
   personId,
   now,
   files,
+  photos,
   stories,
   media,
   onSetMe,
@@ -63,6 +66,8 @@ export function PersonPage({
   viewerPersonId: string | null;
   personId: string;
   now: Date;
+  /** The photos that the person is in. Null while the site gets them. */
+  photos: readonly PersonPhotoView[] | null;
   /** The files of the person. Null while the site gets them. */
   files: readonly PersonFileView[] | null;
   media: MediaActions;
@@ -263,6 +268,20 @@ export function PersonPage({
                 Write a story with {first}
               </ButtonLink>
             </p>
+          </Section>
+
+          <Section title={`Photos with ${first}`}>
+            {photos === null ? (
+              <p className={ui.text}>One moment.</p>
+            ) : photos.length === 0 ? (
+              <p className={ui.text}>
+                No photo shows {first} yet. Open a photo and add {first} below “In this photo”.
+              </p>
+            ) : (
+              <div className={styles.photos}>
+                <PhotoGrid photos={photos} toPhoto={(_id, photo) => photo.to} />
+              </div>
+            )}
           </Section>
 
           <Section title="Facts">

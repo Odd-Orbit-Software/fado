@@ -246,6 +246,13 @@
   border-top: 0.0625rem solid var(--line);
 }
 
+/* The photos of a person are smaller than the photos of an album, because they are one part of the page. */
+.photos ul {
+  --row: 5.5rem;
+
+  margin-top: 0.5rem;
+}
+
 .row {
   display: flex;
   align-items: center;

@@ -1,3 +1,4 @@
+import type { TreeData } from "@app/shared";
 import type { ReactNode } from "react";
 import { useGo } from "../../lib/route.tsx";
 import { ButtonLink, PageTitle, uiStyles as ui } from "../../ui/ui.tsx";
@@ -30,6 +31,7 @@ export type AlbumActions = {
   addPhoto(albumId: string, photo: File): Promise<void>;
   refresh(): Promise<void>;
   setCaption(photoId: string, caption: string): Promise<void>;
+  setPeople(photoId: string, people: string[]): Promise<void>;
   setCover(albumId: string, photoId: string): Promise<void>;
   removePhoto(photoId: string): Promise<void>;
   restorePhoto(photoId: string): Promise<void>;
@@ -65,11 +67,18 @@ export function useAlbumPage({
   path,
   albums,
   album,
+  tree,
+  viewerPersonId,
+  now,
   actions,
 }: {
   path: string;
   albums: Loaded<readonly AlbumSummary[]>;
   album: Loaded<AlbumView | "none">;
+  /** The tree, for the people in a photo. The page of a photo shows without it. */
+  tree: Loaded<TreeData>;
+  viewerPersonId: string | null;
+  now: Date;
   actions: AlbumActions;
 }): { title: string; page: ReactNode } | null {
   const go = useGo();
@@ -160,6 +169,16 @@ export function useAlbumPage({
           key={photoId}
           album={album}
           photoId={photoId}
+          {...(typeof tree === "string"
+            ? {}
+            : {
+                who: {
+                  tree,
+                  viewerPersonId,
+                  now,
+                  onPeople: (people) => actions.setPeople(photoId, people),
+                },
+              })}
           onCaption={(caption) => actions.setCaption(photoId, caption)}
           onCover={() => actions.setCover(id, photoId)}
           onRemove={() => actions.removePhoto(photoId)}

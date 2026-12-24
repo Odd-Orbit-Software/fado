@@ -5,7 +5,7 @@ import { api, client } from "../../api.ts";
 import { toProblem } from "../../lib/problem.ts";
 import { BrowserRoutes, useGo, usePath } from "../../lib/route.tsx";
 import { saveFile, savePhoto, savePicture } from "../../lib/upload.ts";
-import { openAlbumId, useAlbumPage } from "../albums/AlbumPages.tsx";
+import { isAlbumPath, openAlbumId, useAlbumPage } from "../albums/AlbumPages.tsx";
 import { albumLine } from "../albums/words.ts";
 import { isEventPath, openEventId, useEventPage } from "../events/EventPages.tsx";
 import { homeEvents } from "../events/words.ts";
@@ -78,7 +78,13 @@ function Pages({ family, account }: { family: Family; account: Account }) {
   const invites = useQuery({ ...api.invite.listOpen.queryOptions(), enabled: path === "/members" });
   const tree = useQuery({
     ...api.tree.get.queryOptions(),
-    enabled: isHome || isTreePath(path) || isStoryPath(path) || isEventPath(path) || tour !== null,
+    enabled:
+      isHome ||
+      isTreePath(path) ||
+      isStoryPath(path) ||
+      isEventPath(path) ||
+      isAlbumPath(path) ||
+      tour !== null,
   });
   const events = useQuery({
     ...api.event.list.queryOptions(),
@@ -116,6 +122,10 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     retry: false,
   });
   const personId = openPersonId(path);
+  const personPhotos = useQuery({
+    ...api.album.ofPerson.queryOptions({ personId: personId ?? "" }),
+    enabled: personId !== null,
+  });
   const files = useQuery({
     ...api.tree.files.queryOptions({ personId: personId ?? "" }),
     enabled: personId !== null && tree.data?.people.some((one) => one.id === personId) === true,
@@ -129,7 +139,11 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       refresh(api.tree.files.queryKey()),
     ]);
   const refreshAlbums = () =>
-    Promise.all([refresh(api.album.list.queryKey()), refresh(api.album.get.queryKey())]);
+    Promise.all([
+      refresh(api.album.list.queryKey()),
+      refresh(api.album.get.queryKey()),
+      refresh(api.album.ofPerson.queryKey()),
+    ]);
   /** Does an action on the albums, then gets the albums again. */
   const change = async (request: Promise<unknown>) => {
     await ask(request);
@@ -148,6 +162,9 @@ function Pages({ family, account }: { family: Family; account: Account }) {
               ? "none"
               : "problem"
             : "loading")),
+    tree: tree.data ?? (tree.isError ? "problem" : "loading"),
+    viewerPersonId: tree.data?.viewerPersonId ?? null,
+    now: new Date(),
     actions: {
       async create(fields) {
         const created = await ask(client.album.create.mutate(fields));
@@ -168,6 +185,8 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       },
       setCaption: (photoId, caption) =>
         change(client.album.setCaption.mutate({ photoId, caption })),
+      setPeople: (photoId, people) =>
+        change(client.album.setPhotoPeople.mutate({ photoId, people })),
       setCover: (id, photoId) => change(client.album.setCover.mutate({ id, photoId })),
       removePhoto: (photoId) => change(client.album.removePhoto.mutate({ photoId })),
       restorePhoto: (photoId) => change(client.album.restorePhoto.mutate({ photoId })),
@@ -180,7 +199,11 @@ function Pages({ family, account }: { family: Family; account: Account }) {
   /** Does an action on the stories, then gets the stories again. */
   const changeStory = async (request: Promise<unknown>) => {
     await ask(request);
-    await Promise.all([refresh(api.story.list.queryKey()), refresh(api.story.get.queryKey())]);
+    await Promise.all([
+      refresh(api.story.list.queryKey()),
+      refresh(api.story.get.queryKey()),
+      refresh(api.album.ofPerson.queryKey()),
+    ]);
   };
   const storyPage = useStoryPage({
     path,
@@ -218,6 +241,8 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       },
       setCaption: (photoId, caption) =>
         changeStory(client.album.setCaption.mutate({ photoId, caption })),
+      setPeople: (photoId, people) =>
+        changeStory(client.album.setPhotoPeople.mutate({ photoId, people })),
       removePhoto: (photoId) => changeStory(client.album.removePhoto.mutate({ photoId })),
       restorePhoto: (photoId) => changeStory(client.album.restorePhoto.mutate({ photoId })),
     },
@@ -270,6 +295,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     now: new Date(),
     changes: changes.data ?? null,
     files: files.data ?? null,
+    photos: personPhotos.data ?? null,
     actions: {
       async setPicture(id, picture) {
         await savePicture(id, picture);

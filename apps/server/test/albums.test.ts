@@ -177,6 +177,52 @@ describe("photos", () => {
     expect((await get(nora, `/api/media/photo/${photoId}/full`)).statusCode).toBe(200);
   });
 
+  it("says which people are in a photo, and lists the photos of a person", async () => {
+    const PEG = "00000000-0000-4000-8000-000000000001";
+    const MICK = "00000000-0000-4000-8000-000000000002";
+    const id = await newAlbum();
+    const first = await addPhoto(id);
+    const second = await addPhoto(id);
+    await nora.mutate("album.setPhotoPeople", { photoId: first, people: [PEG, MICK, PEG] });
+    await nora.mutate("album.setPhotoPeople", { photoId: second, people: [PEG] });
+    expect((await album(id)).photos.map((one: { people: string[] }) => one.people)).toEqual([
+      [PEG, MICK],
+      [PEG],
+    ]);
+
+    const ofPeg = (await nora.query("album.ofPerson", { personId: PEG })).data;
+    expect(ofPeg.map((one: { id: string }) => one.id)).toEqual([second, first]);
+    expect(ofPeg[0]).toMatchObject({
+      to: `/photos/${id}/photo/${second}`,
+      from: "Summer in Dingle",
+    });
+
+    // A new list replaces the list. A removed photo and a removed album are not photos of a person.
+    await nora.mutate("album.setPhotoPeople", { photoId: first, people: [MICK] });
+    expect((await album(id)).photos[0].people).toEqual([MICK]);
+    await nora.mutate("album.removePhoto", { photoId: second });
+    expect((await nora.query("album.ofPerson", { personId: PEG })).data).toEqual([]);
+    await nora.mutate("album.remove", { id });
+    expect((await nora.query("album.ofPerson", { personId: MICK })).data).toEqual([]);
+    expect((await t.browser().query("album.ofPerson", { personId: MICK })).status).toBe(401);
+  });
+
+  it("does not tell a guest who is in a photo", async () => {
+    const id = await newAlbum();
+    const photoId = await addPhoto(id);
+    await nora.mutate("album.setPhotoPeople", {
+      photoId,
+      people: ["00000000-0000-4000-8000-000000000001"],
+    });
+    const { link, password } = (await nora.mutate("album.share", { id })).data;
+    const token = link.split("/").at(-1);
+    const guest = t.browser();
+    await guest.mutate("shared.open", { token, password });
+    const shown = (await guest.query("shared.get", { token })).data;
+    expect(shown.album.photos).toHaveLength(1);
+    expect(shown.album.photos[0].people).toBeUndefined();
+  });
+
   it("gives no photo to a visitor", async () => {
     const photoId = await addPhoto(await newAlbum());
     expect((await get(t.browser(), `/api/media/photo/${photoId}/small`)).statusCode).toBe(401);

@@ -14,7 +14,7 @@ import { TourGuide, type TourState, tourSteps } from "../features/tour/Tour.tsx"
 import { useTreePage } from "../features/tree/TreePages.tsx";
 import { YouPage } from "../features/you/YouPage.tsx";
 import { FixedRoutes } from "../lib/route.tsx";
-import { SAMPLE_ALBUM_LIST, SAMPLE_ALBUMS } from "./sampleAlbums.ts";
+import { SAMPLE_ALBUM_LIST, SAMPLE_ALBUMS, samplePhotosOf } from "./sampleAlbums.ts";
 import { SAMPLE_EVENT_LIST, SAMPLE_EVENTS } from "./sampleEvents.ts";
 import { SAMPLE_STORIES, SAMPLE_STORY_LIST } from "./sampleStories.ts";
 import dingle1 from "./samples/dingle-1.webp";
@@ -125,6 +125,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
       addPhoto: () => pretend(),
       refresh: () => pretend(),
       setCaption: () => pretend(),
+      setPeople: () => pretend(),
       removePhoto: () => pretend(),
       restorePhoto: () => pretend(),
     },
@@ -137,6 +138,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     now: today,
     changes: hasTree ? SAMPLE_CHANGES : [],
     files: path.startsWith("/person/p-peg") ? SAMPLE_FILES : [],
+    photos: samplePhotosOf(/^\/person\/([^/]+)/.exec(path)?.[1] ?? ""),
     actions: {
       setPicture: (_id, picture) => pretend(picture.name),
       removePicture: () => pretend(),
@@ -192,6 +194,9 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     album:
       albumId === null ? "loading" : (SAMPLE_ALBUMS.find((one) => one.id === albumId) ?? "none"),
     // The preview saves nothing.
+    tree: sampleTree,
+    viewerPersonId,
+    now: today,
     actions: {
       create: (fields) => pretend(fields.name).then(() => "a-empty"),
       update: (_id, fields) => pretend(fields.name),
@@ -200,6 +205,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
       addPhoto: (_id, photo) => pretend(photo.name),
       refresh: () => pretend(),
       setCaption: (_id, caption) => pretend(caption),
+      setPeople: () => pretend(),
       setCover: () => pretend(),
       removePhoto: () => pretend(),
       restorePhoto: () => pretend(),

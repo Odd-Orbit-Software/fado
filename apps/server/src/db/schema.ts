@@ -261,6 +261,26 @@ export const photo = pgTable(
 );
 
 /**
+ * A person of the tree who is in a photo. The id of the person has no database link,
+ * as in a story: if a member removes the person and then undoes that change, the photos stay.
+ */
+export const photoPerson = pgTable(
+  "photo_person",
+  {
+    photoId: uuid("photo_id")
+      .notNull()
+      .references(() => photo.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").notNull(),
+    addedBy: uuid("added_by").references(() => account.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.photoId, table.personId] }),
+    index("photo_person_person").on(table.personId),
+  ],
+);
+
+/**
  * A guest who typed the password of a shared album. The cookie of the guest has the token.
  * One token can open more than one album.
  */
