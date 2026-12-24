@@ -117,7 +117,7 @@ export function registerFeedRoute(app: FastifyInstance, { db, config }: Services
       token === undefined
         ? []
         : await db.select({ id: account.id }).from(account).where(eq(account.calendarToken, token));
-    reply.header("x-robots-tag", "noindex").header("cache-control", "private, no-store");
+    reply.header("cache-control", "private, no-store");
     if (member === undefined) {
       return reply.code(404).send({ error: "This calendar does not exist." });
     }

@@ -20,13 +20,20 @@ type CallResult = {
 };
 
 /** Starts the server for one test, with an empty database and a mailer that keeps each email. */
-export async function startTestApp(options: Pick<AppOptions, "setupToken"> = {}) {
+export async function startTestApp({
+  webDist,
+  ...options
+}: Pick<AppOptions, "setupToken"> & {
+  /** The folder of a built web app. Without it, the server serves no pages. */
+  webDist?: string;
+} = {}) {
   const mediaDir = await mkdtemp(path.join(tmpdir(), "app-test-media-"));
   const config = loadConfig({
     NODE_ENV: "test",
     DATABASE_URL: TEST_DATABASE_URL,
     PUBLIC_URL,
     MEDIA_DIR: mediaDir,
+    ...(webDist === undefined ? {} : { WEB_DIST: webDist }),
   });
   const database = createDatabase(config.databaseUrl);
   const { db } = database;

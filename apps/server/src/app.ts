@@ -1,3 +1,4 @@
+import path from "node:path";
 import fastifyCookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
@@ -27,6 +28,23 @@ export type AppOptions = Omit<Services, "limits" | "setupToken" | "later"> & {
   /** Tests give their own, so they can wait for the work. */
   later?: Services["later"];
 };
+
+/**
+ * What a page of the site can load: only files of the site itself.
+ * A script from a different place does not run, also when a text of a member has one.
+ */
+const PAGE_POLICY = [
+  "default-src 'self'",
+  // A new photo and a new recording show before the server has them.
+  "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
+  // The pages set some sizes with the style attribute.
+  "style-src 'self' 'unsafe-inline'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
 
 export async function buildApp(options: AppOptions) {
   const { config } = options;
@@ -73,6 +91,27 @@ export async function buildApp(options: AppOptions) {
   });
 
   await app.register(fastifyCookie);
+
+  // The headers that protect the family, on each answer.
+  const isHttps = config.env === "production" && config.publicUrl.startsWith("https://");
+  app.addHook("onSend", async (_request, reply) => {
+    reply
+      // A browser must not guess the type of a file that a member added.
+      .header("x-content-type-options", "nosniff")
+      // A different site must not get the address of a page: an address can have a secret part.
+      .header("referrer-policy", "same-origin")
+      // A different site must not show this site in a frame.
+      .header("x-frame-options", "DENY")
+      // A family site is private. Search engines must not list it.
+      .header("x-robots-tag", "noindex, nofollow");
+    if (isHttps) {
+      // After the first visit, a browser uses only HTTPS for this site.
+      reply.header("strict-transport-security", "max-age=31536000");
+    }
+    if (String(reply.getHeader("content-type") ?? "").startsWith("text/html")) {
+      reply.header("content-security-policy", PAGE_POLICY);
+    }
+  });
   app.addHook("onClose", async () => {
     await Promise.all(pending);
   });
@@ -129,7 +168,20 @@ export async function buildApp(options: AppOptions) {
   registerInstallRoutes(app, services);
 
   if (config.webDist !== undefined) {
-    await app.register(fastifyStatic, { root: config.webDist, wildcard: false });
+    await app.register(fastifyStatic, {
+      root: config.webDist,
+      wildcard: false,
+      setHeaders(response, file) {
+        // The built files have a hash in their names, so a browser can keep them for a year.
+        // The browser asks for each other file again, so a new version of the site shows immediately.
+        response.header(
+          "cache-control",
+          file.includes(`${path.sep}assets${path.sep}`)
+            ? "public, max-age=31536000, immutable"
+            : "no-cache",
+        );
+      },
+    });
   }
 
   // The front end is a single-page app. Each page address that is not an API
