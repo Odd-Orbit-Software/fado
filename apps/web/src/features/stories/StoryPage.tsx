@@ -13,6 +13,7 @@ import { PhotoGrid, useAddPhotos } from "../albums/Photos.tsx";
 import { type CommentActions, Comments } from "../comments/Comments.tsx";
 import { PersonRow } from "../people/PersonRow.tsx";
 import { dayOf, kinWords, lifeYears } from "../people/words.ts";
+import { Linked } from "../recipes/Linked.tsx";
 import { type RecordingActions, Recordings } from "./Recordings.tsx";
 import styles from "./Stories.module.css";
 import { dayWords, type StorySummary, type StoryView, storyYear, whenWords } from "./words.ts";
@@ -52,6 +53,7 @@ export function StoryPage({
   onAdded,
   recordings,
   comments,
+  recipes,
 }: {
   story: StoryView;
   tree: TreeData;
@@ -68,6 +70,12 @@ export function StoryPage({
   recordings?: RecordingActions;
   /** The comments of the story. The page has no comments without it. */
   comments?: CommentActions;
+  /** The recipes of the family, so a member can make one part of the story. The page has no recipes without it. */
+  recipes?: {
+    all: readonly { id: string; title: string }[];
+    add(recipeId: string): Promise<void>;
+    remove(recipeId: string): Promise<void>;
+  };
 }) {
   const add = useAddPhotos({ onAddPhoto, onAdded });
   const home = `/stories/${story.id}`;
@@ -186,6 +194,26 @@ export function StoryPage({
 
       {recordings !== undefined && (
         <Recordings recordings={story.recordings} actions={recordings} />
+      )}
+
+      {recipes !== undefined && (story.recipes.length > 0 || recipes.all.length > 0) && (
+        <div className={styles.recipes}>
+          <Linked
+            title="Recipes in this story"
+            none="This story has no recipe yet. Add the recipe of the food in the story."
+            word="recipe"
+            items={story.recipes.map((recipe) => ({
+              id: recipe.id,
+              to: `/recipes/${recipe.id}`,
+              name: recipe.title,
+            }))}
+            choices={recipes.all
+              .filter((one) => !story.recipes.some((recipe) => recipe.id === one.id))
+              .map((one) => ({ id: one.id, label: one.title }))}
+            onAdd={recipes.add}
+            onRemove={recipes.remove}
+          />
+        </div>
       )}
 
       {comments !== undefined && (

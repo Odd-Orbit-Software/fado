@@ -187,3 +187,31 @@ export function askStoryMail(input: {
     `You get this email because ${input.byName} chose you on ${input.siteName}.`,
   ]);
 }
+
+/** Asks a member for a recipe, of a person of the tree or of the family. */
+export function askRecipeMail(input: {
+  to: string;
+  siteName: string;
+  byName: string;
+  /** The person whose recipe it is. Null when the member asks for a recipe of no one person. */
+  personName: string | null;
+  /** What the member wants to know, in their words. Empty for no question. */
+  question: string;
+  /** The address of the form for the recipe. */
+  url: string;
+}): Mail {
+  const of = input.personName === null ? "family recipe" : `recipe of ${input.personName}`;
+  return buildMail(input.to, `${input.byName} asks you for a ${of}`, [
+    "Hello,",
+    `${input.byName} asks if you know a ${of}.`,
+    ...(input.question === ""
+      ? []
+      : [
+          `${input.byName} wrote:`,
+          ...input.question.split(/\n\s*\n/).filter((part) => part.trim() !== ""),
+        ]),
+    "Write what you know. You can also add a photo of the recipe on paper:",
+    input.url,
+    `You get this email because ${input.byName} chose you on ${input.siteName}.`,
+  ]);
+}

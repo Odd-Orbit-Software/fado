@@ -7,11 +7,13 @@ import {
   event,
   family,
   photo,
+  recipe,
   story,
   treeChange,
 } from "../../db/schema.ts";
 import { digestMail } from "../../mail/templates.ts";
 import type { Services } from "../../trpc/trpc.ts";
+import { photoPageOf } from "../albums/router.ts";
 
 /** The server sends the weekly email on this day of the week. 0 is Sunday. */
 const DIGEST_DAY = 0;
@@ -70,21 +72,39 @@ export async function newsOf(
     });
   }
 
-  // The comments: one line for each member and each story or photo.
+  const recipes = await db
+    .select({ id: recipe.id, title: recipe.title, by: recipe.createdBy, byName: account.name })
+    .from(recipe)
+    .leftJoin(account, eq(account.id, recipe.createdBy))
+    .where(and(isNull(recipe.removedAt), gte(recipe.createdAt, since), lt(recipe.createdAt, now)))
+    .orderBy(asc(recipe.createdAt));
+  for (const row of recipes) {
+    news.push({
+      by: row.by,
+      text: `${row.byName ?? "A member"} added the recipe “${row.title}”:`,
+      url: `${site}/recipes/${row.id}`,
+    });
+  }
+
+  // The comments: one line for each member and each story, recipe or photo.
   const comments = await db
     .select({
       by: comment.createdBy,
       byName: account.name,
       storyId: comment.storyId,
       storyTitle: story.title,
+      recipeId: comment.recipeId,
+      recipeTitle: recipe.title,
       photoId: comment.photoId,
       photoAlbumId: photo.albumId,
       photoStoryId: photo.storyId,
+      photoRecipeId: photo.recipeId,
       total: count(),
     })
     .from(comment)
     .leftJoin(account, eq(account.id, comment.createdBy))
     .leftJoin(story, eq(story.id, comment.storyId))
+    .leftJoin(recipe, eq(recipe.id, comment.recipeId))
     .leftJoin(photo, eq(photo.id, comment.photoId))
     .where(
       and(
@@ -92,6 +112,7 @@ export async function newsOf(
         lt(comment.createdAt, now),
         or(
           and(isNotNull(comment.storyId), isNull(story.removedAt)),
+          and(isNotNull(comment.recipeId), isNull(recipe.removedAt)),
           and(isNotNull(comment.photoId), isNull(photo.removedAt)),
         ),
       ),
@@ -101,9 +122,12 @@ export async function newsOf(
       account.name,
       comment.storyId,
       story.title,
+      comment.recipeId,
+      recipe.title,
       comment.photoId,
       photo.albumId,
       photo.storyId,
+      photo.recipeId,
     );
   for (const row of comments) {
     const wrote = `${row.byName ?? "A member"} wrote ${many(row.total, "comment", "comments")}`;
@@ -114,14 +138,22 @@ export async function newsOf(
             text: `${wrote} on the story “${row.storyTitle}”:`,
             url: `${site}/stories/${row.storyId}`,
           }
-        : {
-            by: row.by,
-            text: `${wrote} on a photo:`,
-            url:
-              row.photoAlbumId !== null
-                ? `${site}/photos/${row.photoAlbumId}/photo/${row.photoId}`
-                : `${site}/stories/${row.photoStoryId}/photo/${row.photoId}`,
-          },
+        : row.recipeId !== null
+          ? {
+              by: row.by,
+              text: `${wrote} on the recipe “${row.recipeTitle}”:`,
+              url: `${site}/recipes/${row.recipeId}`,
+            }
+          : {
+              by: row.by,
+              text: `${wrote} on a photo:`,
+              url: `${site}${photoPageOf({
+                id: row.photoId ?? "",
+                albumId: row.photoAlbumId,
+                storyId: row.photoStoryId,
+                recipeId: row.photoRecipeId,
+              })}`,
+            },
     );
   }
 

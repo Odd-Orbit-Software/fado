@@ -38,7 +38,7 @@ export async function startTestApp({
   const database = createDatabase(config.databaseUrl);
   const { db } = database;
   await db.execute(
-    sql`truncate table family, account, person, tree_change, album, story, event restart identity cascade`,
+    sql`truncate table family, account, person, tree_change, album, story, recipe, event restart identity cascade`,
   );
   const { mailer, sent } = createMemoryMailer();
   // The tests wait for the work that the server does after an answer.

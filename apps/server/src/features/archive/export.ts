@@ -14,6 +14,8 @@ import {
   personFile,
   photo,
   photoPerson,
+  recipe,
+  recipeStory,
   recording,
   story,
 } from "../../db/schema.ts";
@@ -54,6 +56,7 @@ family-tree.ged   The family tree. Programs for genealogy can read this file.
 people/           One folder for each person who has a picture or files.
 photos/           One folder for each album, with its photos.
 stories/          One folder for each story, with its text, its photos and its recordings.
+recipes/          One folder for each recipe, with its text, its photos and its recordings.
 data/             The same data as JSON files, for a program.
 
 The photos are the copies that the site made. The site did not keep the original files.
@@ -97,8 +100,14 @@ export function registerExportRoute(app: FastifyInstance, services: Services) {
           .orderBy(asc(recording.createdAt)),
         db.select().from(comment).orderBy(asc(comment.createdAt)),
       ]);
-    /** The comments on a photo or on a story, the oldest first. */
-    const commentsOn = (key: "photoId" | "storyId", id: string) =>
+    const recipes = await db
+      .select()
+      .from(recipe)
+      .where(isNull(recipe.removedAt))
+      .orderBy(asc(recipe.title), asc(recipe.createdAt));
+    const recipeLinks = await db.select().from(recipeStory);
+    /** The comments on a photo, on a story or on a recipe, the oldest first. */
+    const commentsOn = (key: "photoId" | "storyId" | "recipeId", id: string) =>
       comments
         .filter((one) => one[key] === id)
         .map((one) => ({ text: one.body, writtenBy: by(one.createdBy), writtenAt: one.createdAt }));
@@ -262,6 +271,61 @@ export function registerExportRoute(app: FastifyInstance, services: Services) {
       });
     }
     addJson("stories", storyRows);
+
+    const recipeFolder = oneTime();
+    const recipeRows = [];
+    const personName = new Map(tree.people.map((one) => [one.id, displayName(one)]));
+    for (const one of recipes) {
+      const folder = `recipes/${recipeFolder(fileName(one.title, "Recipe"))}`;
+      const of = one.personId === null ? null : (personName.get(one.personId) ?? null);
+      const text = [
+        one.title,
+        ...(of === null ? [] : [`The recipe of ${of}`]),
+        ...(one.serves === "" ? [] : [`Makes: ${one.serves}`]),
+        ...(one.note === "" ? [] : ["", one.note]),
+        "",
+        "Ingredients",
+        ...one.ingredients.map((line) => `- ${line}`),
+        "",
+        "Steps",
+        ...one.steps.map((line, index) => `${index + 1}. ${line}`),
+      ];
+      zip.addBuffer(Buffer.from(`${text.join("\n")}\n`), `${folder}/recipe.txt`);
+      recipeRows.push({
+        id: one.id,
+        title: one.title,
+        personId: one.personId,
+        person: of,
+        note: one.note,
+        makes: one.serves,
+        ingredients: one.ingredients,
+        steps: one.steps,
+        /** The ids of the stories that the recipe is part of. */
+        stories: recipeLinks.filter((row) => row.recipeId === one.id).map((row) => row.storyId),
+        writtenBy: by(one.createdBy),
+        writtenAt: one.createdAt,
+        changedAt: one.updatedAt,
+        photos: await photoRows(
+          photos.filter((row) => row.recipeId === one.id),
+          folder,
+        ),
+        recordings: await Promise.all(
+          recordings
+            .filter((row) => row.recipeId === one.id)
+            .map(async (row, index) => ({
+              name: row.name,
+              file: await addMedia(
+                row.path,
+                `${folder}/recording-${index + 1}${path.extname(row.path)}`,
+              ),
+              addedBy: by(row.addedBy),
+              addedAt: row.createdAt,
+            })),
+        ),
+        comments: commentsOn("recipeId", one.id),
+      });
+    }
+    addJson("recipes", recipeRows);
 
     const answersOf = Map.groupBy(answers, (answer) => answer.eventId);
     addJson(

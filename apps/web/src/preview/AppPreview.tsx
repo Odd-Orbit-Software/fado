@@ -15,6 +15,7 @@ import { homeEvents } from "../features/events/words.ts";
 import { birthdayLead, HomePage } from "../features/home/HomePage.tsx";
 import { MemberPage } from "../features/members/MemberPage.tsx";
 import { type Member, MembersPage } from "../features/members/MembersPage.tsx";
+import { openRecipeId, useRecipePage } from "../features/recipes/RecipePages.tsx";
 import { SearchPage } from "../features/search/SearchPage.tsx";
 import { RemovedPage, removedItems } from "../features/settings/RemovedPage.tsx";
 import { SettingsPage } from "../features/settings/SettingsPage.tsx";
@@ -27,6 +28,7 @@ import { YouPage } from "../features/you/YouPage.tsx";
 import { FixedRoutes } from "../lib/route.tsx";
 import { SAMPLE_ALBUM_LIST, SAMPLE_ALBUMS, samplePhotosOf } from "./sampleAlbums.ts";
 import { SAMPLE_EVENT_LIST, SAMPLE_EVENTS } from "./sampleEvents.ts";
+import { SAMPLE_RECIPE_LIST, SAMPLE_RECIPES } from "./sampleRecipes.ts";
 import { SAMPLE_STORIES, SAMPLE_STORY_LIST } from "./sampleStories.ts";
 import dingle1 from "./samples/dingle-1.webp";
 import dingle2 from "./samples/dingle-2.webp";
@@ -46,24 +48,43 @@ async function pretend(typed = "") {
 /** The comments of the samples. The photo of the pier and the story of the regatta have some. */
 const sampleComments = (on: CommentHome): CommentActions => ({
   list: async () =>
-    ("photoId" in on ? on.photoId === "f-pier" : on.storyId === "s-regatta")
-      ? [
-          {
-            id: "c1",
-            body: "That is the old pier, before the storm of 1982 took the end of it.",
-            byName: "Seán McKinney",
-            createdAt: "2026-12-29T10:00:00Z",
-            canRemove: false,
-          },
-          {
-            id: "c2",
-            body: "Mam always said that the boat was green that year, not blue.\nWho has the other photo?",
-            byName: "Nora McKinney",
-            createdAt: "2027-01-03T10:00:00Z",
-            canRemove: true,
-          },
-        ]
-      : [],
+    "recipeId" in on
+      ? on.recipeId === "r-pudding"
+        ? [
+            {
+              id: "c3",
+              body: "Nana Kit put a silver sixpence in one of the two. Nobody knew which one.",
+              byName: "Seán McKinney",
+              createdAt: "2026-12-01T10:00:00Z",
+              canRemove: false,
+            },
+            {
+              id: "c4",
+              body: "I made it with half the sugar this year. Do not tell Peg.",
+              byName: "Nora McKinney",
+              createdAt: "2027-01-03T10:00:00Z",
+              canRemove: true,
+            },
+          ]
+        : []
+      : ("photoId" in on ? on.photoId === "f-pier" : on.storyId === "s-regatta")
+        ? [
+            {
+              id: "c1",
+              body: "That is the old pier, before the storm of 1982 took the end of it.",
+              byName: "Seán McKinney",
+              createdAt: "2026-12-29T10:00:00Z",
+              canRemove: false,
+            },
+            {
+              id: "c2",
+              body: "Mam always said that the boat was green that year, not blue.\nWho has the other photo?",
+              byName: "Nora McKinney",
+              createdAt: "2027-01-03T10:00:00Z",
+              canRemove: true,
+            },
+          ]
+        : [],
   add: (body) => pretend(body),
   remove: () => pretend(),
 });
@@ -120,6 +141,9 @@ const PEOPLE = SAMPLE_TREE.people;
  *   `&page=/photos/a-farm/share` shows an album that is shared with guests.
  * - `&page=/stories` shows the sample stories, `&page=/stories/s-hay` a story and
  *   `&page=/stories/s-hay/edit` the form. `&stories=none` shows a family with no stories.
+ * - `&page=/recipes` shows the sample recipes, `&page=/recipes/r-pudding` a recipe,
+ *   `&page=/recipes/r-pudding/cook` the page for the kitchen and `&page=/recipes/r-pudding/edit` the form.
+ *   `&page=/recipes/ask` asks a member for a recipe. `&recipes=none` shows a family with no recipes.
  * - `&page=/tree` shows the sample tree and `&page=/person/p-peg` a person. `&tree=empty` shows a tree
  *   with no people. `&me=none` shows the tree to a member who did not say which person they are.
  */
@@ -183,9 +207,47 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
   const sampleTree = hasTree ? SAMPLE_TREE : { people: [], parentLinks: [], partnerships: [] };
   const viewerPersonId = query.get("me") === "none" || !hasTree ? null : "p-nora";
   const stories = query.get("stories") === "none" || !hasTree ? [] : SAMPLE_STORY_LIST;
+  const recipes = query.get("recipes") === "none" || !hasTree ? [] : SAMPLE_RECIPE_LIST;
+  const recipeId = openRecipeId(path);
+  const recipePage = useRecipePage({
+    path,
+    recipes,
+    recipe:
+      recipeId === null ? "loading" : (SAMPLE_RECIPES.find((one) => one.id === recipeId) ?? "none"),
+    stories,
+    tree: sampleTree,
+    members: members.filter((one) => one.id !== account.id),
+    viewerPersonId,
+    now: today,
+    // The preview saves nothing. After a new recipe, it opens a recipe of the sample family.
+    actions: {
+      create: (fields) => pretend(fields.title).then(() => "r-pudding"),
+      update: (_id, fields) => pretend(fields.title),
+      putBack: () => pretend(),
+      remove: () => pretend(),
+      restore: () => pretend(),
+      addPhoto: () => pretend(),
+      addRecording: (_id, _sound, name) => pretend(name),
+      removeRecording: () => pretend(),
+      restoreRecording: () => pretend(),
+      refresh: () => pretend(),
+      setCaption: () => pretend(),
+      setPeople: () => pretend(),
+      removePhoto: () => pretend(),
+      restorePhoto: () => pretend(),
+      comments: sampleComments,
+      addToStory: () => pretend(),
+      removeFromStory: () => pretend(),
+      ask: (question) =>
+        pretend(question.question).then(
+          () => members.find((one) => one.id === question.toAccountId)?.name ?? "The member",
+        ),
+    },
+  });
   const storyId = openStoryId(path);
   const storyPage = useStoryPage({
     path,
+    recipes,
     stories,
     story:
       storyId === null ? "loading" : (SAMPLE_STORIES.find((one) => one.id === storyId) ?? "none"),
@@ -209,6 +271,8 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
       removePhoto: () => pretend(),
       restorePhoto: () => pretend(),
       comments: sampleComments,
+      addRecipe: () => pretend(),
+      removeRecipe: () => pretend(),
     },
   });
   const treePage = useTreePage({
@@ -216,6 +280,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     tree: sampleTree,
     viewerPersonId,
     stories,
+    recipes,
     now: today,
     changes: hasTree ? SAMPLE_CHANGES : [],
     files: path.startsWith("/person/p-peg") ? SAMPLE_FILES : [],
@@ -369,6 +434,16 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
             }
           : null
       }
+      recipe={
+        state === "full"
+          ? {
+              name: "Ragù for Sunday",
+              text: "300 g beef mince, 150 g pancetta, in small pieces, 1 onion, 1 carrot, 1 stick of celery and 4 more",
+              by: "Nora McKinney added it on 4 January 2027.",
+              to: "/recipes/r-ragu",
+            }
+          : null
+      }
       memberCount={members.length}
     />
   );
@@ -448,7 +523,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
         onFind={async (text) => {
           await pretend();
           return text.toLowerCase().startsWith("x")
-            ? { people: [], stories: [], albums: [], photos: [], events: [] }
+            ? { people: [], stories: [], recipes: [], albums: [], photos: [], events: [] }
             : {
                 people: PEOPLE.filter((one) =>
                   /peg|margaret/i.test(`${one.givenName} ${one.knownAs}`),
@@ -473,6 +548,13 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
                     title: "The day the hay shed burned",
                     date: "1976-08",
                     text: "Peg saw the smoke first, from the kitchen window.",
+                  },
+                ],
+                recipes: [
+                  {
+                    id: "r-tart",
+                    title: "Apple tart",
+                    text: "Peg rolls one half of the pastry on a plate. Slice the apples on it and add the sugar and the cloves.",
                   },
                 ],
                 albums: [{ id: "a-dingle", name: "Dingle, summer 1978", date: "1978-07" }],
@@ -515,7 +597,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
                     caption: "The pier at low tide",
                     removedAt: "2027-01-06T10:00:00Z",
                     from: "Dingle, summer 1978",
-                    isOfStory: false,
+                    home: "album",
                     smallUrl: dingle1,
                   },
                   {
@@ -523,7 +605,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
                     caption: null,
                     removedAt: "2027-01-02T10:00:00Z",
                     from: "The night of the regatta",
-                    isOfStory: true,
+                    home: "story",
                     smallUrl: dingle2,
                   },
                 ],
@@ -541,8 +623,10 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
                     name: "Joe sings at the wedding",
                     removedAt: "2027-01-05T10:00:00Z",
                     from: "The night of the regatta",
+                    home: "story",
                   },
                 ],
+                recipes: [{ id: "r7", title: "Porridge bread", removedAt: "2027-01-04T10:00:00Z" }],
                 events: [
                   {
                     id: "r5",
@@ -588,6 +672,8 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     ({ title, page } = albumPage);
   } else if (storyPage !== null) {
     ({ title, page } = storyPage);
+  } else if (recipePage !== null) {
+    ({ title, page } = recipePage);
   } else if (eventPage !== null) {
     ({ title, page } = eventPage);
   } else if (path !== "/") {

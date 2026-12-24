@@ -59,8 +59,12 @@ export const saveFile = (personId: string, name: string, file: File) =>
       "Use a PDF document or a picture. The picture can be JPEG, HEIC, PNG, WebP, GIF, TIFF or AVIF.",
   });
 
-/** Sends one photo of an album, or one photo of a story, to the server. */
-export const savePhoto = (homeId: string, photo: File, home: "album" | "story" = "album") =>
+/** Sends one photo of an album, of a story or of a recipe to the server. */
+export const savePhoto = (
+  homeId: string,
+  photo: File,
+  home: "album" | "story" | "recipe" = "album",
+) =>
   sendFile<{ id: string }>({
     url: `/api/media/${home}/${homeId}/photos`,
     method: "POST",
@@ -96,10 +100,15 @@ export const sendGedcom = (file: File, check: boolean) =>
       "The site cannot read this file as a family tree. Use a GEDCOM file. Its name ends with “.ged”.",
   });
 
-/** Sends one sound recording of a story to the server. */
-export const saveRecording = (storyId: string, sound: Blob, name: string) =>
+/** Sends one sound recording of a story or of a recipe to the server. */
+export const saveRecording = (
+  homeId: string,
+  sound: Blob,
+  name: string,
+  home: "story" | "recipe" = "story",
+) =>
   sendFile<{ id: string }>({
-    url: `/api/media/story/${storyId}/recordings?name=${encodeURIComponent(name)}`,
+    url: `/api/media/${home}/${homeId}/recordings?name=${encodeURIComponent(name)}`,
     method: "POST",
     file: sound,
     tooLarge: "A recording can be 30 MB at most. That is about 30 minutes of speech.",

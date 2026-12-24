@@ -75,7 +75,7 @@ describe("the removed things", () => {
     expect(await bin()).toMatchObject({
       albums: [{ id: albumId, name: "Dingle", photos: 1 }],
       // The photo of the removed album is not a line of its own.
-      photos: [{ id: photoId, caption: "The pier", from: "Kept", isOfStory: false }],
+      photos: [{ id: photoId, caption: "The pier", from: "Kept", home: "album" }],
       stories: [{ id: storyId, title: "The hay shed" }],
       events: [{ id: eventId, title: "Dinner" }],
     });
@@ -152,6 +152,7 @@ describe("the removed things", () => {
       albums: [],
       photos: [],
       stories: [],
+      recipes: [],
       events: [],
       recordings: [],
     });

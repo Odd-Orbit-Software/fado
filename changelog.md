@@ -22,6 +22,10 @@ domain of the family.
   shows the stories along the years of a life. A story can have photos,
   sound recordings and comments. A member can ask a relative for a story
   by email.
+- **Recipes.** The recipes of the family, each with its ingredients, its
+  steps and the person whose recipe it is. A recipe can have photos, sound
+  recordings and comments, and it can be part of a story. A page for the
+  kitchen shows a recipe in large type and keeps the screen on.
 - **Photos.** Albums with captions and the names of the people in each
   photo. JPEG, PNG, WebP, GIF, AVIF and HEIC. A member can share one album
   with a password for people outside the family.
@@ -29,7 +33,7 @@ domain of the family.
   anniversaries from the tree, and an address that puts the calendar of
   the family in a calendar program.
 - **For the family.** A weekly email with the news of the site, a search
-  for people, stories, albums and events, contact details of the members,
+  for people, stories, recipes, albums and events, contact details of the members,
   and a tour of the site that a member can start again.
 - **For the admin.** Import of a GEDCOM file, an export of all the data,
   a page with the removed things, the colours and the crest of the family.

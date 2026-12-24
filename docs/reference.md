@@ -115,7 +115,7 @@ A member can share one album with people who have no account.
 - **Removed person:** a story keeps the id of a person with no database link. If a member removes the person, the name in the text is plain text. If a member puts the person back, the link comes back.
 - **Versions:** the server keeps the story as it was before each change. A member can put an earlier version back. The story of that moment then becomes a version too.
 - **Remove:** when a member removes a story, the rows stay. The form then shows a button that puts it back.
-- **Photos:** each member can add photos to a story. A photo is in an album or with a story, never both. The server makes the two sizes as for a photo of an album. A change of the text does not change the photos, and the versions do not include them. A guest never gets a photo of a story.
+- **Photos:** each member can add photos to a story. A photo is in an album, with a story or with a recipe: in one of the three only. The server makes the two sizes as for a photo of an album. A change of the text does not change the photos, and the versions do not include them. A guest never gets a photo of a story.
 - **Text that is not saved:** the browser keeps the text of the form in its local storage until the member saves or goes back. Thus a closed page does not lose the text.
 
 ## Events
@@ -145,6 +145,24 @@ A member can share one album with people who have no account.
 - **Admin:** an admin makes a member an admin, or an admin a member. The site always keeps one admin.
 - **Remove:** an admin removes the account of a different member. The sessions of that member stop. The photos, the stories and the changes of the member stay on the site with no name.
 
+## Recipes
+
+A recipe is a thing of its own, not a story. `packages/shared/src/recipe.ts` has the format. `apps/server/src/features/recipes` has the API. `apps/web/src/features/recipes` has the pages.
+
+- **Where:** the recipes are in the place "Stories" of the menu. The page of the stories has a link to the recipes, and the page of the recipes has a link to the stories. The addresses start with `/recipes`.
+- **What a recipe has:** a name, the ingredients, the steps, how much it makes, and a text about the recipe. Only the name, one ingredient and one step are necessary.
+- **Whose recipe:** a recipe can be the recipe of one person on the tree. The page of that person then lists it below "Recipes of". A recipe keeps the id of the person with no database link, as a story does.
+- **The list:** each recipe is below the person whose recipe it is. The oldest person is first. The recipes of no one person are last.
+- **The form:** the member types one ingredient on each line and one step on each line. The form removes a sign or a number at the start of a line, for example "-" and "2.". An amount stays: "2 eggs" is an ingredient. A recipe can have 80 ingredients and 80 steps.
+- **The page for the kitchen:** the button "Cook this recipe" opens the recipe in large type. The member touches an ingredient or a step to tick it. The first step with no tick has a line beside it. The ticks stay in the tab of the browser until the recipe changes.
+- **The screen stays on:** the page for the kitchen asks the browser to keep the screen on (the Screen Wake Lock API). If the browser refuses, the page works as each other page.
+- **Photos, recordings and comments:** a recipe has them as a story has them. A photo of the recipe on paper keeps the handwriting. A photo is in an album, with a story or with a recipe: in one of the three only.
+- **Stories:** a member makes a recipe part of a story, from the page of the recipe or from the page of the story. Each of the two pages then has a link to the other. A recipe can be part of many stories.
+- **Versions and remove:** the server keeps a recipe as it was before each change, and a member can put a version back. A removed recipe stays in the database until an admin deletes it for ever.
+- **A question for a recipe:** a member asks a second member for a recipe, with or without a person. `recipe.ask` sends an email with one link to the form. The limit of 20 questions in one hour is for the stories and the recipes together.
+- **Two entries of one person:** a member can join two entries of one person. The recipes of the two are then the recipes of the person who stays.
+- **Not there on purpose:** the site does not change the amounts for more people and does not change units. It does not read a recipe from a different site.
+
 ## A question for a story
 
 A member can ask a second member for a story of a person. `story.ask` in `apps/server/src/features/stories/router.ts` sends the email.
@@ -157,7 +175,7 @@ A member can ask a second member for a story of a person. `story.ask` in `apps/s
 
 ## Recordings
 
-A story can have sound recordings, for example a grandmother who tells the story. The code is in `apps/server/src/features/media/recording.ts` and `apps/web/src/features/stories/Recordings.tsx`.
+A story or a recipe can have sound recordings, for example a grandmother who tells the story. The code is in `apps/server/src/features/media/recording.ts` and `apps/web/src/features/stories/Recordings.tsx`.
 
 - **Add:** a member records with the microphone of the phone or computer, or chooses a sound file. Then the member says what the recording is.
 - **Types:** M4A, MP3, WAV, Ogg, WebM and AAC. The server finds the type from the first bytes of the file. It keeps the file as it is.
@@ -165,7 +183,7 @@ A story can have sound recordings, for example a grandmother who tells the story
 - **Play:** the page has its own small player: a button, a line and the time. The server sends parts of the file (`Range` requests), so the member can go to a later point.
 - **Who:** only members get a recording. A guest of a shared album gets none.
 - **Remove:** a member removes a recording and can put it back. An admin deletes it for ever on the page of the removed things.
-- **Export:** each recording is in the folder of its story.
+- **Export:** each recording is in the folder of its story or of its recipe.
 
 ## The family calendar in a calendar program
 
@@ -188,12 +206,12 @@ A member can put the site on the home screen of a phone. The site then opens as 
 
 ## Comments
 
-A member writes a comment on a photo or on a story. `apps/server/src/features/comments/router.ts` has the procedures.
+A member writes a comment on a photo, on a story or on a recipe. `apps/server/src/features/comments/router.ts` has the procedures.
 
 - **Text:** a comment is plain text of 2,000 characters at most. It keeps the lines that the member typed.
 - **Remove:** the member who wrote a comment removes it. An admin can remove each comment. The site does not keep a removed comment.
 - **Guests:** a guest of a shared album does not see the comments.
-- **Weekly email:** the weekly email says who wrote comments, and on which story or photo.
+- **Weekly email:** the weekly email says who wrote comments, and on which story, recipe or photo.
 
 ## Search
 
@@ -201,6 +219,7 @@ The frame of each page has a link to the search. `apps/server/src/features/searc
 
 - **People:** the search looks in each name of a person.
 - **Stories:** it looks in the title and in the text.
+- **Recipes:** it looks in the name, the ingredients, the steps and the text about the recipe.
 - **Albums and photos:** it looks in the name of an album and in the caption of a photo.
 - **Events:** it looks in the title, the place and the details.
 - **Words:** each word of the member must be there. A word has two letters or more.
@@ -213,14 +232,14 @@ The frame of each page has a link to the search. `apps/server/src/features/searc
 `apps/server/src/features/digest/digest.ts` sends one email each week. The server looks one time each hour, together with the reminders for the events.
 
 - **When:** on Sunday, after 08:00 on the clock of the server. The clock of the container is UTC.
-- **What:** the photos that members added to albums, the new stories, the new people on the tree and the new members. The email also lists the events of the next seven days.
+- **What:** the photos that members added to albums, the new stories, the new recipes, the new people on the tree and the new members. The email also lists the events of the next seven days.
 - **Not their own work:** a member does not read about their own work. A member with nothing to read gets no email.
 - **No news, no email:** in a week with nothing new, the server sends no email.
 - **Stop:** a member stops the weekly email on the page "You".
 
 ## Removed things
 
-When a member removes an album, a photo, a story or an event, the site keeps the rows and the files. `apps/server/src/features/bin/router.ts` gives the removed things to an admin.
+When a member removes an album, a photo, a story, a recipe, a recording or an event, the site keeps the rows and the files. `apps/server/src/features/bin/router.ts` gives the removed things to an admin.
 
 - **Put back:** the thing is on the site again. A photo that a member removed before its album stays removed when the album comes back.
 - **Delete for ever:** the site deletes the rows and the files. Nobody can put the thing back. Only a removed thing can go this way.
@@ -244,9 +263,9 @@ GEDCOM is the file format that programs for genealogy use to give a family tree 
 
 `/api/export` gives an admin all the data of the family as one ZIP file. `apps/server/src/features/archive/export.ts` makes it.
 
-- **For people:** the file has `family-tree.ged` and three kinds of folder. Each album has a folder with its photos. Each story has a folder with its text and its photos. Each person with a picture or files has a folder. The names of the folders are the names that the family gave.
+- **For people:** the file has `family-tree.ged` and four kinds of folder. Each album has a folder with its photos. Each story has a folder with its text and its photos. Each recipe has a folder with its text and its photos. Each person with a picture or files has a folder. The names of the folders are the names that the family gave.
 - **For programs:** the folder `data` has the same data as JSON files.
-- **Not in the file:** the passwords, the sessions, the history of the tree, the earlier versions of the stories and the things that members removed.
+- **Not in the file:** the passwords, the sessions and the history of the tree. The earlier versions of the stories and of the recipes are not in the file. The things that members removed are not in the file.
 - **Photos:** the file has the large copy of each photo. The site did not keep the original files.
 - **Not a backup:** the site cannot read an export again. To move a site or to get it back, use a backup. See [backup.md](backup.md).
 

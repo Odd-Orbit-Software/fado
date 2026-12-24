@@ -38,6 +38,9 @@ export type HomeStory = {
   to?: string;
 };
 
+/** The newest recipe of the family, as the home page shows it. */
+export type HomeRecipe = HomeStory;
+
 /** The work that a new site still needs. The home page shows it to a member who is alone on the site. */
 export type FirstSteps = { addCrest: boolean; setPassword: boolean };
 
@@ -120,6 +123,7 @@ export function HomePage({
   birthdays,
   album,
   story,
+  recipe = null,
   memberCount,
 }: {
   memberName: string;
@@ -135,6 +139,8 @@ export function HomePage({
   album: HomeAlbum | null;
   /** Null when the family has no story. The page then has no story section. */
   story: HomeStory | null;
+  /** Null when the family has no recipe. The page then has no recipe section. */
+  recipe?: HomeRecipe | null;
   /** Null while the server has not answered. */
   memberCount: number | null;
 }) {
@@ -292,6 +298,22 @@ export function HomePage({
               </h3>
               <p className={styles.storyText}>{story.text}</p>
               <p className={ui.note}>{story.by}</p>
+            </Section>
+          )}
+
+          {recipe !== null && (
+            <Section title="Newest recipe">
+              <h3 className={styles.itemName}>
+                {recipe.to === undefined ? (
+                  recipe.name
+                ) : (
+                  <PageLink to={recipe.to} mark={false}>
+                    {recipe.name}
+                  </PageLink>
+                )}
+              </h3>
+              <p className={styles.storyText}>{recipe.text}</p>
+              <p className={ui.note}>{recipe.by}</p>
             </Section>
           )}
 

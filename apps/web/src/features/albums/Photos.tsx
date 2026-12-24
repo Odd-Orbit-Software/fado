@@ -9,7 +9,7 @@ export const PHOTO_TYPES =
   "image/png,image/jpeg,image/webp,image/gif,image/tiff,image/avif,image/heic,image/heif,.heic,.heif";
 
 /**
- * The control that adds photos to an album or to a story. The member can choose many photos
+ * The control that adds photos to an album, to a story or to a recipe. The member can choose many photos
  * at one time. The site saves them one after the other and says which files it refused.
  * The parent shows `message` where the page has room for it.
  */
@@ -92,7 +92,7 @@ export function useAddPhotos({
   };
 }
 
-/** The photos of an album or of a story in rows. Each photo keeps its proportions, as a print. */
+/** The photos of an album, of a story or of a recipe in rows. Each photo keeps its proportions, as a print. */
 export function PhotoGrid<T extends PhotoView>({
   photos,
   toPhoto,
@@ -123,8 +123,11 @@ export function PhotoGrid<T extends PhotoView>({
   );
 }
 
+/** Where a photo is: in an album, with a story or with a recipe. The word is also the word of the page. */
+export type PhotoHome = "album" | "story" | "recipe";
+
 /**
- * One photo of an album or of a story, as large as the screen lets it be, with its caption
+ * One photo of an album, of a story or of a recipe, as large as the screen lets it be, with its caption
  * and the links to the photo before and the photo after.
  */
 export function OnePhoto({
@@ -133,16 +136,16 @@ export function OnePhoto({
   albumName,
   toAlbum,
   toPhoto,
-  isStory = false,
+  home = "album",
   children,
 }: {
   photos: readonly PhotoView[];
   photoId: string;
-  /** The name of the album or the title of the story, and the address of its page. */
+  /** The name of the album, of the story or of the recipe, and the address of its page. */
   albumName: string;
   toAlbum: string;
-  /** True for a photo of a story. */
-  isStory?: boolean;
+  /** Where the photo is. */
+  home?: PhotoHome;
   toPhoto(photoId: string): string;
   /** What a member can do with the photo. A guest has nothing here. */
   children?: ReactNode;
@@ -176,12 +179,14 @@ export function OnePhoto({
     return (
       <div className={ui.narrow}>
         <h1 className={ui.title}>
-          {isStory ? "This photo is not with the story" : "This photo is not in the album"}
+          {home === "album"
+            ? "This photo is not in the album"
+            : `This photo is not with the ${home}`}
         </h1>
         <p className={ui.pageText}>A member possibly removed it.</p>
         <p className={ui.pageText}>
           <ButtonLink to={toAlbum} plain>
-            {isStory ? "Go to the story" : "Go to the album"}
+            Go to the {home}
           </ButtonLink>
         </p>
       </div>
@@ -217,10 +222,7 @@ export function OnePhoto({
           />
           {photo.caption !== null && <figcaption>{photo.caption}</figcaption>}
         </figure>
-        <nav
-          className={styles.turn}
-          aria-label={isStory ? "Photos of the story" : "Photos of the album"}
-        >
+        <nav className={styles.turn} aria-label={`Photos of the ${home}`}>
           {beforeTo !== null ? (
             <ButtonLink to={beforeTo} plain>
               The photo before

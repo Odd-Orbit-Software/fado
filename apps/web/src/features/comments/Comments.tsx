@@ -4,7 +4,7 @@ import { memberInitials } from "../shell/Shell.tsx";
 import { dayWords } from "../stories/words.ts";
 import styles from "./Comments.module.css";
 
-/** A comment of a member on a photo or on a story. */
+/** A comment of a member on a photo, on a story or on a recipe. */
 export type CommentView = {
   id: string;
   body: string;
@@ -15,10 +15,10 @@ export type CommentView = {
   canRemove: boolean;
 };
 
-/** The photo or the story that comments are on. */
-export type CommentHome = { photoId: string } | { storyId: string };
+/** The photo, the story or the recipe that comments are on. */
+export type CommentHome = { photoId: string } | { storyId: string } | { recipeId: string };
 
-/** What the comments of one photo or one story ask the site to do. */
+/** What the comments of one photo, one story or one recipe ask the site to do. */
 export type CommentActions = {
   list(): Promise<CommentView[]>;
   add(body: string): Promise<void>;
@@ -62,14 +62,14 @@ function OneComment({ comment, onRemove }: { comment: CommentView; onRemove(): P
 }
 
 /**
- * The comments of the members on one photo or on one story, and the form for a new comment.
- * `about` is the word for the thing: "photo" or "story".
+ * The comments of the members on one photo, one story or one recipe, and the form for a new comment.
+ * `about` is the word for the thing: "photo", "story" or "recipe".
  */
 export function Comments({
   about,
   actions,
 }: {
-  about: "photo" | "story";
+  about: "photo" | "story" | "recipe";
   actions: CommentActions;
 }) {
   const [comments, setComments] = useState<CommentView[] | null>(null);

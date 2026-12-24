@@ -2,9 +2,10 @@ import { displayName } from "@app/shared";
 import { and, asc, desc, eq, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
-import { album, event, person, photo, story } from "../../db/schema.ts";
+import { album, event, person, photo, recipe, story } from "../../db/schema.ts";
 import { memberProcedure, router } from "../../trpc/trpc.ts";
 import { photoUrlsFor } from "../albums/photo-url.ts";
+import { photoPageOf } from "../albums/router.ts";
 
 /** The search gives this number of results of each kind at most. */
 const MOST = 8;
@@ -68,15 +69,15 @@ export function snippet(body: string, words: string[]) {
 }
 
 export const searchRouter = router({
-  /** Looks for the words in the people, the stories, the albums, the photos and the events. */
+  /** Looks for the words in the people, the stories, the recipes, the albums, the photos and the events. */
   find: memberProcedure
     .input(z.object({ text: z.string().max(100) }))
     .query(async ({ ctx, input }) => {
       const words = searchWords(input.text);
       if (words.length === 0) {
-        return { people: [], stories: [], albums: [], photos: [], events: [] };
+        return { people: [], stories: [], recipes: [], albums: [], photos: [], events: [] };
       }
-      const [allPeople, stories, albums, photos, events] = await Promise.all([
+      const [allPeople, stories, albums, photos, events, recipes] = await Promise.all([
         // A family tree is small, so the server looks at each person.
         ctx.db.select().from(person),
         ctx.db
@@ -99,14 +100,21 @@ export const searchRouter = router({
             storyId: photo.storyId,
             albumName: album.name,
             storyTitle: story.title,
+            recipeId: photo.recipeId,
+            recipeTitle: recipe.title,
           })
           .from(photo)
           .leftJoin(album, and(eq(photo.albumId, album.id), isNull(album.removedAt)))
           .leftJoin(story, and(eq(photo.storyId, story.id), isNull(story.removedAt)))
+          .leftJoin(recipe, and(eq(photo.recipeId, recipe.id), isNull(recipe.removedAt)))
           .where(
             and(
               isNull(photo.removedAt),
-              or(eq(album.id, photo.albumId), eq(story.id, photo.storyId)),
+              or(
+                eq(album.id, photo.albumId),
+                eq(story.id, photo.storyId),
+                eq(recipe.id, photo.recipeId),
+              ),
               hasWords(words, photo.caption),
             ),
           )
@@ -119,6 +127,30 @@ export const searchRouter = router({
             and(isNull(event.removedAt), hasWords(words, event.title, event.place, event.details)),
           )
           .orderBy(desc(event.date))
+          .limit(MOST),
+        // The words can be in the name, in the note, in an ingredient or in a step.
+        ctx.db
+          .select({
+            id: recipe.id,
+            title: recipe.title,
+            note: recipe.note,
+            ingredients: recipe.ingredients,
+            steps: recipe.steps,
+          })
+          .from(recipe)
+          .where(
+            and(
+              isNull(recipe.removedAt),
+              hasWords(
+                words,
+                recipe.title,
+                recipe.note,
+                sql`${recipe.ingredients}::text`,
+                sql`${recipe.steps}::text`,
+              ),
+            ),
+          )
+          .orderBy(asc(recipe.title))
           .limit(MOST),
       ]);
 
@@ -142,15 +174,16 @@ export const searchRouter = router({
       return {
         people,
         stories: stories.map(({ body, ...rest }) => ({ ...rest, text: snippet(body, words) })),
+        recipes: recipes.map(({ note, ingredients, steps, ...rest }) => ({
+          ...rest,
+          text: snippet([note, ingredients.join(", "), steps.join(" ")].join(" "), words),
+        })),
         albums,
         photos: photos.map((one) => ({
           id: one.id,
           caption: one.caption ?? "",
-          to:
-            one.albumId !== null
-              ? `/photos/${one.albumId}/photo/${one.id}`
-              : `/stories/${one.storyId}/photo/${one.id}`,
-          from: one.albumName ?? one.storyTitle ?? "",
+          to: photoPageOf(one),
+          from: one.albumName ?? one.storyTitle ?? one.recipeTitle ?? "",
           smallUrl: photoUrlsFor(one.id).smallUrl,
         })),
         events,

@@ -91,6 +91,13 @@ export {
 } from "./person.ts";
 export { PRODUCT_NAME } from "./product.ts";
 export {
+  MAX_RECIPE_LINES,
+  type RecipeFields,
+  recipeExcerpt,
+  recipeFieldsSchema,
+  recipeLines,
+} from "./recipe.ts";
+export {
   findNames,
   type NameQuestion,
   namesOf,

@@ -4,7 +4,7 @@ import { dateWords } from "../people/words.ts";
 import { dayWords } from "../stories/words.ts";
 import styles from "./Removed.module.css";
 
-export type RemovedKind = "album" | "photo" | "story" | "recording" | "event";
+export type RemovedKind = "album" | "photo" | "story" | "recipe" | "recording" | "event";
 
 /** One thing that a member removed. */
 export type RemovedItem = {
@@ -32,7 +32,8 @@ export type RemovedData = {
     caption: string | null;
     removedAt: string | Date | null;
     from: string;
-    isOfStory: boolean;
+    /** Where the photo was. */
+    home: "album" | "story" | "recipe";
     smallUrl: string;
   }[];
   stories: readonly {
@@ -41,12 +42,15 @@ export type RemovedData = {
     date: string | null;
     removedAt: string | Date | null;
   }[];
+  recipes: readonly { id: string; title: string; removedAt: string | Date | null }[];
   events: readonly { id: string; title: string; date: string; removedAt: string | Date | null }[];
   recordings: readonly {
     id: string;
     name: string;
     removedAt: string | Date | null;
     from: string;
+    /** Where the recording was. */
+    home: "story" | "recipe";
   }[];
 };
 
@@ -70,7 +74,7 @@ export function removedItems(data: RemovedData): RemovedItem[] {
       kind: "photo" as const,
       id: photo.id,
       name: photo.caption ?? "A photo with no caption",
-      fact: photo.isOfStory ? `From the story “${photo.from}”` : `From the album “${photo.from}”`,
+      fact: `From the ${photo.home} “${photo.from}”`,
       removedAt: at(photo.removedAt),
       pictureUrl: photo.smallUrl,
     })),
@@ -81,11 +85,17 @@ export function removedItems(data: RemovedData): RemovedItem[] {
       ...(story.date === null ? {} : { fact: `A story of ${dateWords(story.date)}` }),
       removedAt: at(story.removedAt),
     })),
+    ...data.recipes.map((recipe) => ({
+      kind: "recipe" as const,
+      id: recipe.id,
+      name: recipe.title,
+      removedAt: at(recipe.removedAt),
+    })),
     ...data.recordings.map((recording) => ({
       kind: "recording" as const,
       id: recording.id,
       name: recording.name,
-      fact: `From the story “${recording.from}”`,
+      fact: `From the ${recording.home} “${recording.from}”`,
       removedAt: at(recording.removedAt),
     })),
     ...data.events.map((event) => ({
@@ -102,6 +112,7 @@ const TITLES: Record<RemovedKind, string> = {
   album: "Albums",
   photo: "Photos",
   story: "Stories",
+  recipe: "Recipes",
   recording: "Recordings",
   event: "Events",
 };
@@ -110,6 +121,7 @@ const THE: Record<RemovedKind, string> = {
   album: "the album",
   photo: "the photo",
   story: "the story",
+  recipe: "the recipe",
   recording: "the recording",
   event: "the event",
 };

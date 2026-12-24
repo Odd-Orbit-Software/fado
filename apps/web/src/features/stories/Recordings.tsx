@@ -3,7 +3,7 @@ import { Button, Field, uiStyles as ui, useAction } from "../../ui/ui.tsx";
 import styles from "./Stories.module.css";
 import { dayWords } from "./words.ts";
 
-/** A sound recording with a story. */
+/** A sound recording with a story or with a recipe. */
 export type RecordingView = {
   id: string;
   name: string;
@@ -12,9 +12,9 @@ export type RecordingView = {
   createdAt: string | Date;
 };
 
-/** What the recordings of one story ask the site to do. */
+/** What the recordings of one story or of one recipe ask the site to do. */
 export type RecordingActions = {
-  /** Sends a recording. The page then gets the story again. */
+  /** Sends a recording. The page then gets the story or the recipe again. */
   add(sound: Blob, name: string): Promise<void>;
   remove(id: string): Promise<void>;
   restore(id: string): Promise<void>;
@@ -182,7 +182,13 @@ function OneRecording({
  * The form for a new recording. The member records with the microphone or chooses a sound file,
  * then says what the recording is.
  */
-function AddRecording({ onAdd }: { onAdd: RecordingActions["add"] }) {
+function AddRecording({
+  about,
+  onAdd,
+}: {
+  about: "story" | "recipe";
+  onAdd: RecordingActions["add"];
+}) {
   const fileId = useId();
   const [step, setStep] = useState<"start" | "recording" | "name">("start");
   const [seconds, setSeconds] = useState(0);
@@ -286,7 +292,7 @@ function AddRecording({ onAdd }: { onAdd: RecordingActions["add"] }) {
       setSound(null);
       setName("");
       setStep("start");
-      return "The recording is with the story.";
+      return `The recording is with the ${about}.`;
     });
   }
 
@@ -315,7 +321,11 @@ function AddRecording({ onAdd }: { onAdd: RecordingActions["add"] }) {
         )}
         <Field
           label="What is the recording?"
-          hint="For example “Peg tells the story”."
+          hint={
+            about === "story"
+              ? "For example “Peg tells the story”."
+              : "For example “Peg says how she makes it”."
+          }
           maxLength={120}
           autoComplete="off"
           value={name}
@@ -379,11 +389,16 @@ function AddRecording({ onAdd }: { onAdd: RecordingActions["add"] }) {
   );
 }
 
-/** The sound recordings of a story: a relative tells the story in their own voice. */
+/**
+ * The sound recordings of a story or of a recipe: a relative tells it in their own voice.
+ * `about` is the word for the thing: "story" or "recipe".
+ */
 export function Recordings({
+  about = "story",
   recordings,
   actions,
 }: {
+  about?: "story" | "recipe";
   recordings: readonly RecordingView[];
   actions: RecordingActions;
 }) {
@@ -394,7 +409,9 @@ export function Recordings({
       </h2>
       {recordings.length === 0 ? (
         <p className={styles.photosNote}>
-          This story has no recording yet. A relative can tell the story in their own voice.
+          {about === "story"
+            ? "This story has no recording yet. A relative can tell the story in their own voice."
+            : "This recipe has no recording yet. A relative can say how they make it, in their own voice."}
         </p>
       ) : (
         <ul className={styles.recordingList}>
@@ -403,7 +420,7 @@ export function Recordings({
           ))}
         </ul>
       )}
-      <AddRecording onAdd={actions.add} />
+      <AddRecording about={about} onAdd={actions.add} />
     </section>
   );
 }

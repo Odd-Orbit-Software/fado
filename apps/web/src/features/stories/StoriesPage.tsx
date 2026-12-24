@@ -63,6 +63,11 @@ export function StoriesPage({
             ? "The family has no stories yet. Write what you remember: a day, a house, a person. A short story is enough."
             : `${stories.length === 1 ? "1 story" : `${stories.length} stories`}, the oldest first. Each member can write a story and can change each story.`}
         </p>
+        <p className={ui.pageText}>
+          <PageLink className={ui.plain} to="/recipes" mark={false}>
+            Show the recipes of the family
+          </PageLink>
+        </p>
         <p className={styles.write}>
           <ButtonLink to="/stories/new">Write a story</ButtonLink>
         </p>

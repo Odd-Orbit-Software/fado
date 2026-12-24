@@ -3,11 +3,11 @@ import path from "node:path";
 import { TRPCError } from "@trpc/server";
 import { and, count, desc, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
-import { album, event, photo, recording, story } from "../../db/schema.ts";
+import { album, event, photo, recipe, recording, story } from "../../db/schema.ts";
 import { adminProcedure, router } from "../../trpc/trpc.ts";
 
 const itemInput = z.object({
-  kind: z.enum(["album", "photo", "story", "event", "recording"]),
+  kind: z.enum(["album", "photo", "story", "recipe", "event", "recording"]),
   id: z.uuid(),
 });
 
@@ -16,15 +16,15 @@ const NOT_HERE = new TRPCError({
   message: "This is not with the removed things any more.",
 });
 
-const tables = { album, photo, story, event, recording };
+const tables = { album, photo, story, recipe, event, recording };
 
 /**
- * The removed things. A member removes an album, a photo, a story or an event, and the site
+ * The removed things. A member removes an album, a photo, a story, a recipe or an event, and the site
  * keeps it. An admin sees the removed things here, puts one back, or deletes it for ever.
  */
 export const binRouter = router({
   list: adminProcedure.query(async ({ ctx }) => {
-    const [albums, photos, stories, events, recordings] = await Promise.all([
+    const [albums, photos, stories, events, recordings, recipes] = await Promise.all([
       ctx.db
         .select({
           id: album.id,
@@ -38,7 +38,7 @@ export const binRouter = router({
         .where(isNotNull(album.removedAt))
         .groupBy(album.id)
         .orderBy(desc(album.removedAt)),
-      // A photo of a removed album or a removed story is part of that album or story.
+      // A photo of a removed album, story or recipe is part of that album, story or recipe.
       ctx.db
         .select({
           id: photo.id,
@@ -46,16 +46,19 @@ export const binRouter = router({
           removedAt: photo.removedAt,
           albumName: album.name,
           storyTitle: story.title,
+          recipeTitle: recipe.title,
         })
         .from(photo)
         .leftJoin(album, eq(photo.albumId, album.id))
         .leftJoin(story, eq(photo.storyId, story.id))
+        .leftJoin(recipe, eq(photo.recipeId, recipe.id))
         .where(
           and(
             isNotNull(photo.removedAt),
             or(
               and(isNotNull(photo.albumId), isNull(album.removedAt)),
               and(isNotNull(photo.storyId), isNull(story.removedAt)),
+              and(isNotNull(photo.recipeId), isNull(recipe.removedAt)),
             ),
           ),
         )
@@ -70,31 +73,55 @@ export const binRouter = router({
         .from(event)
         .where(isNotNull(event.removedAt))
         .orderBy(desc(event.removedAt)),
-      // A recording of a removed story is part of that story.
+      // A recording of a removed story or recipe is part of that story or recipe.
       ctx.db
         .select({
           id: recording.id,
           name: recording.name,
           removedAt: recording.removedAt,
-          from: story.title,
+          storyTitle: story.title,
+          recipeTitle: recipe.title,
         })
         .from(recording)
-        .innerJoin(story, and(eq(recording.storyId, story.id), isNull(story.removedAt)))
-        .where(isNotNull(recording.removedAt))
+        .leftJoin(story, and(eq(recording.storyId, story.id), isNull(story.removedAt)))
+        .leftJoin(recipe, and(eq(recording.recipeId, recipe.id), isNull(recipe.removedAt)))
+        .where(
+          and(
+            isNotNull(recording.removedAt),
+            or(eq(story.id, recording.storyId), eq(recipe.id, recording.recipeId)),
+          ),
+        )
         .orderBy(desc(recording.removedAt)),
+      ctx.db
+        .select({ id: recipe.id, title: recipe.title, removedAt: recipe.removedAt })
+        .from(recipe)
+        .where(isNotNull(recipe.removedAt))
+        .orderBy(desc(recipe.removedAt)),
     ]);
     return {
       albums,
-      photos: photos.map(({ albumName, storyTitle, ...rest }) => ({
+      photos: photos.map(({ albumName, storyTitle, recipeTitle, ...rest }) => ({
         ...rest,
-        from: albumName ?? storyTitle ?? "",
-        isOfStory: albumName === null,
+        from: albumName ?? storyTitle ?? recipeTitle ?? "",
+        /** Where the photo was: in an album, with a story or with a recipe. */
+        home:
+          albumName !== null
+            ? ("album" as const)
+            : storyTitle !== null
+              ? ("story" as const)
+              : ("recipe" as const),
         // Only an admin gets the picture of a removed photo.
         smallUrl: `/api/media/photo/${rest.id}/small?removed=1`,
       })),
       stories,
+      recipes,
       events,
-      recordings,
+      recordings: recordings.map(({ storyTitle, recipeTitle, ...rest }) => ({
+        ...rest,
+        from: storyTitle ?? recipeTitle ?? "",
+        /** Where the recording was: with a story or with a recipe. */
+        home: storyTitle !== null ? ("story" as const) : ("recipe" as const),
+      })),
     };
   }),
 
@@ -163,7 +190,7 @@ export const binRouter = router({
 
     // The database also deletes the photos, the versions and the answers of the thing.
     await ctx.db.delete(table).where(eq(table.id, input.id));
-    if (input.kind === "album" || input.kind === "story") {
+    if (input.kind === "album" || input.kind === "story" || input.kind === "recipe") {
       await rm(path.join(mediaRoot, input.kind, input.id), { recursive: true, force: true });
     }
     return { done: true };

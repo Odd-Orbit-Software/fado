@@ -17,6 +17,8 @@ import {
   person,
   personFile,
   photoPerson,
+  recipe,
+  recipeVersion,
   story,
   storyVersion,
   treeChange,
@@ -349,7 +351,7 @@ export const treeRouter = router({
         }
         await tx.update(account).set({ personId: keep.id }).where(eq(account.personId, other.id));
 
-        // The photos and the stories have the id of the person and no link in the database.
+        // The photos, the stories and the recipes have the id of the person and no link in the database.
         await tx.execute(sql`
           delete from ${photoPerson} where ${photoPerson.personId} = ${other.id}::uuid
             and ${photoPerson.photoId} in (
@@ -366,6 +368,11 @@ export const treeRouter = router({
               mentions = replace(mentions::text, ${other.id}, ${keep.id})::jsonb,
               also_people = replace(also_people::text, ${other.id}, ${keep.id})::jsonb
             where mentions::text like ${`%${other.id}%`} or also_people::text like ${`%${other.id}%`}`);
+        }
+
+        // The recipes of the person become the recipes of the person who stays.
+        for (const table of [recipe, recipeVersion]) {
+          await tx.update(table).set({ personId: keep.id }).where(eq(table.personId, other.id));
         }
 
         await tx.delete(person).where(eq(person.id, other.id));

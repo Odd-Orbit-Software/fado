@@ -56,12 +56,15 @@ export function PersonPage({
   files,
   photos,
   stories,
+  recipes = [],
   media,
   onSetMe,
 }: {
   tree: TreeData;
   /** The stories of the family. The page shows the stories that this person is in. */
   stories: readonly StorySummary[];
+  /** The recipes of the family. The page shows the recipes of this person. */
+  recipes?: readonly { id: string; title: string; personId: string | null; serves: string }[];
   /** The person who the member is. Null when the member did not say. */
   viewerPersonId: string | null;
   personId: string;
@@ -82,6 +85,13 @@ export function PersonPage({
   const myStories = useMemo(
     () => byTime(stories.filter((story) => story.people.includes(personId))),
     [stories, personId],
+  );
+  const myRecipes = useMemo(
+    () =>
+      recipes
+        .filter((recipe) => recipe.personId === personId)
+        .sort((a, b) => a.title.localeCompare(b.title)),
+    [recipes, personId],
   );
   const [chosen, setChosen] = useState<number | null>(null);
   const yearPanel = useRef<HTMLDivElement>(null);
@@ -274,6 +284,34 @@ export function PersonPage({
               </ButtonLink>
               <ButtonLink to={`/person/${person.id}/ask`} plain>
                 Ask a member for a story
+              </ButtonLink>
+            </p>
+          </Section>
+
+          <Section title={`Recipes of ${first}`}>
+            {myRecipes.length === 0 ? (
+              <p className={ui.text}>The site has no recipe of {first} yet.</p>
+            ) : (
+              <ul className={styles.years}>
+                {myRecipes.map((recipe) => (
+                  <li key={recipe.id}>
+                    <PageLink
+                      to={`/recipes/${recipe.id}`}
+                      className={`${styles.yearRow} ${styles.recipeRow}`}
+                      mark={false}
+                    >
+                      <span className={styles.storyName}>{recipe.title}</span>
+                    </PageLink>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className={`${ui.actions} ${styles.afterList}`}>
+              <ButtonLink to={`/recipes/new/of/${person.id}`} plain>
+                Add a recipe of {first}
+              </ButtonLink>
+              <ButtonLink to={`/recipes/ask/${person.id}`} plain>
+                Ask a member for a recipe
               </ButtonLink>
             </p>
           </Section>

@@ -38,6 +38,7 @@ const story = (
   versions: [],
   photos: [],
   recordings: [],
+  recipes: [],
   ...more,
 });
 
@@ -231,7 +232,10 @@ We missed the first half. Kerry won anyway.`,
 
 I stood beside her at the table more times than I can count. I can make it look right. I have never made it taste right.`,
     [["Hannah", "p-hannah"]],
-    { alsoPeople: ["p-maire"] },
+    {
+      alsoPeople: ["p-maire"],
+      recipes: [{ id: "r-bread", title: "Brown bread, as near as I can make it" }],
+    },
   ),
 ];
 

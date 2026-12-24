@@ -134,10 +134,13 @@ export function useTreePage({
   files,
   photos,
   stories,
+  recipes = [],
   members,
   actions,
 }: {
   path: string;
+  /** The recipes of the family. An empty list while the site gets them. */
+  recipes?: readonly { id: string; title: string; personId: string | null; serves: string }[];
   /** The other members of the site, for a question to one of them. Null while the site gets them. */
   members: readonly { id: string; name: string }[] | null;
   /** The stories of the family. An empty list while the site gets them. */
@@ -209,6 +212,7 @@ export function useTreePage({
           files={files}
           photos={photos}
           stories={stories}
+          recipes={recipes}
           media={{
             setPicture: (picture) => actions.setPicture(id, picture),
             removePicture: () => actions.removePicture(id),

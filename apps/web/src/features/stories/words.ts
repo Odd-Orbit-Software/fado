@@ -37,6 +37,8 @@ export type StoryView = StoryFields & {
   photos: PhotoView[];
   /** The sound recordings that members added to the story. */
   recordings: RecordingView[];
+  /** The recipes that are part of the story. */
+  recipes: { id: string; title: string }[];
 };
 
 /** The year of a story, or null when the family does not know it. */

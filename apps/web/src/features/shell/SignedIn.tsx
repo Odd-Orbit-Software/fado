@@ -14,6 +14,12 @@ import { homeEvents } from "../events/words.ts";
 import { birthdayLead, HomePage } from "../home/HomePage.tsx";
 import { MemberPage } from "../members/MemberPage.tsx";
 import { MembersPage } from "../members/MembersPage.tsx";
+import {
+  isRecipeAskPath,
+  isRecipePath,
+  openRecipeId,
+  useRecipePage,
+} from "../recipes/RecipePages.tsx";
 import { SearchPage } from "../search/SearchPage.tsx";
 import { type RemovedItem, RemovedPage, removedItems } from "../settings/RemovedPage.tsx";
 import { SettingsPage } from "../settings/SettingsPage.tsx";
@@ -78,7 +84,11 @@ function Pages({ family, account }: { family: Family; account: Account }) {
   );
   const members = useQuery({
     ...api.family.members.queryOptions(),
-    enabled: isHome || path.startsWith("/members") || /^\/person\/[^/]+\/ask/.test(path),
+    enabled:
+      isHome ||
+      path.startsWith("/members") ||
+      /^\/person\/[^/]+\/ask/.test(path) ||
+      isRecipeAskPath(path),
   });
   const removed = useQuery({
     ...api.bin.list.queryOptions(),
@@ -91,6 +101,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       isHome ||
       isTreePath(path) ||
       isStoryPath(path) ||
+      isRecipePath(path) ||
       isEventPath(path) ||
       isAlbumPath(path) ||
       tour !== null,
@@ -109,7 +120,17 @@ function Pages({ family, account }: { family: Family; account: Account }) {
   });
   const stories = useQuery({
     ...api.story.list.queryOptions(),
-    enabled: isHome || isTreePath(path) || isStoryPath(path),
+    enabled: isHome || isTreePath(path) || isStoryPath(path) || isRecipePath(path),
+  });
+  const recipes = useQuery({
+    ...api.recipe.list.queryOptions(),
+    enabled: isHome || isTreePath(path) || isStoryPath(path) || isRecipePath(path),
+  });
+  const recipeId = openRecipeId(path);
+  const recipe = useQuery({
+    ...api.recipe.get.queryOptions({ id: recipeId ?? "" }),
+    enabled: recipeId !== null,
+    retry: false,
   });
   const storyId = openStoryId(path);
   const story = useQuery({
@@ -160,7 +181,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     await ask(request);
     await refreshAlbums();
   };
-  /** The comments of one photo or one story. */
+  /** The comments of one photo, one story or one recipe. */
   const comments = (on: CommentHome): CommentActions => ({
     list: () => ask(queryClient.fetchQuery({ ...api.comment.list.queryOptions(on), staleTime: 0 })),
     add: async (body) => {
@@ -227,8 +248,83 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       refresh(api.album.ofPerson.queryKey()),
     ]);
   };
+  /** Does an action on the recipes, then gets the recipes again. A story shows its recipes. */
+  const changeRecipe = async (request: Promise<unknown>) => {
+    await ask(request);
+    await Promise.all([
+      refresh(api.recipe.list.queryKey()),
+      refresh(api.recipe.get.queryKey()),
+      refresh(api.story.get.queryKey()),
+      refresh(api.album.ofPerson.queryKey()),
+    ]);
+  };
+  const recipePage = useRecipePage({
+    path,
+    recipes: recipes.data ?? (recipes.isError ? "problem" : "loading"),
+    // The recipe stays on the page after a member removes it, so the page can offer to put it back.
+    recipe:
+      recipeId === null
+        ? "loading"
+        : (recipe.data ??
+          (recipe.isError
+            ? recipe.error.data?.code === "NOT_FOUND" || recipe.error.data?.code === "BAD_REQUEST"
+              ? "none"
+              : "problem"
+            : "loading")),
+    stories: stories.data ?? [],
+    tree: tree.data ?? (tree.isError ? "problem" : "loading"),
+    members: members.data?.filter((one) => one.id !== account.id) ?? null,
+    viewerPersonId: tree.data?.viewerPersonId ?? null,
+    now: new Date(),
+    actions: {
+      async create(fields) {
+        const created = await ask(client.recipe.create.mutate(fields));
+        await refresh(api.recipe.list.queryKey());
+        return created.id;
+      },
+      update: (id, fields) => changeRecipe(client.recipe.update.mutate({ id, ...fields })),
+      putBack: (id, versionId) => changeRecipe(client.recipe.putBack.mutate({ id, versionId })),
+      async remove(id) {
+        await ask(client.recipe.remove.mutate({ id }));
+        await refresh(api.recipe.list.queryKey());
+      },
+      restore: (id) => changeRecipe(client.recipe.restore.mutate({ id })),
+      addPhoto: async (id, photo) => {
+        await savePhoto(id, photo, "recipe");
+      },
+      async addRecording(id, sound, name) {
+        await saveRecording(id, sound, name, "recipe");
+        await refresh(api.recipe.get.queryKey());
+      },
+      // The row of the recording stays on the page, so the member can put the recording back.
+      async removeRecording(id) {
+        await ask(client.story.removeRecording.mutate({ id }));
+      },
+      async restoreRecording(id) {
+        await ask(client.story.restoreRecording.mutate({ id }));
+      },
+      refresh: async () => {
+        await refresh(api.recipe.get.queryKey());
+      },
+      setCaption: (photoId, caption) =>
+        changeRecipe(client.album.setCaption.mutate({ photoId, caption })),
+      setPeople: (photoId, people) =>
+        changeRecipe(client.album.setPhotoPeople.mutate({ photoId, people })),
+      removePhoto: (photoId) => changeRecipe(client.album.removePhoto.mutate({ photoId })),
+      restorePhoto: (photoId) => changeRecipe(client.album.restorePhoto.mutate({ photoId })),
+      comments,
+      addToStory: (id, toStoryId) =>
+        changeRecipe(client.recipe.addToStory.mutate({ recipeId: id, storyId: toStoryId })),
+      removeFromStory: (id, fromStoryId) =>
+        changeRecipe(client.recipe.removeFromStory.mutate({ recipeId: id, storyId: fromStoryId })),
+      async ask(question) {
+        return (await ask(client.recipe.ask.mutate(question))).toName;
+      },
+    },
+  });
   const storyPage = useStoryPage({
     path,
+    recipes: recipes.data ?? [],
     stories: stories.data ?? (stories.isError ? "problem" : "loading"),
     story:
       storyId === null
@@ -279,6 +375,10 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       removePhoto: (photoId) => changeStory(client.album.removePhoto.mutate({ photoId })),
       restorePhoto: (photoId) => changeStory(client.album.restorePhoto.mutate({ photoId })),
       comments,
+      addRecipe: (id, toRecipeId) =>
+        changeRecipe(client.recipe.addToStory.mutate({ recipeId: toRecipeId, storyId: id })),
+      removeRecipe: (id, fromRecipeId) =>
+        changeRecipe(client.recipe.removeFromStory.mutate({ recipeId: fromRecipeId, storyId: id })),
     },
   });
 
@@ -339,6 +439,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     tree: tree.data ?? (tree.isError ? "problem" : "loading"),
     viewerPersonId: tree.data?.viewerPersonId ?? null,
     stories: stories.data ?? [],
+    recipes: recipes.data ?? [],
     now: new Date(),
     changes: changes.data ?? null,
     files: files.data ?? null,
@@ -391,6 +492,8 @@ function Pages({ family, account }: { family: Family; account: Account }) {
           refreshAlbums(),
           refresh(api.story.list.queryKey()),
           refresh(api.story.get.queryKey()),
+          refresh(api.recipe.list.queryKey()),
+          refresh(api.recipe.get.queryKey()),
           refresh(api.auth.me.queryKey()),
         ]);
       },
@@ -452,6 +555,10 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     const newest = albums.data?.find((one) => one.photos.length > 0);
     // The server gives the stories with the newest first.
     const newestStory = stories.data?.[0];
+    // The server gives the recipes by name.
+    const newestRecipe = [...(recipes.data ?? [])].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    )[0];
     const next =
       tree.data === undefined
         ? null
@@ -512,6 +619,16 @@ function Pages({ family, account }: { family: Family; account: Account }) {
                 to: `/stories/${newestStory.id}`,
               }
         }
+        recipe={
+          newestRecipe === undefined
+            ? null
+            : {
+                name: newestRecipe.title,
+                text: newestRecipe.excerpt,
+                by: `${newestRecipe.createdByName ?? "A member"} added it on ${dayWords(newestRecipe.createdAt)}.`,
+                to: `/recipes/${newestRecipe.id}`,
+              }
+        }
         birthdays={
           tree.isError
             ? "problem"
@@ -532,6 +649,9 @@ function Pages({ family, account }: { family: Family; account: Account }) {
   }
   if (storyPage !== null) {
     return frame(storyPage.title, storyPage.page);
+  }
+  if (recipePage !== null) {
+    return frame(recipePage.title, recipePage.page);
   }
   if (eventPage !== null) {
     return frame(eventPage.title, eventPage.page);
@@ -659,6 +779,8 @@ function Pages({ family, account }: { family: Family; account: Account }) {
         refreshAlbums(),
         refresh(api.story.list.queryKey()),
         refresh(api.story.get.queryKey()),
+        refresh(api.recipe.list.queryKey()),
+        refresh(api.recipe.get.queryKey()),
         refresh(api.event.list.queryKey()),
         refresh(api.event.get.queryKey()),
       ]);

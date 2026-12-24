@@ -248,7 +248,7 @@ export const album = pgTable("album", {
 });
 
 /**
- * One photo. It is in an album or it is with a story, never both.
+ * One photo. It is in an album, with a story or with a recipe: in one of the three only.
  * The bytes of the photo are in the media folder, in two sizes.
  */
 export const photo = pgTable(
@@ -257,7 +257,8 @@ export const photo = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     albumId: uuid("album_id").references(() => album.id, { onDelete: "cascade" }),
     storyId: uuid("story_id").references((): AnyPgColumn => story.id, { onDelete: "cascade" }),
-    /** The order of the photos in the album or with the story. */
+    recipeId: uuid("recipe_id").references((): AnyPgColumn => recipe.id, { onDelete: "cascade" }),
+    /** The order of the photos in the album, with the story or with the recipe. */
     seq: bigint("seq", { mode: "number" }).notNull().generatedAlwaysAsIdentity(),
     /** The place of the large picture in the media folder. */
     path: text("path").notNull(),
@@ -276,7 +277,11 @@ export const photo = pgTable(
   (table) => [
     index("photo_album_seq").on(table.albumId, table.seq),
     index("photo_story_seq").on(table.storyId, table.seq),
-    check("photo_one_home", sql`(${table.albumId} is null) <> (${table.storyId} is null)`),
+    index("photo_recipe_seq").on(table.recipeId, table.seq),
+    check(
+      "photo_one_home",
+      sql`num_nonnulls(${table.albumId}, ${table.storyId}, ${table.recipeId}) = 1`,
+    ),
   ],
 );
 
@@ -406,6 +411,71 @@ export const storyVersion = pgTable(
 );
 
 /**
+ * A family recipe. The id of the person has no database link, as in a story:
+ * if a member removes the person and then undoes that change, the recipe stays.
+ */
+export const recipe = pgTable("recipe", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  /** The person on the tree whose recipe it is. Null when it is the recipe of no one person. */
+  personId: uuid("person_id"),
+  /** Where the recipe comes from, and when the family makes it. */
+  note: text("note").notNull().default(""),
+  /** How much the recipe makes, in the words of the member. */
+  serves: text("serves").notNull().default(""),
+  ingredients: jsonb("ingredients").$type<string[]>().notNull(),
+  steps: jsonb("steps").$type<string[]>().notNull(),
+  /** Null when the account does not exist any more. */
+  createdBy: uuid("created_by").references(() => account.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedBy: uuid("updated_by").references(() => account.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  /** When a member removed the recipe. A removed recipe can come back. */
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+});
+
+/** A recipe as it was before a member changed it. A member can put an earlier version back. */
+export const recipeVersion = pgTable(
+  "recipe_version",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    recipeId: uuid("recipe_id")
+      .notNull()
+      .references(() => recipe.id, { onDelete: "cascade" }),
+    seq: bigint("seq", { mode: "number" }).notNull().generatedAlwaysAsIdentity(),
+    title: text("title").notNull(),
+    personId: uuid("person_id"),
+    note: text("note").notNull(),
+    serves: text("serves").notNull(),
+    ingredients: jsonb("ingredients").$type<string[]>().notNull(),
+    steps: jsonb("steps").$type<string[]>().notNull(),
+    /** Who wrote this version, and when. */
+    writtenBy: uuid("written_by").references(() => account.id, { onDelete: "set null" }),
+    writtenAt: timestamp("written_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("recipe_version_recipe_seq").on(table.recipeId, table.seq)],
+);
+
+/** A recipe that is part of a story, for example the pudding of a story about one Christmas. */
+export const recipeStory = pgTable(
+  "recipe_story",
+  {
+    recipeId: uuid("recipe_id")
+      .notNull()
+      .references(() => recipe.id, { onDelete: "cascade" }),
+    storyId: uuid("story_id")
+      .notNull()
+      .references(() => story.id, { onDelete: "cascade" }),
+    addedBy: uuid("added_by").references(() => account.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.recipeId, table.storyId] }),
+    index("recipe_story_story").on(table.storyId),
+  ],
+);
+
+/**
  * A day that the family plans together. The day and the time are those on the clocks
  * at the place of the event. They have no time zone.
  */
@@ -450,7 +520,7 @@ export const eventAnswer = pgTable(
 );
 
 /**
- * A comment of a member on a photo or on a story. It is on one of the two, never on both.
+ * A comment of a member on a photo, on a story or on a recipe. It is on one of the three only.
  * A guest of a shared album does not see the comments.
  */
 export const comment = pgTable(
@@ -459,6 +529,7 @@ export const comment = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     photoId: uuid("photo_id").references(() => photo.id, { onDelete: "cascade" }),
     storyId: uuid("story_id").references(() => story.id, { onDelete: "cascade" }),
+    recipeId: uuid("recipe_id").references(() => recipe.id, { onDelete: "cascade" }),
     body: text("body").notNull(),
     /** Null when the account does not exist any more. */
     createdBy: uuid("created_by").references(() => account.id, { onDelete: "set null" }),
@@ -467,21 +538,24 @@ export const comment = pgTable(
   (table) => [
     index("comment_photo").on(table.photoId, table.createdAt),
     index("comment_story").on(table.storyId, table.createdAt),
-    check("comment_one_home", sql`(${table.photoId} is null) <> (${table.storyId} is null)`),
+    index("comment_recipe").on(table.recipeId, table.createdAt),
+    check(
+      "comment_one_home",
+      sql`num_nonnulls(${table.photoId}, ${table.storyId}, ${table.recipeId}) = 1`,
+    ),
   ],
 );
 
 /**
- * A sound recording with a story, for example a relative who tells the story.
+ * A sound recording with a story or with a recipe, for example a relative who tells the story.
  * The bytes are in the media folder, as the member sent them.
  */
 export const recording = pgTable(
   "recording",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    storyId: uuid("story_id")
-      .notNull()
-      .references(() => story.id, { onDelete: "cascade" }),
+    storyId: uuid("story_id").references(() => story.id, { onDelete: "cascade" }),
+    recipeId: uuid("recipe_id").references(() => recipe.id, { onDelete: "cascade" }),
     /** What the recording is, for example "Peg tells the story". */
     name: text("name").notNull(),
     /** The place of the file in the media folder. */
@@ -495,5 +569,9 @@ export const recording = pgTable(
     /** When a member removed the recording. A removed recording can come back. */
     removedAt: timestamp("removed_at", { withTimezone: true }),
   },
-  (table) => [index("recording_story").on(table.storyId, table.createdAt)],
+  (table) => [
+    index("recording_story").on(table.storyId, table.createdAt),
+    index("recording_recipe").on(table.recipeId, table.createdAt),
+    check("recording_one_home", sql`(${table.storyId} is null) <> (${table.recipeId} is null)`),
+  ],
 );

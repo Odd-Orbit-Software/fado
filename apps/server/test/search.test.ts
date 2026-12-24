@@ -122,6 +122,7 @@ describe("search.find", () => {
     expect(await find(" ")).toEqual({
       people: [],
       stories: [],
+      recipes: [],
       albums: [],
       photos: [],
       events: [],

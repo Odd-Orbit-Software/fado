@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { and, eq, isNull, or } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { album, photo, story } from "../../db/schema.ts";
+import { album, photo, recipe, story } from "../../db/schema.ts";
 import type { Services } from "../../trpc/trpc.ts";
 import { GUEST_COOKIE, guestCanSee } from "../albums/guests.ts";
 import { photoUrlsFor } from "../albums/photo-url.ts";
@@ -33,13 +33,13 @@ export async function preparePhoto(upload: Buffer) {
   return { full: full.data, small: small.data, width: full.info.width, height: full.info.height };
 }
 
-/** Adds the routes that store and serve the photos of the albums and of the stories. */
+/** Adds the routes that store and serve the photos of the albums, of the stories and of the recipes. */
 export function registerAlbumMediaRoutes(app: FastifyInstance, services: Services) {
   const { db, config } = services;
   const mediaRoot = path.resolve(config.mediaDir);
 
   // A member gets each photo. A guest gets the photos of an album that the guest opened,
-  // and never a photo of a story.
+  // and never a photo of a story or of a recipe.
   app.get("/api/media/photo/:id/:size", async (request, reply) => {
     const { id, size } = request.params as { id: string; size: string };
     const sessionToken = request.cookies[SESSION_COOKIE];
@@ -60,11 +60,16 @@ export function registerAlbumMediaRoutes(app: FastifyInstance, services: Service
               .from(photo)
               .leftJoin(album, and(eq(photo.albumId, album.id), isNull(album.removedAt)))
               .leftJoin(story, and(eq(photo.storyId, story.id), isNull(story.removedAt)))
+              .leftJoin(recipe, and(eq(photo.recipeId, recipe.id), isNull(recipe.removedAt)))
               .where(
                 and(
                   eq(photo.id, id),
                   isNull(photo.removedAt),
-                  or(eq(album.id, photo.albumId), eq(story.id, photo.storyId)),
+                  or(
+                    eq(album.id, photo.albumId),
+                    eq(story.id, photo.storyId),
+                    eq(recipe.id, photo.recipeId),
+                  ),
                 ),
               )
         : [];
@@ -117,8 +122,8 @@ export function registerAlbumMediaRoutes(app: FastifyInstance, services: Service
       (_request, body, done) => done(null, body),
     );
 
-    /** Stores the photo of a request in the album or with the story of the address. */
-    const addPhotoTo = (home: "album" | "story") =>
+    /** Stores the photo of a request in the album, with the story or with the recipe of the address. */
+    const addPhotoTo = (home: "album" | "story" | "recipe") =>
       async function addPhoto(request: FastifyRequest, reply: FastifyReply) {
         const sessionToken = request.cookies[SESSION_COOKIE];
         const member =
@@ -127,7 +132,7 @@ export function registerAlbumMediaRoutes(app: FastifyInstance, services: Service
           return reply.code(401).send({ error: "Sign in first." });
         }
         const { id } = request.params as { id: string };
-        const table = home === "album" ? album : story;
+        const table = home === "album" ? album : home === "story" ? story : recipe;
         const [owner] = UUID.test(id)
           ? await db
               .select({ id: table.id })
@@ -155,7 +160,11 @@ export function registerAlbumMediaRoutes(app: FastifyInstance, services: Service
         const [created] = await db
           .insert(photo)
           .values({
-            ...(home === "album" ? { albumId: owner.id } : { storyId: owner.id }),
+            ...(home === "album"
+              ? { albumId: owner.id }
+              : home === "story"
+                ? { storyId: owner.id }
+                : { recipeId: owner.id }),
             path: `${folder}/${hash}.webp`,
             smallPath: `${folder}/${hash}-small.webp`,
             width: prepared.width,
@@ -171,5 +180,6 @@ export function registerAlbumMediaRoutes(app: FastifyInstance, services: Service
 
     scope.post("/api/media/album/:id/photos", addPhotoTo("album"));
     scope.post("/api/media/story/:id/photos", addPhotoTo("story"));
+    scope.post("/api/media/recipe/:id/photos", addPhotoTo("recipe"));
   });
 }

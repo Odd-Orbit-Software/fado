@@ -4,7 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "../../db/client.ts";
-import { account, album, family, photo, photoPerson, story } from "../../db/schema.ts";
+import { account, album, family, photo, photoPerson, recipe, story } from "../../db/schema.ts";
 import { newSharePassword, normalizeSharePassword } from "../../security/share-password.ts";
 import { secretsMatch } from "../../security/tokens.ts";
 import { memberProcedure, publicProcedure, router } from "../../trpc/trpc.ts";
@@ -36,8 +36,24 @@ async function getAlbum(db: Reader, id: string) {
   return row;
 }
 
-/** The photos of an album, or the photos with a story, that a member did not remove, in their order. */
-export async function photosOf(db: Reader, home: { albumId: string } | { storyId: string }) {
+/** The address of the page of a photo, which is in an album, with a story or with a recipe. */
+export const photoPageOf = (one: {
+  id: string;
+  albumId: string | null;
+  storyId: string | null;
+  recipeId: string | null;
+}) =>
+  one.albumId !== null
+    ? `/photos/${one.albumId}/photo/${one.id}`
+    : one.storyId !== null
+      ? `/stories/${one.storyId}/photo/${one.id}`
+      : `/recipes/${one.recipeId}/photo/${one.id}`;
+
+/** The photos of an album, of a story or of a recipe that a member did not remove, in their order. */
+export async function photosOf(
+  db: Reader,
+  home: { albumId: string } | { storyId: string } | { recipeId: string },
+) {
   const rows = await db
     .select({
       id: photo.id,
@@ -51,7 +67,11 @@ export async function photosOf(db: Reader, home: { albumId: string } | { storyId
     .leftJoin(account, eq(photo.addedBy, account.id))
     .where(
       and(
-        "albumId" in home ? eq(photo.albumId, home.albumId) : eq(photo.storyId, home.storyId),
+        "albumId" in home
+          ? eq(photo.albumId, home.albumId)
+          : "storyId" in home
+            ? eq(photo.storyId, home.storyId)
+            : eq(photo.recipeId, home.recipeId),
         isNull(photo.removedAt),
       ),
     )
@@ -292,7 +312,7 @@ export const albumRouter = router({
 
   /**
    * The photos that a person is in, the newest first. Each photo says where it is:
-   * in an album or with a story.
+   * in an album, with a story or with a recipe.
    */
   ofPerson: memberProcedure
     .input(z.object({ personId: z.uuid() }))
@@ -307,29 +327,31 @@ export const albumRouter = router({
           albumName: album.name,
           storyId: story.id,
           storyTitle: story.title,
+          recipeId: recipe.id,
+          recipeTitle: recipe.title,
         })
         .from(photoPerson)
         .innerJoin(photo, eq(photoPerson.photoId, photo.id))
         .leftJoin(album, and(eq(photo.albumId, album.id), isNull(album.removedAt)))
         .leftJoin(story, and(eq(photo.storyId, story.id), isNull(story.removedAt)))
+        .leftJoin(recipe, and(eq(photo.recipeId, recipe.id), isNull(recipe.removedAt)))
         .where(
           and(
             eq(photoPerson.personId, input.personId),
             isNull(photo.removedAt),
-            or(isNotNull(album.id), isNotNull(story.id)),
+            or(isNotNull(album.id), isNotNull(story.id), isNotNull(recipe.id)),
           ),
         )
         .orderBy(desc(photo.seq));
-      return rows.map(({ albumId, albumName, storyId, storyTitle, ...rest }) => ({
-        ...rest,
-        ...photoUrlsFor(rest.id),
-        /** The page of the photo. */
-        to:
-          albumId !== null
-            ? `/photos/${albumId}/photo/${rest.id}`
-            : `/stories/${storyId}/photo/${rest.id}`,
-        from: albumId !== null ? albumName : storyTitle,
-      }));
+      return rows.map(
+        ({ albumId, albumName, storyId, storyTitle, recipeId, recipeTitle, ...rest }) => ({
+          ...rest,
+          ...photoUrlsFor(rest.id),
+          /** The page of the photo. */
+          to: photoPageOf({ id: rest.id, albumId, storyId, recipeId }),
+          from: albumName ?? storyTitle ?? recipeTitle,
+        }),
+      );
     }),
 
   /** Removes a photo from its album. `restorePhoto` puts it back. */

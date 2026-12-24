@@ -100,10 +100,11 @@ export function Shell({
                   to={place.path}
                   className={styles.place}
                   // The page of a person is a page of the tree. The page of an album is a page of the photos.
+                  // The recipes of the family are in the place of the stories.
                   isOpen={
                     (place.path === "/tree" && /^\/(tree|person)\//.test(path)) ||
                     (place.path === "/photos" && path.startsWith("/photos/")) ||
-                    (place.path === "/stories" && path.startsWith("/stories/")) ||
+                    (place.path === "/stories" && /^\/(stories\/|recipes(\/|$))/.test(path)) ||
                     (place.path === "/events" && path.startsWith("/events/"))
                   }
                 >

@@ -64,6 +64,7 @@ The owner delegated this selection to Claude on 2026-12-23.
 - Photo albums. All members see all albums. A member can share one album with guests through a link and a password.
 - A family tree. The tree page shows the family as a drawing, with lines between partners and from parents to children. Each person on the tree opens an info screen with a picture, files and facts.
 - Stories that make the family history. Each member can add photos to a story.
+- Family recipes. A recipe can be the recipe of one person on the tree, and it can be part of a story. A page for the kitchen shows a recipe in large type and keeps the screen on. The owner asked for the recipes on 2026-12-24. They are in the place "Stories" of the menu, because the menu has five places.
 - Events. A member creates an event and Fado notifies the family by email.
 - Birthdays and anniversaries from the tree go into the events.
 - A member answers an event with one button. The server sends a reminder two days before an event. A member can stop the emails about events.
@@ -73,8 +74,8 @@ The owner delegated this selection to Claude on 2026-12-23.
 - An admin sees the things that members removed. The admin puts one back or deletes it for ever.
 - One email each week tells a member what the other members put on the site. A member can stop it.
 - A member links two people who are on the tree, and joins two entries of the same person.
-- A search finds a name or a word in the people, the stories, the albums, the photos and the events.
-- Members write comments on photos and on stories.
+- A search finds a name or a word in the people, the stories, the recipes, the albums, the photos and the events.
+- Members write comments on photos, on stories and on recipes.
 - A member asks a second member for a story of a person, also from a ring of the trunk. The email has one link to the form.
 - Sound recordings with a story: a member records a relative, or adds a sound file.
 - The family calendar in the calendar of a phone: each member gets a private address for a calendar program.

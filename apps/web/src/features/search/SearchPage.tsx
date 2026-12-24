@@ -13,6 +13,7 @@ export type SearchResults = {
     isLiving: boolean;
   }[];
   stories: readonly { id: string; title: string; date: string | null; text: string }[];
+  recipes: readonly { id: string; title: string; text: string }[];
   albums: readonly { id: string; name: string; date: string | null }[];
   photos: readonly { id: string; caption: string; to: string; from: string; smallUrl: string }[];
   events: readonly { id: string; title: string; date: string; time: string | null }[];
@@ -32,6 +33,7 @@ function lastText() {
 const isEmpty = (found: SearchResults) =>
   found.people.length +
     found.stories.length +
+    found.recipes.length +
     found.albums.length +
     found.photos.length +
     found.events.length ===
@@ -39,7 +41,7 @@ const isEmpty = (found: SearchResults) =>
 
 /**
  * The search of the site. The member types a name or a word. The page shows the people,
- * the stories, the albums, the photos and the events with that word.
+ * the stories, the recipes, the albums, the photos and the events with that word.
  */
 export function SearchPage({
   onFind,
@@ -100,7 +102,7 @@ export function SearchPage({
         <form onSubmit={(event: FormEvent) => event.preventDefault()}>
           <Field
             label="A name or a word"
-            hint="The site looks in the people, the stories, the albums, the photos and the events."
+            hint="The site looks in the people, the stories, the recipes, the albums, the photos and the events."
             name="search"
             type="search"
             enterKeyHint="search"
@@ -150,6 +152,17 @@ export function SearchPage({
                   }
                   text={story.text}
                 />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      {results !== null && results.recipes.length > 0 && (
+        <Section title="Recipes">
+          <ul className={ui.rows}>
+            {results.recipes.map((recipe) => (
+              <li key={recipe.id}>
+                <GoRow to={`/recipes/${recipe.id}`} label={recipe.title} text={recipe.text} />
               </li>
             ))}
           </ul>

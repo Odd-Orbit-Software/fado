@@ -178,6 +178,11 @@
   color: var(--soft);
 }
 
+/* A recipe in the list of a person: the name, with no year before it. */
+.recipeRow {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .facts {
   display: grid;
   grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr);

@@ -10,6 +10,7 @@ import { memberProcedure, router } from "../../trpc/trpc.ts";
 import { photosOf } from "../albums/router.ts";
 import { getSiteName } from "../family/site.ts";
 import { recordingUrlFor } from "../media/recording-url.ts";
+import { recipesOfStory } from "../recipes/router.ts";
 
 const idInput = z.object({ id: z.uuid() });
 const NO_STORY = new TRPCError({ code: "NOT_FOUND", message: "This story does not exist." });
@@ -169,6 +170,8 @@ export const storyRouter = router({
       versions,
       /** The photos that members added to the story. A change of the text does not change them. */
       photos: await photosOf(ctx.db, { storyId: one.id }),
+      /** The recipes that are part of the story. */
+      recipes: await recipesOfStory(ctx.db, one.id),
       /** The sound recordings with the story, the oldest first. */
       recordings: (
         await ctx.db

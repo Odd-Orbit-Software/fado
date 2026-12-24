@@ -5,7 +5,7 @@ import { type CommentActions, Comments } from "../comments/Comments.tsx";
 import { PersonRow } from "../people/PersonRow.tsx";
 import { dayOf, kinWords, lifeYears } from "../people/words.ts";
 import styles from "./Albums.module.css";
-import { OnePhoto } from "./Photos.tsx";
+import { OnePhoto, type PhotoHome } from "./Photos.tsx";
 import type { AlbumView } from "./words.ts";
 
 const dayWords = (date: string | Date) =>
@@ -15,11 +15,11 @@ const dayWords = (date: string | Date) =>
 
 /**
  * One photo for a member, with the caption and what the member can do with the photo.
- * The photo is in an album or with a story. Only an album has a cover.
+ * The photo is in an album, with a story or with a recipe. Only an album has a cover.
  */
 export function PhotoPage({
   album,
-  story,
+  home: kind = "album",
   photoId,
   who,
   comments,
@@ -29,8 +29,8 @@ export function PhotoPage({
   onRestore,
 }: {
   album: Pick<AlbumView, "id" | "name" | "photos" | "coverPhotoId">;
-  /** For a photo of a story: `album` then has the id, the title and the photos of the story. */
-  story?: boolean;
+  /** For a photo of a story or of a recipe: `album` then has its id, its title and its photos. */
+  home?: PhotoHome;
   photoId: string;
   /** The comments of a photo. The page has no comments without it. */
   comments?: (photoId: string) => CommentActions;
@@ -47,8 +47,7 @@ export function PhotoPage({
   onRemove(): Promise<void>;
   onRestore(): Promise<void>;
 }) {
-  const isStory = story === true;
-  const home = isStory ? `/stories/${album.id}` : `/photos/${album.id}`;
+  const home = `${{ album: "/photos", story: "/stories", recipe: "/recipes" }[kind]}/${album.id}`;
   const photo = album.photos.find((one) => one.id === photoId);
   const [caption, setCaption] = useState(photo?.caption ?? "");
   // True after the member removed this photo on this page: the page then offers to put it back.
@@ -65,9 +64,9 @@ export function PhotoPage({
       <div className={ui.narrow}>
         <h1 className={ui.title}>The photo is removed</h1>
         <p className={ui.pageText}>
-          {isStory
-            ? `It is not with the story “${album.name}” now.`
-            : `It is not in the album “${album.name}” now.`}
+          {kind === "album"
+            ? `It is not in the album “${album.name}” now.`
+            : `It is not with the ${kind} “${album.name}” now.`}
         </p>
         {more.message}
         <div className={`${ui.actions} ${styles.albumActions}`}>
@@ -85,7 +84,7 @@ export function PhotoPage({
             Put the photo back
           </Button>
           <ButtonLink to={home} plain>
-            {isStory ? "Go to the story" : "Go to the album"}
+            Go to the {kind}
           </ButtonLink>
         </div>
       </div>
@@ -107,7 +106,7 @@ export function PhotoPage({
       albumName={album.name}
       toAlbum={home}
       toPhoto={(id) => `${home}/photo/${id}`}
-      isStory={isStory}
+      home={kind}
     >
       {photo !== undefined && (
         <div className={styles.about}>

@@ -43,6 +43,9 @@ export type StoryActions = {
   restoreRecording(recordingId: string): Promise<void>;
   /** The comments of a story or of a photo of a story. */
   comments(on: CommentHome): CommentActions;
+  /** Makes a recipe part of the story, and stops that. */
+  addRecipe(storyId: string, recipeId: string): Promise<void>;
+  removeRecipe(storyId: string, recipeId: string): Promise<void>;
 };
 
 function Wait({ title, text, back }: { title: string; text: string; back?: boolean }) {
@@ -71,12 +74,15 @@ export function useStoryPage({
   path,
   stories,
   story,
+  recipes,
   tree,
   viewerPersonId,
   now,
   actions,
 }: {
   path: string;
+  /** The recipes of the family. An empty list while the site gets them. */
+  recipes: readonly { id: string; title: string }[];
   stories: Loaded<readonly StorySummary[]>;
   story: Loaded<StoryView | "none">;
   tree: Loaded<TreeData>;
@@ -175,7 +181,7 @@ export function useStoryPage({
         <PhotoPage
           key={photoId}
           album={{ id: story.id, name: story.title, photos: story.photos, coverPhotoId: null }}
-          story
+          home="story"
           photoId={photoId}
           who={{
             tree,
@@ -212,6 +218,11 @@ export function useStoryPage({
           restore: actions.restoreRecording,
         }}
         comments={actions.comments({ storyId: story.id })}
+        recipes={{
+          all: recipes,
+          add: (recipeId) => actions.addRecipe(story.id, recipeId),
+          remove: (recipeId) => actions.removeRecipe(story.id, recipeId),
+        }}
       />
     ),
   };
