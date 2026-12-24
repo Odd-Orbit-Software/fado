@@ -158,6 +158,14 @@ describe("events", () => {
     ).toBe(404);
   });
 
+  it("offers the tour to a member until the member finishes it or stops it", async () => {
+    expect((await sean.query("auth.me")).data).toMatchObject({ needsTour: true });
+    expect((await sean.mutate("auth.finishTour")).data).toMatchObject({ needsTour: false });
+    expect((await sean.query("auth.me")).data).toMatchObject({ needsTour: false });
+    expect((await nora.query("auth.me")).data).toMatchObject({ needsTour: true });
+    expect((await t.browser().mutate("auth.finishTour")).status).toBe(401);
+  });
+
   it("keeps the choice of a member to get no emails about events", async () => {
     expect((await sean.query("auth.me")).data).toMatchObject({ eventMail: true });
     expect((await sean.mutate("auth.setEventMail", { on: false })).data).toMatchObject({

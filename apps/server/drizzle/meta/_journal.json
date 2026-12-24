@@ -50,6 +50,13 @@
       "when": 1798076038954,
       "tag": "0006_events",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798077033770,
+      "tag": "0007_tour",
+      "breakpoints": true
     }
   ]
 }

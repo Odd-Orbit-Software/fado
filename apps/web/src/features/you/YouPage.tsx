@@ -17,6 +17,7 @@ export function YouPage({
   onName,
   onPassword,
   onEventMail,
+  onTour,
   onSignOut,
 }: {
   account: Account;
@@ -24,6 +25,8 @@ export function YouPage({
   onPassword(password: string): Promise<void>;
   /** Starts or stops the emails about family events. */
   onEventMail(on: boolean): Promise<void>;
+  /** Starts the tour of the site from its first step. */
+  onTour(): void;
   onSignOut(): Promise<void>;
 }) {
   const [name, setName] = useState(account.name);
@@ -154,6 +157,15 @@ export function YouPage({
             </li>
           )}
         </ul>
+      </Section>
+
+      <Section title="Tour of the site">
+        <div className={ui.stack}>
+          <p className={ui.text}>The tour shows each place of the site in a few steps.</p>
+          <Button quiet onClick={onTour}>
+            Start the tour
+          </Button>
+        </div>
       </Section>
 
       <Section title="Sign out">

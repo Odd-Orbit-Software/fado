@@ -1,9 +1,9 @@
 import { type Account, birthdaysInMonth, dayOfDate, type Inks, nextBirthday } from "@app/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { api, client } from "../../api.ts";
 import { toProblem } from "../../lib/problem.ts";
-import { BrowserRoutes, usePath } from "../../lib/route.tsx";
+import { BrowserRoutes, useGo, usePath } from "../../lib/route.tsx";
 import { saveFile, savePhoto, savePicture } from "../../lib/upload.ts";
 import { openAlbumId, useAlbumPage } from "../albums/AlbumPages.tsx";
 import { albumLine } from "../albums/words.ts";
@@ -15,6 +15,7 @@ import { SettingsPage } from "../settings/SettingsPage.tsx";
 import { saveCrest } from "../setup/SetupScreen.tsx";
 import { isStoryPath, openStoryId, useStoryPage } from "../stories/StoryPages.tsx";
 import { dayWords } from "../stories/words.ts";
+import { TourGuide, type TourState, tourSteps } from "../tour/Tour.tsx";
 import { isTreePath, openPersonId, useTreePage } from "../tree/TreePages.tsx";
 import { YouPage } from "../you/YouPage.tsx";
 import { NoPage } from "./LaterPage.tsx";
@@ -28,6 +29,30 @@ const ask = <T,>(request: Promise<T>) =>
     throw toProblem(error);
   });
 
+const TOUR_KEY = "tour";
+
+/** The state of the tour that this tab of the browser keeps. Null when it keeps none. */
+function readTour(): TourState {
+  try {
+    const kept = sessionStorage.getItem(TOUR_KEY);
+    return kept === null ? null : kept === "offer" ? "offer" : Number(kept) || 0;
+  } catch {
+    return null;
+  }
+}
+
+function keepTour(state: TourState) {
+  try {
+    if (state === null) {
+      sessionStorage.removeItem(TOUR_KEY);
+    } else {
+      sessionStorage.setItem(TOUR_KEY, String(state));
+    }
+  } catch {
+    // A browser that keeps nothing still shows the tour until the member loads the page again.
+  }
+}
+
 /** The site for a member who is logged in, connected to the server. */
 export function SignedIn({ family, account }: { family: Family; account: Account }) {
   return (
@@ -39,8 +64,13 @@ export function SignedIn({ family, account }: { family: Family; account: Account
 
 function Pages({ family, account }: { family: Family; account: Account }) {
   const path = usePath();
+  const go = useGo();
   const queryClient = useQueryClient();
   const isHome = path === "/";
+  // A new member gets the offer of the tour. The step stays in the browser, so a reload keeps it.
+  const [tour, setTour] = useState<TourState>(
+    () => readTour() ?? (account.needsTour ? "offer" : null),
+  );
   const members = useQuery({
     ...api.family.members.queryOptions(),
     enabled: isHome || path === "/members",
@@ -48,7 +78,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
   const invites = useQuery({ ...api.invite.listOpen.queryOptions(), enabled: path === "/members" });
   const tree = useQuery({
     ...api.tree.get.queryOptions(),
-    enabled: isHome || isTreePath(path) || isStoryPath(path) || isEventPath(path),
+    enabled: isHome || isTreePath(path) || isStoryPath(path) || isEventPath(path) || tour !== null,
   });
   const events = useQuery({
     ...api.event.list.queryOptions(),
@@ -269,6 +299,26 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     },
   });
 
+  function changeTour(next: TourState, to?: string) {
+    setTour(next);
+    keepTour(next);
+    // The site offers the tour one time. A member who stops it can start it again from the page "You".
+    if (next === null && account.needsTour) {
+      void client.auth.finishTour
+        .mutate()
+        .then(() => refresh(api.auth.me.queryKey()))
+        .catch(() => undefined);
+    }
+    if (to !== undefined && to !== path) {
+      go(to);
+    }
+  }
+  const me = tree.data?.viewerPersonId ?? null;
+  const shownPerson = me ?? tree.data?.people[0]?.id ?? null;
+  const steps = tourSteps({
+    personPath: shownPerson === null ? null : `/person/${shownPerson}`,
+  });
+
   const frame = (title: string, page: ReactNode) => (
     <Shell
       familyName={family.name}
@@ -276,6 +326,11 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       inks={family.inks}
       memberName={account.name}
       title={title}
+      guide={
+        tour === null ? null : (
+          <TourGuide state={tour} memberName={account.name} steps={steps} onState={changeTour} />
+        )
+      }
     >
       {page}
     </Shell>
@@ -393,7 +448,9 @@ function Pages({ family, account }: { family: Family; account: Account }) {
           await ask(client.auth.setEventMail.mutate({ on }));
           await refresh(api.auth.me.queryKey());
         }}
+        onTour={() => changeTour(0, "/")}
         onSignOut={async () => {
+          keepTour(null);
           await ask(client.auth.logOut.mutate());
           history.replaceState(null, "", "/");
           await refresh(api.auth.me.queryKey());

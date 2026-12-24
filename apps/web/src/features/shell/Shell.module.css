@@ -167,6 +167,12 @@
   scroll-padding-bottom: calc(var(--menu-height) + 1rem);
 }
 
+/* The guide of the tour is over the end of the page. The page gets room for it. */
+.withGuide {
+  padding-bottom: calc(var(--menu-height) + env(safe-area-inset-bottom) + 17rem);
+  scroll-padding-bottom: calc(var(--menu-height) + 14rem);
+}
+
 .page:focus {
   outline: none;
 }
@@ -285,5 +291,10 @@
   .page {
     margin-left: var(--column);
     padding: 3.5rem 4.5rem 5rem;
+  }
+
+  .withGuide {
+    padding-bottom: 12rem;
+    scroll-padding-bottom: 8rem;
   }
 }

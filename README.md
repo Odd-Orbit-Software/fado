@@ -54,6 +54,8 @@ The home page starts with the next event or the next birthday. It then lists the
 
 An event has one day. It has no end time and it does not repeat. A guest cannot see an event.
 
+A new member gets the offer of a tour of the site. The tour opens each place of the site, one step after the other. The member can stop the tour at each step and can start it again from the page "You".
+
 ## Requirements
 
 - Node 26 or later
@@ -108,7 +110,7 @@ The development server shows each page with sample data and no server:
 | `http://localhost:4300/?preview=app`     | The pages after login.   |
 | `http://localhost:4300/?preview=guest`   | A shared album.          |
 
-`apps/web/src/preview/Preview.tsx` lists the options of each preview. For the pages after the login, `apps/web/src/preview/AppPreview.tsx` lists them. For example, `&page=/tree` shows the tree and `&page=/person/p-peg` shows a person of the sample family in `apps/web/src/preview/sampleTree.ts`. `&page=/photos` shows the sample albums in `apps/web/src/preview/sampleAlbums.ts`. `&page=/stories` shows the sample stories in `apps/web/src/preview/sampleStories.ts`. `&page=/events` shows the sample events in `apps/web/src/preview/sampleEvents.ts`. The production build does not include the previews.
+`apps/web/src/preview/Preview.tsx` lists the options of each preview. For the pages after the login, `apps/web/src/preview/AppPreview.tsx` lists them. For example, `&page=/tree` shows the tree and `&page=/person/p-peg` shows a person of the sample family in `apps/web/src/preview/sampleTree.ts`. `&page=/photos` shows the sample albums in `apps/web/src/preview/sampleAlbums.ts`. `&page=/stories` shows the sample stories in `apps/web/src/preview/sampleStories.ts`. `&page=/events` shows the sample events in `apps/web/src/preview/sampleEvents.ts`. `&tour=offer` shows the offer of the tour and `&tour=2` shows its second step. The production build does not include the previews.
 
 ## First setup
 
@@ -289,6 +291,16 @@ A member can share one album with people who have no account.
 - **After the answer:** the server sends the emails after it answers the member, so the form does not wait. A problem goes to the server log.
 - **Calendar file:** `/api/events/<id>/calendar.ics` gives an event as a calendar file for the calendar of a phone or a computer. Only a member gets it. An event with a start time is one hour long in the file.
 - **Cancel:** when a member cancels an event, the row and the answers stay. The form then shows a button that puts the event back.
+
+## Tour of the site
+
+`apps/web/src/features/tour/Tour.tsx` has the steps of the tour and its guide. The guide is a bar at the bottom of the screen. It does not cover the page with a layer, so the member can use each page while the tour is open.
+
+- **Steps:** each step opens one real page. The pages are the home page, the tree, the page of a person, the photos, the stories, the events and the page "You".
+- **Person:** the page of a person is the page of the member. If the tree does not know the member, it is the first person of the tree. If the tree is empty, the tour has no such step.
+- **Offer:** the server keeps the time when a member finished or stopped the tour, in `account.tour_done_at`. A member who has no such time gets the offer after sign-in.
+- **Open step:** the tab of the browser keeps the open step in its session storage. Thus a reload keeps the step, and a new visit starts with no open tour.
+- **To add a step:** add an entry to `tourSteps`. Keep its text at 100 characters or fewer, because the guide must stay small on a phone. A test makes sure of that limit.
 
 ## Typefaces
 

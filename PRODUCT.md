@@ -68,7 +68,7 @@ The owner delegated this selection to Claude on 2026-12-23.
 - Birthdays and anniversaries from the tree go into the events.
 - A member answers an event with one button. The server sends a reminder two days before an event. A member can stop the emails about events.
 - Members tag people in photos. The info screen of a person collects those photos.
-- A walkthrough that shows how to use the site. A member can skip it and can run it again.
+- A walkthrough that shows how to use the site. A member can skip it and can run it again. It is one tour of seven steps. Each step opens a real page, and a bar at the bottom of the screen says what the page is for.
 - A full export of the family's data.
 - An optional GEDCOM import. An install can also start empty.
 
@@ -110,7 +110,6 @@ The owner delegated this selection to Claude on 2026-12-23.
 ### Open decisions
 
 - The product name is provisional (see Brand Commitments).
-- The form of the walkthrough is not decided: one tour, or one tour for each section.
 - Languages other than English are not decided.
 - The price and the method of paid hosting are not decided.
 

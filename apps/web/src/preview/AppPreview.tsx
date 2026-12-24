@@ -10,6 +10,7 @@ import { SettingsPage } from "../features/settings/SettingsPage.tsx";
 import { NoPage } from "../features/shell/LaterPage.tsx";
 import { Shell } from "../features/shell/Shell.tsx";
 import { openStoryId, useStoryPage } from "../features/stories/StoryPages.tsx";
+import { TourGuide, type TourState, tourSteps } from "../features/tour/Tour.tsx";
 import { useTreePage } from "../features/tree/TreePages.tsx";
 import { YouPage } from "../features/you/YouPage.tsx";
 import { FixedRoutes } from "../lib/route.tsx";
@@ -50,6 +51,7 @@ const PEOPLE = SAMPLE_TREE.people;
  * - `/?preview=app` shows the home page. `&page=/members` opens another page.
  * - `&state=new` shows a site with one member. `&state=full` shows the home page with sample events,
  *   photos and stories.
+ * - `&tour=offer` shows the offer of the tour. `&tour=1` shows its first step, and so on.
  * - `&page=/events` shows the sample events, `&page=/events/e-peg` an event and
  *   `&page=/events/e-peg/edit` the form. `&events=none` shows a family with no events.
  * - `&role=admin` shows the pages of an admin. `&crest=none` shows a family with no crest.
@@ -92,6 +94,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     role: isNew || query.get("role") === "admin" ? "admin" : "member",
     hasPassword: query.get("password") === "set",
     eventMail: true,
+    needsTour: false,
   };
   const members = isNew ? MEMBERS.filter((member) => member.id === "7") : MEMBERS;
 
@@ -201,6 +204,28 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     },
   });
 
+  // The address of the preview keeps the step of the tour, because each link loads the page again.
+  const typedTour = query.get("tour");
+  const tour: TourState =
+    typedTour === null
+      ? null
+      : typedTour === "offer"
+        ? "offer"
+        : Math.max(0, Number(typedTour) - 1);
+  const steps = tourSteps({
+    personPath: hasTree ? `/person/${viewerPersonId ?? "p-peg"}` : null,
+  });
+  function changeTour(next: TourState, to?: string) {
+    const address = new URLSearchParams(query);
+    if (next === null) {
+      address.delete("tour");
+    } else {
+      address.set("tour", next === "offer" ? "offer" : String(next + 1));
+    }
+    address.set("page", to ?? path);
+    location.assign(`/?${address}`);
+  }
+
   let title = "Home";
   let page: ReactNode = (
     <HomePage
@@ -246,6 +271,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
         onName={pretend}
         onPassword={() => pretend()}
         onEventMail={() => pretend()}
+        onTour={() => changeTour(0, "/")}
         onSignOut={async () => {
           await pretend();
           location.assign("/?preview=login");
@@ -313,6 +339,11 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
       inks={inks}
       memberName={account.name}
       title={title}
+      guide={
+        tour === null ? null : (
+          <TourGuide state={tour} memberName={account.name} steps={steps} onState={changeTour} />
+        )
+      }
     >
       {page}
     </Shell>

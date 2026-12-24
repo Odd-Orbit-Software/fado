@@ -152,6 +152,13 @@ export const authRouter = router({
       return toAccount({ ...ctx.account, eventMail: input.on });
     }),
 
+  /** Notes that the member finished or stopped the tour, so the site does not offer it again. */
+  finishTour: memberProcedure.output(accountSchema).mutation(async ({ ctx }) => {
+    const tourDoneAt = ctx.account.tourDoneAt ?? new Date();
+    await ctx.db.update(account).set({ tourDoneAt }).where(eq(account.id, ctx.account.id));
+    return toAccount({ ...ctx.account, tourDoneAt });
+  }),
+
   logOut: publicProcedure.mutation(async ({ ctx }) => {
     if (ctx.sessionToken !== null) {
       await deleteSession(ctx.db, ctx.sessionToken);

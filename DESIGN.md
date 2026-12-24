@@ -408,6 +408,17 @@ Each size is a number of stage units (see Layout). The token values are the size
 - **The answers of the family:** three lists: "Going", "Not going" and "No answer". Each has its number in Soft Grey and the names as one sentence.
 - **The form:** one column, 34rem wide at most. The day and the time use the date control and the time control of the browser, because a phone then shows its own picker.
 
+### The guide of the tour
+
+- The tour is a guide and not a layer. It is a bar at the bottom of the screen with a black line, 0.125rem, above it. The page above it stays in full colour and stays in use. No part of the page gets a dark cover, a bubble or an arrow.
+- **Position:** on a phone the bar is above the menu and is as wide as the screen. From 60rem it is at the bottom of the screen, beside the menu column.
+- **The mark:** a small trunk with one ring for each step, 3rem wide on a phone and 4rem from 60rem. The rings of the steps that are done are black. The ring of the open step is gold, 3.5px. The rings of the later steps are grey, #c4c4c4. The gold ring has the same meaning as on the trunk of a person: the ring that comes next.
+- **The words:** the count ("Step 2 of 7") is in Soft Grey, 0.875rem. The title is in Brygada 1918 500, 1.3125rem. The text has 100 characters at most and is in Commissioner, 0.9375rem.
+- **The actions:** the main button is "Next". The plain actions "Back" and "Stop the tour" come after it. The last step has the main button "Finish the tour" and no "Stop the tour".
+- **Layout:** on a phone the mark, the count and the title are in one row. The text is below them and the actions are below the text. From 60rem the bar is one row: the mark, the words, the actions.
+- **Room for the page:** while the guide is open, the page has more room at its end. Thus the guide does not hide the last lines.
+- **Motion:** none. A step changes the page and the words at the same time.
+
 ### The stage before sign-in
 
 The approved comp is a drawing of 1536 by 2752 units. One custom property, `--u`, is the length of one unit. Each length, type size and position is a number of units.

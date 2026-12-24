@@ -33,6 +33,7 @@ export function Shell({
   inks,
   memberName,
   title,
+  guide,
   children,
 }: {
   familyName: string;
@@ -40,9 +41,12 @@ export function Shell({
   inks: Inks;
   memberName: string;
   title: string;
+  /** The guide of the tour, when the tour is open. The page then has more room at its end. */
+  guide?: ReactNode;
   children: ReactNode;
 }) {
   const path = usePath();
+  const hasGuide = guide !== undefined && guide !== null && guide !== false;
   const page = useRef<HTMLElement>(null);
   const lastPath = useRef(path);
 
@@ -54,6 +58,10 @@ export function Shell({
   useEffect(() => {
     if (lastPath.current !== path) {
       lastPath.current = path;
+      // A member who uses the guide of the tour stays on its buttons when a step opens a page.
+      if (document.activeElement?.closest("[data-tour]") != null) {
+        return;
+      }
       page.current?.focus({ preventScroll: true });
     }
   }, [path]);
@@ -106,9 +114,15 @@ export function Shell({
           </span>
         </PageLink>
       </header>
-      <main className={styles.page} id="page" tabIndex={-1} ref={page}>
+      <main
+        className={`${styles.page} ${hasGuide ? styles.withGuide : ""}`}
+        id="page"
+        tabIndex={-1}
+        ref={page}
+      >
         {children}
       </main>
+      {guide}
     </div>
   );
 }
