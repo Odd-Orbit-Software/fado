@@ -131,10 +131,16 @@
 }
 
 .markRing,
-.markBark {
+.markBark,
+.markSolid {
   fill: none;
   stroke: var(--ink);
   vector-effect: non-scaling-stroke;
+}
+
+.markSolid {
+  fill: var(--ink);
+  stroke-width: 1.5px;
 }
 
 .markRing {

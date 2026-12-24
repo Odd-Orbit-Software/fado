@@ -11,6 +11,7 @@ import {
 import { type PointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PageLink } from "../../lib/route.tsx";
 import { TrunkMark } from "../../ui/Trunk.tsx";
+import ui from "../../ui/ui.module.css";
 import { kinWords, lifeYears } from "../people/words.ts";
 import styles from "./TreeDrawing.module.css";
 
@@ -32,27 +33,65 @@ const ACROSS = 140;
 /** From the top of a row to the start of the line below one parent. */
 const BELOW_ONE = 129;
 
+/** The width and the height of a trunk mark. */
+const MARK = 48;
+
 const rem = (units: number) => `${units / 16}rem`;
+
+/** The sizes of one view of the drawing, in sixteenths of a rem. */
+type Sizes = {
+  col: number;
+  row: number;
+  top: number;
+  /** How large a trunk is, and the lines that are near it. The usual size is 1. */
+  mark: number;
+  across: number;
+  belowOne: number;
+};
+
+/** The drawing with the names. */
+const LARGE: Sizes = { col: COL, row: ROW, top: TOP, mark: 1, across: ACROSS, belowOne: BELOW_ONE };
+
+/**
+ * The whole drawing in the width of the page. The people have no names, so a row is only as
+ * high as a trunk and its lines.
+ */
+export function wholeSizes(room: number, columns: number): Sizes {
+  const col = room / columns;
+  const mark = Math.min(1, (col * 0.62) / MARK);
+  const row = Math.max(44, Math.round(MARK * mark * 2.3 + 14));
+  return {
+    col,
+    row,
+    top: Math.max(4, TOP * mark),
+    mark,
+    // The line across is in the middle, between the trunk and the lines of the next row.
+    across: Math.round((row + (TRUNK_TOP + MARK - 2 + TRUNK_TOP - 3) * mark) / 2),
+    belowOne: (TRUNK_TOP + MARK - 1) * mark,
+  };
+}
 
 /**
  * The path of one line of the drawing. Each point is on the grid of the screen, so a fine line
  * is one sharp pixel wide: a line of 1px is in the middle of a pixel, and a line of 2px is between two.
  */
-function pathOf(line: ChartLine, isHeavy: boolean) {
+function pathOf(line: ChartLine, isHeavy: boolean, size: Sizes) {
   const at = (value: number) => (isHeavy ? Math.round(value) : Math.floor(value) + 0.5);
+  const above = (TRUNK_TOP - 3) * size.mark;
   if (line.kind === "couple") {
-    const top = TOP + line.row * ROW;
-    const x1 = line.x1 * COL;
-    const x2 = line.x2 * COL;
+    const top = size.top + line.row * size.row;
+    const x1 = line.x1 * size.col;
+    const x2 = line.x2 * size.col;
+    const reach = TRUNK_REACH * size.mark;
     return line.raised
       ? // A third person is between the two: the line goes above the trunks.
-        `M${at(x1)} ${top + TRUNK_TOP - 3}V${at(top + 6)}H${at(x2)}V${top + TRUNK_TOP - 3}`
-      : `M${x1 + TRUNK_REACH} ${at(top + TRUNK_MID)}H${x2 - TRUNK_REACH}`;
+        `M${at(x1)} ${top + above}V${at(top + 6 * size.mark)}H${at(x2)}V${top + above}`
+      : `M${x1 + reach} ${at(top + TRUNK_MID * size.mark)}H${x2 - reach}`;
   }
-  const fromTop = TOP + line.fromRow * ROW;
-  const start = fromTop + (line.solo ? BELOW_ONE : TRUNK_MID);
-  const end = TOP + line.toRow * ROW + TRUNK_TOP - 3;
-  return `M${at(line.fromX * COL)} ${start}V${at(fromTop + ACROSS)}H${at(line.toX * COL)}V${end}`;
+  const fromTop = size.top + line.fromRow * size.row;
+  const start = fromTop + (line.solo ? size.belowOne : TRUNK_MID * size.mark);
+  const end = size.top + line.toRow * size.row + above;
+  return `M${at(line.fromX * size.col)} ${start}V${at(fromTop + size.across)}H${at(line.toX * size.col)}V${end}`;
 }
 
 const yearOf = (date: string | null) => (date === null ? null : Number(date.slice(0, 4)));
@@ -70,7 +109,8 @@ function shortYears(person: TreePerson) {
 /**
  * The drawn family tree. Each person is a small trunk with the name below. A line joins two
  * partners, and lines go down from the parents to each child. The drawing moves to the side
- * when it is wider than the page.
+ * when it is wider than the page. The member can then also see the whole drawing in the width
+ * of the page: the trunks are small and have no names, and a touch makes that part large again.
  */
 export function TreeDrawing({
   tree,
@@ -99,9 +139,17 @@ export function TreeDrawing({
 }) {
   const people = useMemo(() => new Map(tree.people.map((one) => [one.id, one])), [tree]);
   const frame = useRef<HTMLDivElement>(null);
-  const [isWide, setIsWide] = useState(false);
-  const width = chart.columns * COL;
-  const height = TOP + chart.rows * ROW - (ROW - BELOW_ONE);
+  /** The width that the page has for the drawing, in the unit of the drawing. */
+  const [room, setRoom] = useState<number | null>(null);
+  const [wantsWhole, setWantsWhole] = useState(false);
+  /** The person who comes into view when the drawing is large again. */
+  const goTo = useRef<string | null>(null);
+  const isWide = room !== null && chart.columns * COL > room + 1;
+  const isWhole = wantsWhole && isWide && room !== null;
+  const size = isWhole ? wholeSizes(room, chart.columns) : LARGE;
+  const width = chart.columns * size.col;
+  const height = size.top + (chart.rows - 1) * size.row + size.belowOne;
+  const topOf = (row: number) => size.top + row * size.row;
 
   const isBorn = (id: string) => {
     const born = yearOf(people.get(id)?.birthDate ?? null);
@@ -121,7 +169,16 @@ export function TreeDrawing({
   useLayoutEffect(() => {
     const box = frame.current;
     const start = chart.people.find((one) => one.id === chart.startId);
-    if (box === null || start === undefined) {
+    if (box === null || start === undefined || isWhole) {
+      return;
+    }
+    // The member touched a part of the whole drawing: that part is in the middle.
+    const wanted = goTo.current;
+    goTo.current = null;
+    const target =
+      wanted === null ? null : box.querySelector(`[data-person="${CSS.escape(wanted)}"]`);
+    if (target !== null) {
+      target.scrollIntoView({ block: "center", inline: "center" });
       return;
     }
     const unit = box.scrollWidth / (chart.columns * COL);
@@ -137,15 +194,20 @@ export function TreeDrawing({
       left = Math.max(left, centreOf(viewer.x) + room - box.clientWidth);
     }
     box.scrollLeft = left;
-  }, [chart, viewerInChart, viewerPersonId]);
+  }, [chart, viewerInChart, viewerPersonId, isWhole]);
 
-  // The note below the drawing says when a part of the drawing is outside the page.
-  useEffect(() => {
+  // The room for the drawing. The first measure is before the first paint.
+  useLayoutEffect(() => {
     const box = frame.current;
     if (box === null) {
       return;
     }
-    const measure = () => setIsWide(box.scrollWidth > box.clientWidth + 1);
+    const measure = () => {
+      const style = getComputedStyle(box);
+      const sides = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
+      const unit = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+      setRoom((box.clientWidth - (sides || 0)) / (unit || 1));
+    };
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(box);
@@ -171,7 +233,7 @@ export function TreeDrawing({
   // A mouse moves the drawing with a drag. A finger moves it as it moves each page.
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   function startDrag(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType === "mouse" && event.button === 0) {
+    if (!isWhole && event.pointerType === "mouse" && event.button === 0) {
       drag.current = { x: event.clientX, y: event.clientY, moved: false };
     }
   }
@@ -194,15 +256,62 @@ export function TreeDrawing({
     from.y = event.clientY;
   }
 
+  /** The person of the whole drawing who is nearest to a point of the screen. */
+  function nearestTo(x: number, y: number) {
+    const sheet = frame.current?.firstElementChild;
+    if (!sheet) {
+      return null;
+    }
+    const box = sheet.getBoundingClientRect();
+    const unit = box.width / width || 1;
+    let nearest: string | null = null;
+    let least = Number.POSITIVE_INFINITY;
+    for (const one of chart.people) {
+      if (isBorn(one.id)) {
+        const dx = one.x * size.col - (x - box.left) / unit;
+        const dy = topOf(one.row) + TRUNK_MID * size.mark - (y - box.top) / unit;
+        if (dx * dx + dy * dy < least) {
+          least = dx * dx + dy * dy;
+          nearest = one.id;
+        }
+      }
+    }
+    return nearest;
+  }
+
   return (
     <div className={styles.block}>
+      {isWide && (
+        <p className={styles.view}>
+          <button
+            type="button"
+            className={ui.plain}
+            onClick={() => {
+              goTo.current = null;
+              setWantsWhole(!isWhole);
+            }}
+          >
+            {isWhole ? "Show the names" : "Show the whole drawing"}
+          </button>
+        </p>
+      )}
       {/* The drag is an addition for a mouse. The scroll bar and the keys do the same work. */}
       <div
         ref={frame}
-        className={styles.frame}
+        className={`${styles.frame} ${isWhole ? styles.wholeFrame : ""}`}
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onClickCapture={(event) => {
+          if (isWhole) {
+            // A touch on the whole drawing makes that part large. A key opens the person as usual.
+            if (event.detail > 0) {
+              event.preventDefault();
+              event.stopPropagation();
+              goTo.current = nearestTo(event.clientX, event.clientY);
+              setWantsWhole(false);
+            }
+            return;
+          }
           // The end of a drag is not a click on a person.
           if (drag.current?.moved === true) {
             event.preventDefault();
@@ -211,7 +320,16 @@ export function TreeDrawing({
           drag.current = null;
         }}
       >
-        <div className={styles.sheet} style={{ width: rem(width), height: rem(height) }}>
+        <div
+          className={`${styles.sheet} ${isWhole ? styles.whole : ""}`}
+          style={{
+            width: rem(width),
+            height: rem(height),
+            ["--col" as string]: rem(size.col),
+            ["--mark" as string]: rem(MARK * size.mark),
+            ["--trunk-top" as string]: rem(TRUNK_TOP * size.mark),
+          }}
+        >
           <svg
             className={styles.lines}
             viewBox={`0 0 ${width} ${height}`}
@@ -228,7 +346,7 @@ export function TreeDrawing({
                 <path
                   key={`${line.kind}-${ids.join("-")}`}
                   className={isOwn ? styles.ownLine : styles.line}
-                  d={pathOf(line, isOwn)}
+                  d={pathOf(line, isOwn, size)}
                 />
               );
             })}
@@ -237,10 +355,10 @@ export function TreeDrawing({
                 <g
                   key={one.id}
                   className={styles.more}
-                  transform={`translate(${Math.floor(one.x * COL) + 0.5} ${TOP + one.row * ROW})`}
+                  transform={`translate(${Math.floor(one.x * size.col) + 0.5} ${topOf(one.row)})`}
                 >
-                  <path d={`M0 ${TRUNK_TOP - 3}V3`} />
-                  <circle cx="0" cy="-0.5" r="3.5" />
+                  <path d={`M0 ${(TRUNK_TOP - 3) * size.mark}V${3 * size.mark}`} />
+                  <circle cx="0" cy={-0.5 * size.mark} r={Math.max(1.5, 3.5 * size.mark)} />
                 </g>
               ) : null,
             )}
@@ -271,9 +389,9 @@ export function TreeDrawing({
                 <li
                   key={one.id}
                   className={`${styles.person} ${isFound(person) ? "" : styles.faint}`}
-                  style={{ left: rem(one.x * COL), top: rem(TOP + one.row * ROW) }}
+                  style={{ left: rem(one.x * size.col), top: rem(topOf(one.row)) }}
                 >
-                  {one.hasHiddenParents && (
+                  {one.hasHiddenParents && !isWhole && (
                     <PageLink
                       to={`/tree/from/${one.id}`}
                       mark={false}
@@ -291,6 +409,7 @@ export function TreeDrawing({
                     aria-label={[name, kin, lifeYears(person)]
                       .filter((part) => part !== "")
                       .join(". ")}
+                    {...(isWhole ? { title: [name, kin].filter(Boolean).join(". ") } : {})}
                     draggable={false}
                   >
                     <TrunkMark
@@ -298,9 +417,23 @@ export function TreeDrawing({
                       shown={
                         life !== null && inYear !== undefined ? inYear - life.birthYear : undefined
                       }
+                      {...(isWhole
+                        ? {
+                            className: styles.smallMark,
+                            // A small trunk has no room for each ring. The trunk of the member is black.
+                            detail: isViewer
+                              ? ("solid" as const)
+                              : MARK * size.mark < 16
+                                ? ("bark" as const)
+                                : MARK * size.mark < 40
+                                  ? ("few" as const)
+                                  : ("rings" as const),
+                          }
+                        : {})}
                     />
-                    <b>{name}</b>
-                    {isViewer ? <span className={styles.you}>You</span> : <span>{years}</span>}
+                    {!isWhole && <b>{name}</b>}
+                    {!isWhole &&
+                      (isViewer ? <span className={styles.you}>You</span> : <span>{years}</span>)}
                   </PageLink>
                 </li>
               );
@@ -310,7 +443,9 @@ export function TreeDrawing({
       </div>
       {isWide && (
         <p className={styles.note}>
-          The drawing is wider than the page. Move it to the side to see more.
+          {isWhole
+            ? `This is the whole drawing. ${viewerInChart ? "The black trunk is you. " : ""}Touch a part of the drawing to see the names there.`
+            : "The drawing is wider than the page. Move it to the side to see more."}
         </p>
       )}
     </div>

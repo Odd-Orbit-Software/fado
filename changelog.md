@@ -12,7 +12,8 @@ domain of the family.
   optional. Each member can invite relatives. An admin can change the role
   of a member, remove a member and see the invites.
 - **The tree.** A drawing of the family, with lines between partners and
-  from parents to children. People, parents and partners, with a page for
+  from parents to children. A member can see the whole drawing in the
+  width of the page, and touch a part to see its names. People, parents and partners, with a page for
   each person: a photo, the dates, the places, files, and the stories and
   photos that name the person. Each page shows how the person is related
   to you.

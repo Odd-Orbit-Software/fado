@@ -383,7 +383,10 @@ The tree page has two views. The first view is the drawing. The second view is t
 - A drawing starts from one person. The descendants are below. The ancestors are above. The title of the drawing names the person. The first drawing starts from the ancestor of the member who has the most descendants.
 - The drawing is at the left edge of the text. It has no box and no background. A drawing that is wider than the page moves to the side in its own frame, and the page moves up and down as usual. On a phone the frame goes to the two edges of the screen. The scroll bar is thin and black.
 - When the drawing opens, the first person is in the middle. If the member is then outside the page, the drawing moves only as far as keeps the member in view.
-- A mouse can move the drawing with a drag. The drawing has no zoom and no motion.
+- A mouse can move the drawing with a drag. The drawing has no motion.
+- **The whole drawing:** above a drawing that is wider than the page is the plain button "Show the whole drawing". The drawing then has the width of the page and does not move to the side. A person is a trunk mark with no name. The mark is 0.62 of the width of one person, and 3rem at most. A row is 2.3 times the mark and 0.875rem high, and 2.75rem at least.
+- **The marks of the whole drawing:** a mark of 2.5rem or more has one ring each ten years, as usual. A smaller mark has one ring each thirty years. A mark below 1rem has only the bark. The mark of the member is filled with ink. Nothing else in the drawing is filled.
+- **From the whole drawing to a part:** the pointer is a magnifier. A touch or a click shows the names again, with that part in the middle of the frame. The plain button is then "Show the names" until the member does this. One line in the Note size below the drawing says what a touch does.
 - **A name in the field:** the people with a different name are at 28% strength. The first person with the name comes into view.
 - **An earlier year:** the people who were not born are not in the drawing, and neither are their lines. The other people stay where they are. A living person has the age in place of the years.
 - Below the drawing, one line in the Note size says what the heavy line and the short line mean. Then plain links open the other drawings.

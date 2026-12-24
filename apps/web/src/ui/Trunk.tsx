@@ -167,14 +167,18 @@ export function Trunk({
 /**
  * A small trunk beside the name of a person: the bark, the heart and one ring each ten years.
  * `shown` draws only the first years of the life, so the trunk is as small as it was in that year.
+ * `detail` is for a mark that is smaller than usual: "few" draws one ring each thirty years,
+ * "bark" draws only the bark, and "solid" fills the bark.
  */
 export function TrunkMark({
   of,
   shown,
+  detail = "rings",
   className,
 }: {
   of: Pick<TrunkOf, "id" | "rings">;
   shown?: number | undefined;
+  detail?: "rings" | "few" | "bark" | "solid";
   className?: string;
 }) {
   const mark = useMemo(() => {
@@ -196,10 +200,13 @@ export function TrunkMark({
       scale,
       paths: trunk.flatMap((one, k) => {
         const isBark = k === count - 1;
-        return isBark || (k + 1) % 10 === 0 ? [{ d: ringPath(one, 0, 0), isBark }] : [];
+        const each = detail === "rings" ? 10 : detail === "few" ? 30 : 0;
+        return isBark || (each > 0 && (k + 1) % each === 0)
+          ? [{ d: ringPath(one, 0, 0), isBark }]
+          : [];
       }),
     };
-  }, [of.id, of.rings, shown]);
+  }, [of.id, of.rings, shown, detail]);
   return (
     <svg
       className={`${styles.mark} ${className ?? ""}`}
@@ -209,10 +216,18 @@ export function TrunkMark({
     >
       <g transform={`translate(24 24) scale(${mark.scale.toFixed(3)})`}>
         {mark.paths.map(({ d, isBark }) => (
-          <path key={d} className={isBark ? styles.markBark : styles.markRing} d={d} />
+          <path
+            key={d}
+            className={
+              !isBark ? styles.markRing : detail === "solid" ? styles.markSolid : styles.markBark
+            }
+            d={d}
+          />
         ))}
       </g>
-      <circle className={styles.heart} cx="24" cy="24" r="1.6" />
+      {(detail === "rings" || detail === "few") && (
+        <circle className={styles.heart} cx="24" cy="24" r="1.6" />
+      )}
     </svg>
   );
 }

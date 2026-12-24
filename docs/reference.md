@@ -39,7 +39,11 @@ The tree page, `/tree`, shows the family as a drawing. Each person is a small tr
 - **The year control:** for an earlier year, the drawing shows only the people who were born. Each trunk is as large as in that year.
 - **Find a person:** the people with a different name become faint, and the first person with the name comes into view.
 - **A wide drawing:** the drawing moves to the side. Use a finger, the scroll bar, or a drag with the mouse.
-- **Limits:** a drawing shows two parents of a person at most, the birth parents first. A person who is in two places of a family, such as two cousins who are a couple, is in one place only. The drawing has no zoom.
+- **The whole drawing:** above a wide drawing is the button "Show the whole drawing". The drawing then has the width of the page. Each person is a small trunk with no name. The trunk of the member is black.
+- **From the whole drawing to a part:** a touch or a click on the whole drawing shows the names again. That part of the drawing is then in the middle. The button "Show the names" goes back to the first people.
+- **The whole drawing with the keys:** each small trunk is a link, as in the drawing with the names. The Enter key opens the page of the person.
+- **The whole drawing with the other controls:** the year control and the field "Find a person" work as in the drawing with the names. Thus a member can see where a person is in the family.
+- **Limits:** a drawing shows two parents of a person at most, the birth parents first. A person who is in two places of a family, such as two cousins who are a couple, is in one place only. The drawing has two sizes only: with the names and whole.
 - **Code:** `packages/shared/src/chart.ts` gives the place of each person and each line. It has no code for the screen. `apps/web/src/features/tree/TreeDrawing.tsx` draws the result.
 
 ## The facts of a couple
@@ -287,5 +291,5 @@ GEDCOM is the file format that programs for genealogy use to give a family tree 
 - The stories have no reading order that a person chose.
 - An event has one day. It has no end time and it does not repeat.
 - An album has no videos.
-- The drawing of the tree has no zoom, and a member cannot print it on one page.
+- A member cannot print the drawing of the tree on one page.
 - No command removes the bytes of a removed picture or file of a person.

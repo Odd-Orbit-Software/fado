@@ -26,6 +26,18 @@
   cursor: grabbing;
 }
 
+/* The whole drawing is in the width of the page. A touch makes a part of it large. */
+.wholeFrame,
+.wholeFrame:active {
+  overflow-x: hidden;
+  cursor: zoom-in;
+}
+
+/* The button that changes between the drawing with the names and the whole drawing. */
+.view {
+  margin: -0.5rem 0 0.25rem;
+}
+
 .sheet {
   position: relative;
 }
@@ -133,6 +145,26 @@
   z-index: 1;
   margin-left: -1.375rem;
   border-radius: 50%;
+}
+
+/* The people of the whole drawing: a small trunk and no name. */
+.whole .person {
+  width: var(--col);
+  margin-left: calc(var(--col) / -2);
+}
+
+.whole .link {
+  width: 100%;
+  padding-top: var(--trunk-top);
+}
+
+.whole .link:focus-visible {
+  outline-offset: 0.125rem;
+}
+
+.whole .smallMark {
+  width: var(--mark);
+  height: var(--mark);
 }
 
 .note {
