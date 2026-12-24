@@ -8,7 +8,7 @@ import { saveFile, savePhoto, savePicture, saveRecording, sendGedcom } from "../
 import { isAlbumPath, openAlbumId, useAlbumPage } from "../albums/AlbumPages.tsx";
 import { albumLine } from "../albums/words.ts";
 import type { CommentActions, CommentHome } from "../comments/Comments.tsx";
-import { isEventPath, openEventId, useEventPage } from "../events/EventPages.tsx";
+import { FEED_PATH, isEventPath, openEventId, useEventPage } from "../events/EventPages.tsx";
 import { homeEvents } from "../events/words.ts";
 import { birthdayLead, HomePage } from "../home/HomePage.tsx";
 import { MemberPage } from "../members/MemberPage.tsx";
@@ -99,6 +99,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     enabled: isHome || isEventPath(path),
   });
   const eventId = openEventId(path);
+  const feed = useQuery({ ...api.event.feed.queryOptions(), enabled: path === FEED_PATH });
   const event = useQuery({
     ...api.event.get.queryOptions({ id: eventId ?? "" }),
     enabled: eventId !== null,
@@ -301,7 +302,20 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     tree: tree.data ?? null,
     today: todayDay,
     calendarHref: (id) => `/api/events/${id}/calendar.ics`,
+    feed: feed.data ?? (feed.isError ? "problem" : "loading"),
     actions: {
+      async makeFeed() {
+        queryClient.setQueryData(
+          api.event.feed.queryKey(),
+          await ask(client.event.makeFeed.mutate()),
+        );
+      },
+      async stopFeed() {
+        queryClient.setQueryData(
+          api.event.feed.queryKey(),
+          await ask(client.event.stopFeed.mutate()),
+        );
+      },
       async create(fields, tell) {
         const created = await ask(client.event.create.mutate({ ...fields, tell }));
         await refresh(api.event.list.queryKey());

@@ -7,6 +7,8 @@ import { registerExportRoute } from "./features/archive/export.ts";
 import { registerGedcomRoutes } from "./features/archive/gedcom.ts";
 import { findAccountBySessionToken, SESSION_COOKIE } from "./features/auth/sessions.ts";
 import { registerEventRoutes } from "./features/events/calendar.ts";
+import { registerFeedRoute } from "./features/events/feed.ts";
+import { hideFeedToken } from "./features/events/feed-url.ts";
 import { registerAlbumMediaRoutes } from "./features/media/album.ts";
 import { registerCrestRoutes } from "./features/media/crest.ts";
 import { registerPersonMediaRoutes } from "./features/media/person.ts";
@@ -49,7 +51,22 @@ export async function buildApp(options: AppOptions) {
   };
 
   const app = Fastify({
-    logger: config.env === "test" ? false : { level: "info" },
+    logger:
+      config.env === "test"
+        ? false
+        : {
+            level: "info",
+            serializers: {
+              // The address of a family calendar has a secret part. The log must not keep it.
+              req: (request) => ({
+                method: request.method,
+                url: hideFeedToken(request.url),
+                host: request.host,
+                remoteAddress: request.ip,
+                remotePort: request.socket.remotePort ?? 0,
+              }),
+            },
+          },
     // Caddy is the only client of the server in production.
     trustProxy: config.env === "production",
   });
@@ -105,6 +122,7 @@ export async function buildApp(options: AppOptions) {
   registerAlbumMediaRoutes(app, services);
   registerRecordingRoutes(app, services);
   registerEventRoutes(app, services);
+  registerFeedRoute(app, services);
   registerGedcomRoutes(app, services);
   registerExportRoute(app, services);
 

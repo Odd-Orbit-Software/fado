@@ -5,6 +5,7 @@ import { ButtonLink, PageTitle, uiStyles as ui } from "../../ui/ui.tsx";
 import { EventForm } from "./EventForm.tsx";
 import { EventPage } from "./EventPage.tsx";
 import { EventsPage } from "./EventsPage.tsx";
+import { FeedPage } from "./FeedPage.tsx";
 import type { EventSummary, EventView } from "./words.ts";
 
 const EVENT = /^\/events\/([^/]+)(\/edit)?$/;
@@ -15,8 +16,11 @@ export const isEventPath = (path: string) => path === "/events" || EVENT.test(pa
 /** The id of the event whose page is open. Null for the list, for a new event and for other pages. */
 export function openEventId(path: string) {
   const id = EVENT.exec(path)?.[1];
-  return id === undefined || id === "new" ? null : id;
+  return id === undefined || id === "new" || id === "calendar" ? null : id;
 }
+
+/** The address of the page that puts the family calendar on a phone. */
+export const FEED_PATH = "/events/calendar";
 
 /** What the pages of the events ask the site to do. `tell` sends an email to the family. */
 export type EventActions = {
@@ -26,6 +30,9 @@ export type EventActions = {
   remove(eventId: string, tell: boolean): Promise<void>;
   restore(eventId: string): Promise<void>;
   answer(eventId: string, going: boolean): Promise<void>;
+  /** Makes a new address for the family calendar of the member. */
+  makeFeed(): Promise<void>;
+  stopFeed(): Promise<void>;
 };
 
 function Wait({ title, text, back }: { title: string; text: string; back?: boolean }) {
@@ -57,9 +64,12 @@ export function useEventPage({
   tree,
   today,
   calendarHref,
+  feed,
   actions,
 }: {
   path: string;
+  /** The address of the family calendar of the member. `url` is null when the member has none. */
+  feed: Loaded<{ url: string | null }>;
   events: Loaded<readonly EventSummary[]>;
   event: Loaded<EventView | "none">;
   /** The tree gives the birthdays. The calendar does not wait for it. */
@@ -102,6 +112,26 @@ export function useEventPage({
           onSave={async (fields, tell) => go(`/events/${await actions.create(fields, tell)}`)}
         />
       ),
+    };
+  }
+  if (path === FEED_PATH) {
+    const title = "The family calendar on your phone";
+    return {
+      title,
+      page:
+        typeof feed === "string" ? (
+          <Wait
+            title={title}
+            text={
+              feed === "loading"
+                ? "One moment."
+                : "We could not get your address. Load the page again."
+            }
+            back
+          />
+        ) : (
+          <FeedPage url={feed.url} onMake={actions.makeFeed} onStop={actions.stopFeed} />
+        ),
     };
   }
   if (event === "loading" || event === "problem") {

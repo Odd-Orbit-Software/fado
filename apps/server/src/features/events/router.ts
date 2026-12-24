@@ -6,8 +6,10 @@ import type { Database } from "../../db/client.ts";
 import { account, event, eventAnswer } from "../../db/schema.ts";
 import type { Mail } from "../../mail/mailer.ts";
 import { cancelledEventMail, changedEventMail, newEventMail } from "../../mail/templates.ts";
+import { newToken } from "../../security/tokens.ts";
 import { type Context, memberProcedure, router } from "../../trpc/trpc.ts";
 import { getSiteName } from "../family/site.ts";
+import { feedUrlFor } from "./feed-url.ts";
 
 const idInput = z.object({ id: z.uuid() });
 /** True when the member wants the family to get an email about the action. */
@@ -197,6 +199,32 @@ export const eventRouter = router({
       throw NO_EVENT;
     }
     return { id: input.id };
+  }),
+
+  /** The address of the family calendar of the member, for a calendar program. Null for none. */
+  feed: memberProcedure.query(async ({ ctx }) => {
+    const [mine] = await ctx.db
+      .select({ token: account.calendarToken })
+      .from(account)
+      .where(eq(account.id, ctx.account.id));
+    const token = mine?.token ?? null;
+    return { url: token === null ? null : feedUrlFor(ctx.config.publicUrl, token) };
+  }),
+
+  /** Makes a new address for the family calendar of the member. An older address stops. */
+  makeFeed: memberProcedure.mutation(async ({ ctx }) => {
+    const { token } = newToken();
+    await ctx.db
+      .update(account)
+      .set({ calendarToken: token })
+      .where(eq(account.id, ctx.account.id));
+    return { url: feedUrlFor(ctx.config.publicUrl, token) };
+  }),
+
+  /** Stops the address of the family calendar of the member. */
+  stopFeed: memberProcedure.mutation(async ({ ctx }) => {
+    await ctx.db.update(account).set({ calendarToken: null }).where(eq(account.id, ctx.account.id));
+    return { url: null };
   }),
 
   /** Keeps the answer of the member: comes, does not come, or no answer. */

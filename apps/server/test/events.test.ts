@@ -1,6 +1,7 @@
+import { addDays, dayOfDate } from "@app/shared";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { account, event, family } from "../src/db/schema.ts";
+import { account, event, family, partnership } from "../src/db/schema.ts";
 import { sendReminders } from "../src/features/events/reminders.ts";
 import { PUBLIC_URL, startTestApp, type TestApp } from "./harness.ts";
 
@@ -224,5 +225,98 @@ describe("reminders for events", () => {
     expect(t.sent[0]?.subject).toBe("Tomorrow: Peg’s 90th birthday");
     await nora.mutate("event.update", { id, ...FIELDS, date: "2027-02-20", tell: false });
     expect(await sendReminders(services(), at("2027-02-18T09:00:00Z"))).toBe(1);
+  });
+});
+
+describe("the family calendar for a calendar program", () => {
+  const person = (givenName: string, birthDate: string | null, isLiving = true) => ({
+    fields: {
+      givenName,
+      familyName: "Daly",
+      birthFamilyName: null,
+      knownAs: null,
+      sex: null,
+      birthDate,
+      birthPlace: null,
+      deathDate: isLiving ? null : "2001-03-02",
+      deathPlace: null,
+      isLiving,
+    },
+  });
+  const pathOf = (url: string) => url.slice(PUBLIC_URL.length);
+
+  it("gives the events, the birthdays and the anniversaries with no sign-in", async () => {
+    // The file has the events from one year before today, so the test counts from today.
+    const soon = addDays(dayOfDate(new Date()), 20);
+    const id = await add({ date: soon });
+    await add({ title: "A dinner of long ago", date: "2020-05-01", time: null });
+    const peg = (await nora.mutate("tree.addPerson", person("Peg", "1937-01-16"))).data.id;
+    const joe = (
+      await nora.mutate("tree.addPerson", {
+        ...person("Joe", "1935-06-02"),
+        relation: { as: "partner", of: peg },
+      })
+    ).data.id;
+    await nora.mutate("tree.addPerson", person("Una", "1940"));
+    await nora.mutate("tree.addPerson", person("Tom", "1905-04-04", false));
+    await t.db.update(partnership).set({ startDate: "1959-09-12" });
+
+    expect((await nora.query("event.feed")).data).toEqual({ url: null });
+    const { url } = (await nora.mutate("event.makeFeed")).data;
+    expect(url).toMatch(new RegExp(`^${PUBLIC_URL}/api/calendar/[\\w-]{40,}\\.ics$`));
+    expect((await nora.query("event.feed")).data).toEqual({ url });
+    // The address of a member is not the address of a second member.
+    expect((await sean.query("event.feed")).data).toEqual({ url: null });
+
+    // A calendar program has no cookie.
+    const file = await t.browser().request({ method: "GET", url: pathOf(url) });
+    expect(file.statusCode).toBe(200);
+    expect(file.headers["content-type"]).toBe("text/calendar; charset=utf-8");
+    expect(file.headers["cache-control"]).toBe("private, no-store");
+    const text = file.body.replaceAll("\r\n ", "");
+    expect(text).toContain("X-WR-CALNAME:The Test Family");
+    expect(text).toContain(`UID:${id}@family-site`);
+    expect(text).toContain("SUMMARY:Peg’s 90th birthday");
+    expect(text).toContain(`DTSTART:${soon.replaceAll("-", "")}T193000`);
+    // An event of more than one year before today is not in the file.
+    expect(text).not.toContain("A dinner of long ago");
+    // A birthday comes each year, from the day of birth.
+    expect(text).toContain(`UID:birthday-${peg}@family-site`);
+    expect(text).toContain(
+      "DTSTART;VALUE=DATE:19370116\r\nDTEND;VALUE=DATE:19370117\r\nRRULE:FREQ=YEARLY",
+    );
+    expect(text).toContain("SUMMARY:Birthday of Peg Daly");
+    expect(text).toContain(`UID:birthday-${joe}@family-site`);
+    // The tree does not know the day of Una. Tom is not alive.
+    expect(text).not.toContain("Una Daly");
+    expect(text).not.toContain("Tom Daly");
+    expect(text).toContain("DTSTART;VALUE=DATE:19590912");
+    expect(text).toMatch(/SUMMARY:Wedding anniversary of (Peg and Joe|Joe and Peg)/);
+    expect(text.endsWith("END:VCALENDAR\r\n")).toBe(true);
+    for (const line of file.body.split("\r\n")) {
+      expect(Buffer.byteLength(line)).toBeLessThanOrEqual(75);
+    }
+  });
+
+  it("stops the old address when the member makes a new address or stops it", async () => {
+    const first = (await nora.mutate("event.makeFeed")).data.url;
+    const second = (await nora.mutate("event.makeFeed")).data.url;
+    expect(second).not.toBe(first);
+    const get = (url: string) => t.browser().request({ method: "GET", url: pathOf(url) });
+    expect((await get(first)).statusCode).toBe(404);
+    expect((await get(second)).statusCode).toBe(200);
+
+    expect((await nora.mutate("event.stopFeed")).data).toEqual({ url: null });
+    expect((await get(second)).statusCode).toBe(404);
+    expect((await get(`${PUBLIC_URL}/api/calendar/short.ics`)).statusCode).toBe(404);
+    expect((await get(`${PUBLIC_URL}/api/calendar/${"x".repeat(43)}`)).statusCode).toBe(404);
+    // A visitor cannot make an address.
+    expect((await t.browser().mutate("event.makeFeed")).status).toBe(401);
+  });
+
+  it("hides the secret part of the address from the log", async () => {
+    const { hideFeedToken } = await import("../src/features/events/feed-url.ts");
+    expect(hideFeedToken("/api/calendar/abcDEF123.ics")).toBe("/api/calendar/[secret]");
+    expect(hideFeedToken("/api/events/1/calendar.ics")).toBe("/api/events/1/calendar.ics");
   });
 });

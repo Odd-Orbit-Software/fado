@@ -58,6 +58,11 @@ export const account = pgTable("account", {
   eventMail: boolean("event_mail").notNull().default(true),
   /** False when the member does not want the weekly email about what is new. */
   digestMail: boolean("digest_mail").notNull().default(true),
+  /**
+   * The secret part of the address of the family calendar for this member.
+   * A calendar program uses the address with no sign-in. Null when the member has no address.
+   */
+  calendarToken: text("calendar_token").unique(),
   /** When the member finished or stopped the tour of the site. Null for a member who did not see it. */
   tourDoneAt: timestamp("tour_done_at", { withTimezone: true }),
   createdAt: createdAt(),

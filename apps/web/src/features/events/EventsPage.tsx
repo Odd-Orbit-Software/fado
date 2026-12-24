@@ -109,6 +109,11 @@ export function EventsPage({
         <p className={styles.add}>
           <ButtonLink to="/events/new">Add an event</ButtonLink>
         </p>
+        <p className={styles.feedLink}>
+          <ButtonLink to="/events/calendar" plain>
+            Put the family calendar on your phone
+          </ButtonLink>
+        </p>
         {hasFamily && (
           <p className={styles.show}>
             <Check

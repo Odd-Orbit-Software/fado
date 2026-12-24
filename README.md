@@ -338,6 +338,16 @@ A story can have sound recordings, for example a grandmother who tells the story
 - **Remove:** a member removes a recording and can put it back. An admin deletes it for ever on the page of the removed things.
 - **Export:** each recording is in the folder of its story.
 
+## The family calendar in a calendar program
+
+A member can put the family calendar in the calendar of a phone or of a computer. The code is in `apps/server/src/features/events/feed.ts` and `apps/web/src/features/events/FeedPage.tsx`.
+
+- **The address:** the page `/events/calendar` makes an address for the member, for example `https://your-family.example/api/calendar/<secret>.ics`. A calendar program reads the address a few times each day.
+- **What the file has:** the events from one year before today, the birthdays of the living people and the wedding anniversaries of the living couples. A birthday comes each year. It is in the file only when the tree knows the day of birth.
+- **No sign-in:** a calendar program cannot sign in. The secret part of the address is the key. A person who has the address can read the events and the birthdays.
+- **A new address:** the member can make a new address or stop the address. The old address stops immediately.
+- **The log:** the server writes `[secret]` in its log in place of the secret part.
+
 ## Comments
 
 A member writes a comment on a photo or on a story. `apps/server/src/features/comments/router.ts` has the procedures.

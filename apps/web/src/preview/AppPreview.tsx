@@ -92,6 +92,7 @@ const PEOPLE = SAMPLE_TREE.people;
  * - `&page=/settings/removed&role=admin` shows the removed things. `&removed=none` shows none.
  * - `&page=/search&q=peg` shows the search with results. `&q=xyz` shows a search with none.
  * - `&page=/person/p-peg/ask/1958` shows the form that asks a member for a story.
+ * - `&page=/events/calendar` shows the address of the family calendar. `&feed=none` shows none.
  * - `&tour=offer` shows the offer of the tour. `&tour=1` shows its first step, and so on.
  * - `&page=/events` shows the sample events, `&page=/events/e-peg` an event and
  *   `&page=/events/e-peg/edit` the form. `&events=none` shows a family with no events.
@@ -227,8 +228,16 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     tree: sampleTree,
     today: todayDay,
     calendarHref: () => "#",
+    feed: {
+      url:
+        query.get("feed") === "none"
+          ? null
+          : "https://mckinney.example/api/calendar/Zk3vQ8mT1xY7bN4cR9pL2sW6dH0fJ5gA8uE3iO1kM7q.ics",
+    },
     // The preview saves nothing. After a new event, it opens an event of the sample family.
     actions: {
+      makeFeed: () => pretend(),
+      stopFeed: () => pretend(),
       create: (fields) => pretend(fields.title).then(() => "e-peg"),
       update: (_id, fields) => pretend(fields.title),
       remove: () => pretend(),

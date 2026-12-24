@@ -75,8 +75,9 @@ The owner delegated this selection to Claude on 2026-12-23.
 - A member links two people who are on the tree, and joins two entries of the same person.
 - A search finds a name or a word in the people, the stories, the albums, the photos and the events.
 - Members write comments on photos and on stories.
-- A member asks a second member for a story of a person, also from a ring of the trunk. The second member gets an email with one link to the form.
+- A member asks a second member for a story of a person, also from a ring of the trunk. The email has one link to the form.
 - Sound recordings with a story: a member records a relative, or adds a sound file.
+- The family calendar in the calendar of a phone: each member gets a private address for a calendar program.
 - A full export of the family's data.
 - An optional GEDCOM import. An install can also start empty.
 

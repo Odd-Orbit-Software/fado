@@ -8,7 +8,7 @@ import { findAccountBySessionToken, SESSION_COOKIE } from "../auth/sessions.ts";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Text for a calendar file: the format gives a meaning to these characters. */
-const escapeText = (text: string) =>
+export const escapeText = (text: string) =>
   text
     .replaceAll("\\", "\\\\")
     .replaceAll(";", "\\;")
@@ -16,7 +16,7 @@ const escapeText = (text: string) =>
     .replaceAll(/\r?\n/g, "\\n");
 
 /** A line of a calendar file has 75 bytes at most. A longer line continues on the next line after a space. */
-function fold(line: string) {
+export function fold(line: string) {
   const parts: string[] = [];
   let rest = line;
   while (Buffer.byteLength(rest) > 74) {
@@ -30,20 +30,40 @@ function fold(line: string) {
   return [...parts, rest].join("\r\n");
 }
 
+/** The date of a calendar file: "20270108". */
+export const calendarDay = (date: string) => date.replaceAll("-", "");
+
+/** The time of now as a calendar file writes it: "20270108T101500Z". */
+export const calendarStamp = (at: Date) => at.toISOString().replaceAll(/[-:]|\.\d+/g, "");
+
+/** Makes a calendar file from the lines of its entries. */
+export const calendarOf = (head: readonly string[], entries: readonly string[]) =>
+  [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Family site//Events//EN",
+    ...head,
+    ...entries,
+    "END:VCALENDAR",
+  ]
+    .map(fold)
+    .join("\r\n")
+    .concat("\r\n");
+
 /**
- * One event as a calendar file. The calendar of a phone or of a computer opens it.
+ * One event as the lines of a calendar file.
  * The time has no time zone: it is the time on the clocks at the place of the event.
  * An event with a time is one hour long in the file, because the family gives no end.
  */
-export function calendarFile(
+export function eventLines(
   row: Pick<
     typeof event.$inferSelect,
     "id" | "title" | "date" | "time" | "place" | "details" | "updatedAt"
   >,
   url: string,
 ) {
-  const day = (date: string) => date.replaceAll("-", "");
-  const stamp = `${row.updatedAt.toISOString().replaceAll(/[-:]|\.\d+/g, "")}`;
+  const day = calendarDay;
+  const stamp = calendarStamp(row.updatedAt);
   const [hours = 0, minutes = 0] = (row.time ?? "").split(":").map(Number);
   const two = (value: number) => String(value).padStart(2, "0");
   // An event that starts at 23:30 ends on the next day.
@@ -56,9 +76,6 @@ export function calendarFile(
           `DTEND:${day(endsNextDay ? addDays(row.date, 1) : row.date)}T${two((hours + 1) % 24)}${two(minutes)}00`,
         ];
   return [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//Family site//Events//EN",
     "BEGIN:VEVENT",
     `UID:${row.id}@family-site`,
     `DTSTAMP:${stamp}`,
@@ -67,12 +84,12 @@ export function calendarFile(
     ...(row.place === "" ? [] : [`LOCATION:${escapeText(row.place)}`]),
     `DESCRIPTION:${escapeText([row.details, url].filter((part) => part !== "").join("\n\n"))}`,
     "END:VEVENT",
-    "END:VCALENDAR",
-  ]
-    .map(fold)
-    .join("\r\n")
-    .concat("\r\n");
+  ];
 }
+
+/** One event as a calendar file. The calendar of a phone or of a computer opens it. */
+export const calendarFile = (row: Parameters<typeof eventLines>[0], url: string) =>
+  calendarOf([], eventLines(row, url));
 
 /** Adds the route that gives an event as a calendar file. Only a member gets it. */
 export function registerEventRoutes(app: FastifyInstance, { db, config }: Services) {
