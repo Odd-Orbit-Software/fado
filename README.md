@@ -320,7 +320,10 @@ A member can share one album with people who have no account.
 
 The frame of each page has a link to the search. `apps/server/src/features/search/router.ts` has the one procedure.
 
-- **Where it looks:** the names of the people, the titles and the texts of the stories, the names of the albums, the captions of the photos, and the titles, the places and the details of the events.
+- **People:** the search looks in each name of a person.
+- **Stories:** it looks in the title and in the text.
+- **Albums and photos:** it looks in the name of an album and in the caption of a photo.
+- **Events:** it looks in the title, the place and the details.
 - **Words:** each word of the member must be there. A word has two letters or more.
 - **Accents:** "sean" finds "Seán". The server compares the text with small letters and no accents.
 - **Results:** eight of each kind at most. A removed thing is not in the results.
