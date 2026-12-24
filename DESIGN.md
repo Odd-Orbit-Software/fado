@@ -578,7 +578,7 @@ The first letters of the name of a member, in a circle of 2.625rem with a black 
 
 The shared stage for each page before sign-in (`apps/web/src/features/rings/RingStage.tsx`). It holds the ring plate, the year labels, the heart and the words.
 
-- **Ring plates:** black pictures in `apps/web/src/assets/plates`. An image model drew `rings.png` from the approved comp. `tools/make-ring-plates.py` makes `rings-wide.png`, `rings-full.png` and two smaller copies of the full trunk. `README.md` has the section "Ring plates". Do not edit a plate by hand.
+- **Ring plates:** black pictures in `apps/web/src/assets/plates`. An image model drew `rings.png` from the approved comp. `tools/make-ring-plates.py` makes `rings-wide.png`, `rings-full.png` and two smaller copies of the full trunk. `docs/development.md` has the section "Ring plates". Do not edit a plate by hand.
 - **Heart:** a white disc. It holds the crest inside an area of 314 by 419 units. With no crest it holds the initials of the family, 3 letters at most. With no letters it holds a black dot of 44 units.
 - **Year labels:** 1900, 1950, 2000 and the present year. Each has a white patch that breaks the ring line, and each turns to the slope of its ring. On a wide screen the years are in one straight line from the heart.
 - **Growth:** when the plate is ready, the rings grow outward from the heart one time. The growth takes 2000 ms with `cubic-bezier(0.25, 0.46, 0.45, 0.94)`. Its edge is hard. A year label shows when the growth gets to it.
