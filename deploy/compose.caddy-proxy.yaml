@@ -12,6 +12,10 @@ services:
       caddy.encode: zstd gzip
       # The app sends the headers for the cache and for security itself.
       caddy_ingress_network: ${CADDY_NETWORK:-caddy}
+      # The other names of the site go to APP_DOMAIN. With no other names, this is a name
+      # that cannot exist, on HTTP only, so Caddy asks for no certificate.
+      caddy_1: ${APP_REDIRECT_DOMAINS:-http://no-other-name.${COMPOSE_PROJECT_NAME:-family-site}.invalid}
+      caddy_1.redir: https://${APP_DOMAIN}{uri} permanent
 
 networks:
   caddy:

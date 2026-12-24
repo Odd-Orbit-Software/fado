@@ -106,6 +106,14 @@ CADDY_NETWORK=caddy
 
 `CADDY_NETWORK` is the name of the Docker network of that Caddy. The app joins the network, and Caddy reads the labels of the app container.
 
+**The name with `www`.** This is optional, and it is for the two Caddy values above. The site has one name, `APP_DOMAIN`. If a second name also points to the server in the DNS, put it in `APP_REDIRECT_DOMAINS`:
+
+```sh
+APP_REDIRECT_DOMAINS=www.family.example
+```
+
+Caddy gets a certificate for that name also, and sends each visitor to the same page on `APP_DOMAIN`. For more than one name, put a space between the names. Do not put a name here before it points to the server, because Caddy cannot get its certificate.
+
 **Your own reverse proxy or a tunnel.** For nginx, Traefik, a Cloudflare Tunnel and others:
 
 ```sh
@@ -238,6 +246,7 @@ The app applies the database changes when it starts. Your data stays. The site i
 | `APP_DOMAIN`                                           | none                        | The domain of the site.                                                                                            |
 | `COMPOSE_FILE`                                         | none                        | The files of Compose. See "The web server".                                                                        |
 | `COMPOSE_PROJECT_NAME`                                 | `family-site`               | The name that Docker gives to the containers and the volumes. Change it only for a second site on the same server. |
+| `APP_REDIRECT_DOMAINS`                                 | none                        | Other names that go to `APP_DOMAIN`, for example the name with `www`. See "The web server".                        |
 | `PUBLIC_URL`                                           | `https://` and `APP_DOMAIN` | The address in the links of the emails. Set it only when it is different.                                          |
 | `POSTGRES_PASSWORD`                                    | none                        | The password of the database.                                                                                      |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | port `587`                  | The mail server.                                                                                                   |

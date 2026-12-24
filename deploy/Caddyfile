@@ -4,3 +4,10 @@
 	encode zstd gzip
 	reverse_proxy app:3000
 }
+
+# The other names of the site, for example the name with "www". Each request
+# goes to the same page on APP_DOMAIN. With no other names, this block is for
+# a name that cannot exist, on HTTP only, so Caddy asks for no certificate.
+{$APP_REDIRECT_DOMAINS:http://no-other-name.invalid} {
+	redir https://{$APP_DOMAIN}{uri} permanent
+}

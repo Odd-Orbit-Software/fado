@@ -8,6 +8,8 @@ services:
       - app
     environment:
       APP_DOMAIN: ${APP_DOMAIN}
+      # Other names that go to APP_DOMAIN, for example www.family.example.
+      APP_REDIRECT_DOMAINS: ${APP_REDIRECT_DOMAINS:-http://no-other-name.invalid}
     ports:
       - "80:80"
       - "443:443"
