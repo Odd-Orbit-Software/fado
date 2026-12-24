@@ -120,6 +120,7 @@ export async function startTestApp(options: Pick<AppOptions, "setupToken"> = {})
   return {
     app,
     config,
+    mediaDir,
     db,
     mailer,
     sent,

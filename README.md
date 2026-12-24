@@ -305,13 +305,22 @@ A member can share one album with people who have no account.
 - **Admin:** an admin makes a member an admin, or an admin a member. The site always keeps one admin.
 - **Remove:** an admin removes the account of a different member. The sessions of that member stop. The photos, the stories and the changes of the member stay on the site with no name.
 
+## Removed things
+
+When a member removes an album, a photo, a story or an event, the site keeps the rows and the files. `apps/server/src/features/bin/router.ts` gives the removed things to an admin.
+
+- **Put back:** the thing is on the site again. A photo that a member removed before its album stays removed when the album comes back.
+- **Delete for ever:** the site deletes the rows and the files. Nobody can put the thing back. Only a removed thing can go this way.
+- **No time limit:** the site does not delete a removed thing by itself.
+- **People:** a removed person of the tree is not here. The history of the tree puts a person back.
+
 ## GEDCOM files
 
 GEDCOM is the file format that programs for genealogy use to give a family tree to a different program. `packages/shared/src/gedcom.ts` reads and writes version 5.5.1. `apps/server/src/features/archive/gedcom.ts` has the routes.
 
 - **What the site reads:** the names, the sex, the birth, the death, the parents and the couples. The site ignores the other facts of a file, for example the sources and the notes.
 - **Dates:** the site keeps a year, a year and a month, or a full date. It does not keep the words "about", "before" and "between" of a GEDCOM date. From "between 1900 and 1905" it keeps 1900.
-- **Living:** a person with a death in the file is not living. A person with no death is not living if the birth was more than 110 years ago, or if a child was born more than 85 years ago.
+- **Living:** a person with a death in the file is not living. A person with no death is not living if the birth was more than 110 years ago. The same is true if a child was born more than 85 years ago.
 - **Check first:** an admin chooses the file in the site settings. The site says what the file has. The tree changes only after the admin agrees.
 - **Undo:** the import is one action in the history of the tree. One undo removes all its people.
 - **No merge:** the site does not look for a person who is in the file and also on the tree.
@@ -322,7 +331,7 @@ GEDCOM is the file format that programs for genealogy use to give a family tree 
 
 `/api/export` gives an admin all the data of the family as one ZIP file. `apps/server/src/features/archive/export.ts` makes it.
 
-- **For people:** the file has `family-tree.ged`, a folder for each album with its photos, a folder for each story with its text and its photos, and a folder for each person who has a picture or files. The names of the folders are the names that the family gave.
+- **For people:** the file has `family-tree.ged` and three kinds of folder. Each album has a folder with its photos. Each story has a folder with its text and its photos. Each person with a picture or files has a folder. The names of the folders are the names that the family gave.
 - **For programs:** the folder `data` has the same data as JSON files.
 - **Not in the file:** the passwords, the sessions, the history of the tree, the earlier versions of the stories and the things that members removed.
 - **Photos:** the file has the large copy of each photo. The site did not keep the original files.

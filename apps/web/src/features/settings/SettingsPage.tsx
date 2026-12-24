@@ -141,6 +141,20 @@ export function SettingsPage({
 
       <TreeFile onGedcom={onGedcom} checked={checkedGedcom} />
 
+      <Section title="Removed things">
+        <div className={ui.stack}>
+          <p className={ui.text}>
+            When a member removes an album, a photo, a story or an event, the site keeps it. You can
+            put it back or delete it for ever.
+          </p>
+          <div>
+            <ButtonLink to="/settings/removed" quiet>
+              See the removed things
+            </ButtonLink>
+          </div>
+        </div>
+      </Section>
+
       <Section title="Export">
         <div className={ui.stack}>
           <p className={ui.text}>

@@ -42,24 +42,32 @@ export function registerAlbumMediaRoutes(app: FastifyInstance, services: Service
   // and never a photo of a story.
   app.get("/api/media/photo/:id/:size", async (request, reply) => {
     const { id, size } = request.params as { id: string; size: string };
-    const [row] =
-      UUID.test(id) && (size === "small" || size === "full")
-        ? await db
-            .select({ albumId: photo.albumId, path: photo.path, smallPath: photo.smallPath })
-            .from(photo)
-            .leftJoin(album, and(eq(photo.albumId, album.id), isNull(album.removedAt)))
-            .leftJoin(story, and(eq(photo.storyId, story.id), isNull(story.removedAt)))
-            .where(
-              and(
-                eq(photo.id, id),
-                isNull(photo.removedAt),
-                or(eq(album.id, photo.albumId), eq(story.id, photo.storyId)),
-              ),
-            )
-        : [];
     const sessionToken = request.cookies[SESSION_COOKIE];
     const member =
       sessionToken === undefined ? null : await findAccountBySessionToken(db, sessionToken);
+    // An admin can see a removed photo, to decide if it comes back.
+    const withRemoved =
+      member?.role === "admin" && (request.query as { removed?: string }).removed === "1";
+    const [row] =
+      UUID.test(id) && (size === "small" || size === "full")
+        ? withRemoved
+          ? await db
+              .select({ albumId: photo.albumId, path: photo.path, smallPath: photo.smallPath })
+              .from(photo)
+              .where(eq(photo.id, id))
+          : await db
+              .select({ albumId: photo.albumId, path: photo.path, smallPath: photo.smallPath })
+              .from(photo)
+              .leftJoin(album, and(eq(photo.albumId, album.id), isNull(album.removedAt)))
+              .leftJoin(story, and(eq(photo.storyId, story.id), isNull(story.removedAt)))
+              .where(
+                and(
+                  eq(photo.id, id),
+                  isNull(photo.removedAt),
+                  or(eq(album.id, photo.albumId), eq(story.id, photo.storyId)),
+                ),
+              )
+        : [];
     const canSee =
       member !== null ||
       (row !== undefined &&
@@ -82,7 +90,11 @@ export function registerAlbumMediaRoutes(app: FastifyInstance, services: Service
         .header("content-type", "image/webp")
         .header("x-content-type-options", "nosniff")
         // The picture of a photo never changes. Only the browser of the person keeps a copy.
-        .header("cache-control", "private, max-age=31536000, immutable")
+        // The browser does not keep a removed photo.
+        .header(
+          "cache-control",
+          withRemoved ? "private, no-store" : "private, max-age=31536000, immutable",
+        )
         .send(bytes)
     );
   });

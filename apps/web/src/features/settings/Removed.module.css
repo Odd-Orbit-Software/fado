@@ -1,0 +1,28 @@
+.page {
+  max-width: 44rem;
+}
+
+/* The words take the room. The two actions go below the words on a narrow screen. */
+.row {
+  flex-wrap: wrap;
+}
+
+.picture {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: cover;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+}
+
+@media (max-width: 40rem) {
+  .actions {
+    flex-basis: 100%;
+  }
+}

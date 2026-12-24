@@ -12,6 +12,7 @@ import { homeEvents } from "../events/words.ts";
 import { birthdayLead, HomePage } from "../home/HomePage.tsx";
 import { MemberPage } from "../members/MemberPage.tsx";
 import { MembersPage } from "../members/MembersPage.tsx";
+import { type RemovedItem, RemovedPage, removedItems } from "../settings/RemovedPage.tsx";
 import { SettingsPage } from "../settings/SettingsPage.tsx";
 import { saveCrest } from "../setup/SetupScreen.tsx";
 import { isStoryPath, openStoryId, useStoryPage } from "../stories/StoryPages.tsx";
@@ -75,6 +76,10 @@ function Pages({ family, account }: { family: Family; account: Account }) {
   const members = useQuery({
     ...api.family.members.queryOptions(),
     enabled: isHome || path.startsWith("/members"),
+  });
+  const removed = useQuery({
+    ...api.bin.list.queryOptions(),
+    enabled: path === "/settings/removed" && account.role === "admin",
   });
   const invites = useQuery({ ...api.invite.listOpen.queryOptions(), enabled: path === "/members" });
   const tree = useQuery({
@@ -549,6 +554,32 @@ function Pages({ family, account }: { family: Family; account: Account }) {
           go("/members");
           await refreshMembers();
         }}
+      />,
+    );
+  }
+
+  if (path === "/settings/removed") {
+    if (account.role !== "admin") {
+      return frame("This page does not exist", <NoPage />);
+    }
+    const act = (what: "putBack" | "deleteForEver") => async (item: RemovedItem) => {
+      await ask(client.bin[what].mutate({ kind: item.kind, id: item.id })).finally(() =>
+        refresh(api.bin.list.queryKey()),
+      );
+      await Promise.all([
+        refreshAlbums(),
+        refresh(api.story.list.queryKey()),
+        refresh(api.story.get.queryKey()),
+        refresh(api.event.list.queryKey()),
+        refresh(api.event.get.queryKey()),
+      ]);
+    };
+    return frame(
+      "Removed things",
+      <RemovedPage
+        items={removed.data === undefined ? null : removedItems(removed.data)}
+        onPutBack={act("putBack")}
+        onDelete={act("deleteForEver")}
       />,
     );
   }

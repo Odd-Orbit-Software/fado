@@ -7,6 +7,7 @@ import { homeEvents } from "../features/events/words.ts";
 import { birthdayLead, HomePage } from "../features/home/HomePage.tsx";
 import { MemberPage } from "../features/members/MemberPage.tsx";
 import { type Member, MembersPage } from "../features/members/MembersPage.tsx";
+import { RemovedPage, removedItems } from "../features/settings/RemovedPage.tsx";
 import { SettingsPage } from "../features/settings/SettingsPage.tsx";
 import { NoPage } from "../features/shell/LaterPage.tsx";
 import { Shell } from "../features/shell/Shell.tsx";
@@ -54,6 +55,7 @@ const PEOPLE = SAMPLE_TREE.people;
  *   photos and stories.
  * - `&page=/settings&role=admin&gedcom=checked` shows the answer of the site for a GEDCOM file.
  * - `&page=/members/6&role=admin` shows what an admin can do for one member.
+ * - `&page=/settings/removed&role=admin` shows the removed things. `&removed=none` shows none.
  * - `&tour=offer` shows the offer of the tour. `&tour=1` shows its first step, and so on.
  * - `&page=/events` shows the sample events, `&page=/events/e-peg` an event and
  *   `&page=/events/e-peg/edit` the form. `&events=none` shows a family with no events.
@@ -343,6 +345,63 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
         }
         onInvite={pretend}
         onCancel={() => pretend()}
+      />
+    );
+  } else if (path === "/settings/removed") {
+    title = "Removed things";
+    page = (
+      <RemovedPage
+        items={
+          query.get("removed") === "none"
+            ? []
+            : removedItems({
+                albums: [
+                  {
+                    id: "r1",
+                    name: "Christmas 2025",
+                    date: "2025-12",
+                    removedAt: "2027-01-03T10:00:00Z",
+                    photos: 24,
+                  },
+                ],
+                photos: [
+                  {
+                    id: "r2",
+                    caption: "The pier at low tide",
+                    removedAt: "2027-01-06T10:00:00Z",
+                    from: "Dingle, summer 1978",
+                    isOfStory: false,
+                    smallUrl: dingle1,
+                  },
+                  {
+                    id: "r3",
+                    caption: null,
+                    removedAt: "2027-01-02T10:00:00Z",
+                    from: "The night of the regatta",
+                    isOfStory: true,
+                    smallUrl: dingle2,
+                  },
+                ],
+                stories: [
+                  {
+                    id: "r4",
+                    title: "The day the hay shed burned",
+                    date: "1976-08",
+                    removedAt: "2026-12-28T10:00:00Z",
+                  },
+                ],
+                events: [
+                  {
+                    id: "r5",
+                    title: "Sunday dinner at Nora’s",
+                    date: "2027-01-17",
+                    removedAt: "2027-01-07T10:00:00Z",
+                  },
+                ],
+              })
+        }
+        onPutBack={() => pretend()}
+        onDelete={() => pretend()}
       />
     );
   } else if (path === "/settings") {
