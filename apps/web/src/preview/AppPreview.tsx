@@ -51,6 +51,7 @@ const PEOPLE = SAMPLE_TREE.people;
  * - `/?preview=app` shows the home page. `&page=/members` opens another page.
  * - `&state=new` shows a site with one member. `&state=full` shows the home page with sample events,
  *   photos and stories.
+ * - `&page=/settings&role=admin&gedcom=checked` shows the answer of the site for a GEDCOM file.
  * - `&tour=offer` shows the offer of the tour. `&tour=1` shows its first step, and so on.
  * - `&page=/events` shows the sample events, `&page=/events/e-peg` an event and
  *   `&page=/events/e-peg/edit` the form. `&events=none` shows a family with no events.
@@ -328,6 +329,20 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
         crestUrl={crestUrl}
         onName={pretend}
         onCrest={(picture) => pretend(picture.name)}
+        onGedcom={(_file, check) =>
+          pretend().then(() => ({
+            people: 412,
+            couples: 131,
+            noName: 3,
+            isOldSet: false,
+            ...(check ? { onTree: 17 } : {}),
+          }))
+        }
+        checkedGedcom={
+          query.get("gedcom") === "checked"
+            ? { people: 412, couples: 131, noName: 3, isOldSet: true, onTree: 17 }
+            : null
+        }
       />
     );
   } else if (treePage !== null) {

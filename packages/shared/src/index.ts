@@ -30,6 +30,14 @@ export {
   familyDays,
 } from "./event.ts";
 export { familyInitials, type PublicFamily, publicFamilySchema } from "./family.ts";
+export {
+  type GedcomPerson,
+  type GedcomTree,
+  readGedcom,
+  readGedcomDate,
+  writeGedcom,
+  writeGedcomDate,
+} from "./gedcom.ts";
 export { DEFAULT_INKS, type Inks, inksFromPixels, inksSchema, luminanceOf } from "./inks.ts";
 export {
   type BloodKinship,

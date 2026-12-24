@@ -6,7 +6,7 @@ import {
   relationToSchema,
 } from "@app/shared";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, or, sql } from "drizzle-orm";
+import { and, desc, eq, max, min, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   account,
@@ -375,22 +375,23 @@ export const treeRouter = router({
   history: memberProcedure
     .input(z.object({ limit: z.number().int().min(1).max(100).default(30) }).optional())
     .query(async ({ ctx, input }) => {
-      const rows = await ctx.db
+      // One action can have many rows, for example a GEDCOM file with a thousand people.
+      const newest = max(treeChange.seq);
+      return ctx.db
         .select({
           actionId: treeChange.actionId,
-          summary: treeChange.summary,
-          createdAt: treeChange.createdAt,
-          undoneAt: treeChange.undoneAt,
-          byName: account.name,
+          summary: min(treeChange.summary).mapWith(String),
+          createdAt: min(treeChange.createdAt).mapWith((value) => new Date(value)),
+          undoneAt: max(treeChange.undoneAt).mapWith((value) =>
+            value === null ? null : new Date(value),
+          ),
+          byName: min(account.name),
         })
         .from(treeChange)
         .leftJoin(account, eq(treeChange.accountId, account.id))
-        .orderBy(desc(treeChange.seq))
-        .limit((input?.limit ?? 30) * 8);
-      const seen = new Set<string>();
-      return rows
-        .filter((row) => !seen.has(row.actionId) && seen.add(row.actionId))
-        .slice(0, input?.limit ?? 30);
+        .groupBy(treeChange.actionId)
+        .orderBy(desc(newest))
+        .limit(input?.limit ?? 30);
     }),
 
   /** Reverses one action from the history. */

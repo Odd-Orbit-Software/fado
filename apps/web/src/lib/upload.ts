@@ -69,3 +69,29 @@ export const savePhoto = (homeId: string, photo: File, home: "album" | "story" =
     wrongType:
       "The site cannot read this file as a photo. Use JPEG, HEIC, PNG, WebP, GIF, TIFF or AVIF.",
   });
+
+/** What a GEDCOM file has, as the server reads it. */
+export type GedcomFacts = {
+  people: number;
+  couples: number;
+  /** The number of people with no first name in the file. */
+  noName: number;
+  /** True for a file in an old set of characters: letters with accents can be wrong. */
+  isOldSet: boolean;
+  /** The number of people who are on the tree now. Only the check gives it. */
+  onTree?: number;
+};
+
+/**
+ * Sends a GEDCOM file to the server. With `check`, the server says what the file has
+ * and does not change the tree.
+ */
+export const sendGedcom = (file: File, check: boolean) =>
+  sendFile<GedcomFacts>({
+    url: `/api/tree/gedcom${check ? "?check=1" : ""}`,
+    method: "POST",
+    file,
+    tooLarge: "This file is too large. A GEDCOM file can be 30 MB at most.",
+    wrongType:
+      "The site cannot read this file as a family tree. Use a GEDCOM file. Its name ends with “.ged”.",
+  });

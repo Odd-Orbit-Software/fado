@@ -3,6 +3,8 @@ import fastifyStatic from "@fastify/static";
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
 import Fastify from "fastify";
 import { GUEST_COOKIE } from "./features/albums/guests.ts";
+import { registerExportRoute } from "./features/archive/export.ts";
+import { registerGedcomRoutes } from "./features/archive/gedcom.ts";
 import { findAccountBySessionToken, SESSION_COOKIE } from "./features/auth/sessions.ts";
 import { registerEventRoutes } from "./features/events/calendar.ts";
 import { registerAlbumMediaRoutes } from "./features/media/album.ts";
@@ -100,6 +102,8 @@ export async function buildApp(options: AppOptions) {
   registerPersonMediaRoutes(app, services);
   registerAlbumMediaRoutes(app, services);
   registerEventRoutes(app, services);
+  registerGedcomRoutes(app, services);
+  registerExportRoute(app, services);
 
   if (config.webDist !== undefined) {
     await app.register(fastifyStatic, { root: config.webDist, wildcard: false });

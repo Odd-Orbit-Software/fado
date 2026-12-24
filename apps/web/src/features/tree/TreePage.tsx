@@ -179,6 +179,10 @@ export function TreePage({
         <p className={ui.pageText}>
           <ButtonLink to="/tree/add">Add the first person</ButtonLink>
         </p>
+        <p className={ui.pageText}>
+          Does the family have a tree in a different program? An admin can add it as a GEDCOM file
+          in the <PageLink to="/settings">site settings</PageLink>.
+        </p>
       </div>
     );
   }
@@ -298,6 +302,11 @@ export function TreePage({
             <ButtonLink to="/tree/add" quiet>
               Add a person
             </ButtonLink>
+            <p className={ui.text}>
+              <a className={ui.plain} href="/api/tree/gedcom" download="family-tree.ged">
+                Get the tree as a GEDCOM file
+              </a>
+            </p>
           </div>
         </Section>
 

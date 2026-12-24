@@ -294,6 +294,29 @@ A member can share one album with people who have no account.
 - **Calendar file:** `/api/events/<id>/calendar.ics` gives an event as a calendar file for the calendar of a phone or a computer. Only a member gets it. An event with a start time is one hour long in the file.
 - **Cancel:** when a member cancels an event, the row and the answers stay. The form then shows a button that puts the event back.
 
+## GEDCOM files
+
+GEDCOM is the file format that programs for genealogy use to give a family tree to a different program. `packages/shared/src/gedcom.ts` reads and writes version 5.5.1. `apps/server/src/features/archive/gedcom.ts` has the routes.
+
+- **What the site reads:** the names, the sex, the birth, the death, the parents and the couples. The site ignores the other facts of a file, for example the sources and the notes.
+- **Dates:** the site keeps a year, a year and a month, or a full date. It does not keep the words "about", "before" and "between" of a GEDCOM date. From "between 1900 and 1905" it keeps 1900.
+- **Living:** a person with a death in the file is not living. A person with no death is not living if the birth was more than 110 years ago, or if a child was born more than 85 years ago.
+- **Check first:** an admin chooses the file in the site settings. The site says what the file has. The tree changes only after the admin agrees.
+- **Undo:** the import is one action in the history of the tree. One undo removes all its people.
+- **No merge:** the site does not look for a person who is in the file and also on the tree.
+- **Characters:** the site reads UTF-8, UTF-16 and ANSI files. In an ANSEL file, the letters with accents can be wrong. The site tells the admin.
+- **Out:** `/api/tree/gedcom` gives the tree as a GEDCOM file to each member.
+
+## Export
+
+`/api/export` gives an admin all the data of the family as one ZIP file. `apps/server/src/features/archive/export.ts` makes it.
+
+- **For people:** the file has `family-tree.ged`, a folder for each album with its photos, a folder for each story with its text and its photos, and a folder for each person who has a picture or files. The names of the folders are the names that the family gave.
+- **For programs:** the folder `data` has the same data as JSON files.
+- **Not in the file:** the passwords, the sessions, the history of the tree, the earlier versions of the stories and the things that members removed.
+- **Photos:** the file has the large copy of each photo. The site did not keep the original files.
+- **Not a backup:** the site cannot read an export again. Use the backup commands of the install guide to move a site or to get it back.
+
 ## Tour of the site
 
 `apps/web/src/features/tour/Tour.tsx` has the steps of the tour and its guide. The guide is a bar at the bottom of the screen. It does not cover the page with a layer, so the member can use each page while the tour is open.

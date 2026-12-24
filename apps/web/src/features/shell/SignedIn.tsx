@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import { api, client } from "../../api.ts";
 import { toProblem } from "../../lib/problem.ts";
 import { BrowserRoutes, useGo, usePath } from "../../lib/route.tsx";
-import { saveFile, savePhoto, savePicture } from "../../lib/upload.ts";
+import { saveFile, savePhoto, savePicture, sendGedcom } from "../../lib/upload.ts";
 import { isAlbumPath, openAlbumId, useAlbumPage } from "../albums/AlbumPages.tsx";
 import { albumLine } from "../albums/words.ts";
 import { isEventPath, openEventId, useEventPage } from "../events/EventPages.tsx";
@@ -529,6 +529,13 @@ function Pages({ family, account }: { family: Family; account: Account }) {
         onCrest={async (picture) => {
           await saveCrest(picture);
           await refresh(api.family.public.queryKey());
+        }}
+        onGedcom={async (file, check) => {
+          const facts = await sendGedcom(file, check);
+          if (!check) {
+            await refreshTree();
+          }
+          return facts;
         }}
       />,
     );
