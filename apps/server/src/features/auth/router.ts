@@ -9,7 +9,7 @@ import { TRPCError } from "@trpc/server";
 import { and, count, eq, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { account, loginLink } from "../../db/schema.ts";
-import { loginLinkMail } from "../../mail/templates.ts";
+import { emailChangedMail, loginLinkMail, newEmailMail } from "../../mail/templates.ts";
 import { hashPassword, passwordMatches } from "../../security/password.ts";
 import { hashToken, newToken } from "../../security/tokens.ts";
 import { memberProcedure, publicProcedure, router } from "../../trpc/trpc.ts";
@@ -80,16 +80,37 @@ export const authRouter = router({
             gt(loginLink.expiresAt, new Date()),
           ),
         )
-        .returning({ accountId: loginLink.accountId });
+        .returning({ accountId: loginLink.accountId, newEmail: loginLink.newEmail });
       if (link === undefined) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "This link does not work any more. Ask for a new link.",
         });
       }
-      const [member] = await ctx.db.select().from(account).where(eq(account.id, link.accountId));
+      let [member] = await ctx.db.select().from(account).where(eq(account.id, link.accountId));
       if (member === undefined) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "This account does not exist." });
+      }
+      // A link to a new email address: the member showed that the address is theirs.
+      if (link.newEmail !== null && link.newEmail !== member.email) {
+        const oldEmail = member.email;
+        const newEmail = link.newEmail;
+        [member] = await ctx.db
+          .update(account)
+          .set({ email: newEmail })
+          .where(eq(account.id, member.id))
+          .returning()
+          .catch(() => {
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "A different member now uses this email address.",
+            });
+          });
+        if (member === undefined) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "This account does not exist." });
+        }
+        const siteName = await getSiteName(ctx.db);
+        ctx.later(() => ctx.mailer.send(emailChangedMail({ to: oldEmail, siteName, newEmail })));
       }
       const created = await createSession(ctx.db, member.id);
       ctx.setSessionCookie(created.token, created.expiresAt);
@@ -118,6 +139,41 @@ export const authRouter = router({
       const created = await createSession(ctx.db, member.id);
       ctx.setSessionCookie(created.token, created.expiresAt);
       return toAccount(member);
+    }),
+
+  /**
+   * Starts a change of the email address of the member. The site sends a link to the new address.
+   * The address of the account changes when the member uses that link.
+   */
+  requestEmailChange: memberProcedure
+    .input(z.object({ email: emailSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (input.email === ctx.account.email) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "This is your address now." });
+      }
+      if (!ctx.limits.loginLinkByClient.take(ctx.clientAddress)) {
+        throw TOO_MANY;
+      }
+      const [taken] = await ctx.db
+        .select({ id: account.id })
+        .from(account)
+        .where(eq(account.email, input.email));
+      if (taken !== undefined) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "A different member uses this email address.",
+        });
+      }
+      const { token, tokenHash } = newToken();
+      const expiresAt = new Date(Date.now() + LOGIN_LINK_MINUTES * 60 * 1000);
+      await ctx.db
+        .insert(loginLink)
+        .values({ accountId: ctx.account.id, tokenHash, expiresAt, newEmail: input.email });
+      const url = `${ctx.config.publicUrl}/sign-in#token=${token}`;
+      await ctx.mailer.send(
+        newEmailMail({ to: input.email, siteName: await getSiteName(ctx.db), url }),
+      );
+      return { sent: true };
     }),
 
   /** Sets or changes the password of the member who is logged in. */

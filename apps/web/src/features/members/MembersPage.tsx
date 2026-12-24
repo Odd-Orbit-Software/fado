@@ -2,6 +2,7 @@ import { type AccountRole, INVITE_DAYS } from "@app/shared";
 import { type FormEvent, useState } from "react";
 import {
   Button,
+  ButtonLink,
   Field,
   Initials,
   PageTitle,
@@ -11,7 +12,14 @@ import {
 } from "../../ui/ui.tsx";
 import { memberInitials } from "../shell/Shell.tsx";
 
-export type Member = { id: string; name: string; role: AccountRole };
+/** A member of the site. Only an admin gets the email address and the day when the member joined. */
+export type Member = {
+  id: string;
+  name: string;
+  role: AccountRole;
+  email?: string;
+  joinedAt?: string | Date;
+};
 
 export type OpenInvite = {
   id: string;
@@ -149,7 +157,17 @@ export function MembersPage({
                     {member.id === myId && " (you)"}
                   </b>
                   {member.role === "admin" && <span>Looks after the site</span>}
+                  {member.email !== undefined && <span>{member.email}</span>}
                 </span>
+                {member.email !== undefined && (
+                  <ButtonLink
+                    to={`/members/${member.id}`}
+                    plain
+                    aria-label={`Change the account of ${member.name}`}
+                  >
+                    Change
+                  </ButtonLink>
+                )}
               </li>
             ))}
           </ul>

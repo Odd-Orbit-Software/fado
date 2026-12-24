@@ -1,0 +1,1 @@
+ALTER TABLE "login_link" ADD COLUMN "new_email" text;

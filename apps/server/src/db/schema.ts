@@ -79,6 +79,11 @@ export const loginLink = pgTable(
       .notNull()
       .references(() => account.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull().unique(),
+    /**
+     * For a member who changes their email address: the new address, always lower case.
+     * The link went to this address. When the member uses the link, the account gets the address.
+     */
+    newEmail: text("new_email"),
     createdAt: createdAt(),
     expiresAt: expiresAt(),
     usedAt: timestamp("used_at", { withTimezone: true }),

@@ -59,10 +59,11 @@ export function Button({
 export function ButtonLink({
   to,
   children,
+  "aria-label": label,
   ...look
-}: ButtonLook & { to: string; children: ReactNode }) {
+}: ButtonLook & { to: string; children: ReactNode; "aria-label"?: string }) {
   return (
-    <PageLink to={to} className={buttonClass(look)}>
+    <PageLink to={to} className={buttonClass(look)} aria-label={label}>
       {children}
     </PageLink>
   );

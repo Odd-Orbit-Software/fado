@@ -69,6 +69,7 @@ The owner delegated this selection to Claude on 2026-12-23.
 - A member answers an event with one button. The server sends a reminder two days before an event. A member can stop the emails about events.
 - Members tag people in photos. The info screen of a person collects those photos.
 - A walkthrough that shows how to use the site. A member can skip it and can run it again. It is one tour of seven steps. Each step opens a real page, and a bar at the bottom of the screen says what the page is for.
+- An admin looks after the members: the admin changes an email address, makes a second admin and removes an account. A member changes their own email address with a link to the new address.
 - A full export of the family's data.
 - An optional GEDCOM import. An install can also start empty.
 

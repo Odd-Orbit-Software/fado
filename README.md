@@ -27,7 +27,7 @@ The photo albums have these pages:
 - The share page gives a link and a password for guests. A guest is a person with no account.
 - A form makes an album, changes its name and its date, or removes it.
 
-Each member sees each album and can change each album. A member cannot move a photo to a different album and cannot change the order of the photos. A photo cannot name the people in it yet.
+Each member sees each album and can change each album. A member cannot move a photo to a different album and cannot change the order of the photos. A member can say who is in a photo.
 
 The stories are the family history. They have these pages:
 
@@ -42,7 +42,7 @@ The stories and the tree connect in these places:
 - The year control on the tree page shows the stories of the chosen year.
 - On a wide screen, the people of the paragraph that the member reads are in black. The other people of the story are grey.
 
-A story has one date, not a period. A story has no photos and no place yet. The stories have no curated reading order yet. An admin cannot lock a story.
+A story has one date, not a period. A story can have photos. It has no place yet. The stories have no curated reading order yet. An admin cannot lock a story.
 
 The events are the calendar of the family. They have these pages:
 
@@ -293,6 +293,17 @@ A member can share one album with people who have no account.
 - **After the answer:** the server sends the emails after it answers the member, so the form does not wait. A problem goes to the server log.
 - **Calendar file:** `/api/events/<id>/calendar.ics` gives an event as a calendar file for the calendar of a phone or a computer. Only a member gets it. An event with a start time is one hour long in the file.
 - **Cancel:** when a member cancels an event, the row and the answers stay. The form then shows a button that puts the event back.
+
+## Members
+
+`apps/server/src/features/family/router.ts` and `apps/server/src/features/auth/router.ts` have the procedures.
+
+- **A member sees:** the name and the role of each member. A member does not see an email address.
+- **An admin sees:** also the email address of each member. An admin opens a member to change the account.
+- **Own email address:** a member types a new address on the page "You". The site sends a link to the new address. The address changes when the member opens the link. The old address then gets one email that says so.
+- **Email address by an admin:** an admin can change the address of a member who cannot use the old address. The site sends no link. The login links to the old address stop.
+- **Admin:** an admin makes a member an admin, or an admin a member. The site always keeps one admin.
+- **Remove:** an admin removes the account of a different member. The sessions of that member stop. The photos, the stories and the changes of the member stay on the site with no name.
 
 ## GEDCOM files
 

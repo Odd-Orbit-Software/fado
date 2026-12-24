@@ -5,7 +5,8 @@ import { openAlbumId, useAlbumPage } from "../features/albums/AlbumPages.tsx";
 import { openEventId, useEventPage } from "../features/events/EventPages.tsx";
 import { homeEvents } from "../features/events/words.ts";
 import { birthdayLead, HomePage } from "../features/home/HomePage.tsx";
-import { MembersPage } from "../features/members/MembersPage.tsx";
+import { MemberPage } from "../features/members/MemberPage.tsx";
+import { type Member, MembersPage } from "../features/members/MembersPage.tsx";
 import { SettingsPage } from "../features/settings/SettingsPage.tsx";
 import { NoPage } from "../features/shell/LaterPage.tsx";
 import { Shell } from "../features/shell/Shell.tsx";
@@ -52,6 +53,7 @@ const PEOPLE = SAMPLE_TREE.people;
  * - `&state=new` shows a site with one member. `&state=full` shows the home page with sample events,
  *   photos and stories.
  * - `&page=/settings&role=admin&gedcom=checked` shows the answer of the site for a GEDCOM file.
+ * - `&page=/members/6&role=admin` shows what an admin can do for one member.
  * - `&tour=offer` shows the offer of the tour. `&tour=1` shows its first step, and so on.
  * - `&page=/events` shows the sample events, `&page=/events/e-peg` an event and
  *   `&page=/events/e-peg/edit` the form. `&events=none` shows a family with no events.
@@ -97,7 +99,17 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     eventMail: true,
     needsTour: false,
   };
-  const members = isNew ? MEMBERS.filter((member) => member.id === "7") : MEMBERS;
+  const shown = isNew ? MEMBERS.filter((member) => member.id === "7") : MEMBERS;
+  // Only an admin gets the email addresses, as on the real site.
+  const members: readonly Member[] =
+    account.role === "admin"
+      ? shown.map((member) => ({
+          ...member,
+          role: member.id === account.id ? "admin" : member.role,
+          email: `${member.name.toLowerCase().replace(/\s+/g, ".").replace("á", "a")}@example.com`,
+          joinedAt: "2026-11-02T10:00:00Z",
+        }))
+      : shown;
 
   const today = new Date(2027, 0, Number(query.get("day") ?? 8), Number(query.get("hour") ?? 19));
   const next = isNew ? null : nextBirthday(PEOPLE, 2027, 1, today.getDate());
@@ -282,12 +294,25 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
         account={account}
         onName={pretend}
         onPassword={() => pretend()}
+        onEmail={pretend}
         onEventMail={() => pretend()}
         onTour={() => changeTour(0, "/")}
         onSignOut={async () => {
           await pretend();
           location.assign("/?preview=login");
         }}
+      />
+    );
+  } else if (/^\/members\/[^/]+$/.test(path)) {
+    const member = members.find((one) => `/members/${one.id}` === path) ?? null;
+    title = member?.name ?? "Family members";
+    page = (
+      <MemberPage
+        member={member}
+        isMe={member?.id === account.id}
+        onEmail={pretend}
+        onRole={() => pretend()}
+        onRemove={() => pretend()}
       />
     );
   } else if (path === "/members") {

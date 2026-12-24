@@ -16,6 +16,7 @@ export function YouPage({
   account,
   onName,
   onPassword,
+  onEmail,
   onEventMail,
   onTour,
   onSignOut,
@@ -23,6 +24,8 @@ export function YouPage({
   account: Account;
   onName(name: string): Promise<void>;
   onPassword(password: string): Promise<void>;
+  /** Sends a link to a new email address. The address changes when the member uses the link. */
+  onEmail(email: string): Promise<void>;
   /** Starts or stops the emails about family events. */
   onEventMail(on: boolean): Promise<void>;
   /** Starts the tour of the site from its first step. */
@@ -31,6 +34,8 @@ export function YouPage({
 }) {
   const [name, setName] = useState(account.name);
   const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("");
+  const emailAction = useAction();
   const nameAction = useAction();
   const passwordAction = useAction();
   const mailAction = useAction();
@@ -45,6 +50,19 @@ export function YouPage({
       }
       await onName(name);
       return "Your name is saved.";
+    });
+  }
+
+  function sendEmailLink(event: FormEvent) {
+    event.preventDefault();
+    void emailAction.run(async () => {
+      const address = email.trim();
+      if (!/^\S+@\S+\.\S+$/.test(address)) {
+        throw new Error("Type your new email address.");
+      }
+      await onEmail(address);
+      setEmail("");
+      return `A link is on its way to ${address}. Open it to confirm the address. Until then you sign in as ${account.email}.`;
     });
   }
 
@@ -81,6 +99,28 @@ export function YouPage({
           {nameAction.message}
           <Button type="submit" busy={nameAction.busy}>
             {nameAction.busy ? "Saving…" : "Save the name"}
+          </Button>
+        </form>
+      </Section>
+
+      <Section title="Email address">
+        <form className={ui.stack} onSubmit={sendEmailLink} noValidate>
+          <Field
+            label="A new email address"
+            hint="The site sends a link to the new address. The address changes when you open the link."
+            name="new-email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            problemId={emailAction.problemId}
+          />
+          {emailAction.message}
+          <Button type="submit" quiet busy={emailAction.busy}>
+            {emailAction.busy ? "Sending…" : "Send the link"}
           </Button>
         </form>
       </Section>

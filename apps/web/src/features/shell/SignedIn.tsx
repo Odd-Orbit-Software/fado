@@ -10,6 +10,7 @@ import { albumLine } from "../albums/words.ts";
 import { isEventPath, openEventId, useEventPage } from "../events/EventPages.tsx";
 import { homeEvents } from "../events/words.ts";
 import { birthdayLead, HomePage } from "../home/HomePage.tsx";
+import { MemberPage } from "../members/MemberPage.tsx";
 import { MembersPage } from "../members/MembersPage.tsx";
 import { SettingsPage } from "../settings/SettingsPage.tsx";
 import { saveCrest } from "../setup/SetupScreen.tsx";
@@ -73,7 +74,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
   );
   const members = useQuery({
     ...api.family.members.queryOptions(),
-    enabled: isHome || path === "/members",
+    enabled: isHome || path.startsWith("/members"),
   });
   const invites = useQuery({ ...api.invite.listOpen.queryOptions(), enabled: path === "/members" });
   const tree = useQuery({
@@ -480,6 +481,9 @@ function Pages({ family, account }: { family: Family; account: Account }) {
           await ask(client.auth.setPassword.mutate({ password }));
           await refresh(api.auth.me.queryKey());
         }}
+        onEmail={async (email) => {
+          await ask(client.auth.requestEmailChange.mutate({ email }));
+        }}
         onEventMail={async (on) => {
           await ask(client.auth.setEventMail.mutate({ on }));
           await refresh(api.auth.me.queryKey());
@@ -510,6 +514,40 @@ function Pages({ family, account }: { family: Family; account: Account }) {
           await ask(client.invite.cancel.mutate({ id })).finally(() =>
             refresh(api.invite.listOpen.queryKey()),
           );
+        }}
+      />,
+    );
+  }
+
+  const memberId = /^\/members\/([^/]+)$/.exec(path)?.[1];
+  if (memberId !== undefined) {
+    if (account.role !== "admin") {
+      return frame("Family members", <NoPage />);
+    }
+    if (members.data === undefined) {
+      return frame("Family members", <p>{members.isError ? "Load the page again." : "\u00a0"}</p>);
+    }
+    const member = members.data.find((one) => one.id === memberId) ?? null;
+    const refreshMembers = () =>
+      Promise.all([refresh(api.family.members.queryKey()), refresh(api.auth.me.queryKey())]);
+    return frame(
+      member?.name ?? "Family members",
+      <MemberPage
+        key={memberId}
+        member={member}
+        isMe={memberId === account.id}
+        onEmail={async (email) => {
+          await ask(client.family.setEmail.mutate({ accountId: memberId, email }));
+          await refreshMembers();
+        }}
+        onRole={async (role) => {
+          await ask(client.family.setRole.mutate({ accountId: memberId, role }));
+          await refreshMembers();
+        }}
+        onRemove={async () => {
+          await ask(client.family.removeMember.mutate({ accountId: memberId }));
+          go("/members");
+          await refreshMembers();
         }}
       />,
     );

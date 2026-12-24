@@ -30,6 +30,25 @@ export function loginLinkMail(input: { to: string; siteName: string; url: string
   ]);
 }
 
+export function newEmailMail(input: { to: string; siteName: string; url: string }): Mail {
+  return buildMail(input.to, `Confirm your new email address for ${input.siteName}`, [
+    "Hello,",
+    `You asked to use this email address for ${input.siteName}. Use this link to confirm it:`,
+    input.url,
+    `The link works one time, for ${LOGIN_LINK_MINUTES} minutes. Your old address stays until you use the link.`,
+    "If you did not ask for this, you can ignore this email.",
+  ]);
+}
+
+export function emailChangedMail(input: { to: string; siteName: string; newEmail: string }): Mail {
+  return buildMail(input.to, `Your email address for ${input.siteName} changed`, [
+    "Hello,",
+    `The email address of your account on ${input.siteName} is now ${input.newEmail}.`,
+    "The site does not send emails to this address any more.",
+    "If you did not make this change, tell an admin of the family site.",
+  ]);
+}
+
 export function inviteMail(input: {
   to: string;
   siteName: string;
