@@ -22,6 +22,11 @@ export const accountSchema = z.object({
   eventMail: z.boolean(),
   /** False when the member does not want the weekly email about what is new. */
   digestMail: z.boolean(),
+  /** The contact details that the member gives to the family. Empty for none. */
+  phone: z.string(),
+  address: z.string(),
+  /** True when the other members can see the email address of the member. */
+  showEmail: z.boolean(),
   /** True for a member who did not take the tour of the site and did not stop it. */
   needsTour: z.boolean(),
 });
@@ -32,3 +37,25 @@ export const LOGIN_LINK_MINUTES = 20;
 
 /** An invite stays valid for this number of days. */
 export const INVITE_DAYS = 14;
+
+/** The contact details that a member gives to the family. Each part can be empty. */
+export const contactSchema = z.object({
+  phone: z
+    .string()
+    .trim()
+    .max(40)
+    .regex(/^[\d\s()+./-]*$/, "A phone number has only figures, spaces and the signs + ( ) - . /"),
+  /** The address, in a few lines. */
+  address: z
+    .string()
+    .max(400)
+    .transform((text) =>
+      text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line !== "")
+        .join("\n"),
+    ),
+  showEmail: z.boolean(),
+});
+export type Contact = z.infer<typeof contactSchema>;

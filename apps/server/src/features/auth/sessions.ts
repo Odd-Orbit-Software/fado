@@ -39,6 +39,9 @@ export function toAccount(row: AccountRow): Account {
     hasPassword: row.passwordHash !== null,
     eventMail: row.eventMail,
     digestMail: row.digestMail,
+    phone: row.phone,
+    address: row.address,
+    showEmail: row.showEmail,
     needsTour: row.tourDoneAt === null,
   };
 }

@@ -318,7 +318,8 @@ A member can share one album with people who have no account.
 
 `apps/server/src/features/family/router.ts` and `apps/server/src/features/auth/router.ts` have the procedures.
 
-- **A member sees:** the name and the role of each member. A member does not see an email address.
+- **A member sees:** the name and the role of each member, and the contact details that the member gives.
+- **Contact details:** on the page "You", a member gives a phone number and an address. The member can also show the email address to the family. Each part can stay empty. Only members see these details. A guest of a shared album does not see them.
 - **An admin sees:** also the email address of each member. An admin opens a member to change the account.
 - **Own email address:** a member types a new address on the page "You". The site sends a link to the new address. The address changes when the member opens the link. The old address then gets one email that says so.
 - **Email address by an admin:** an admin can change the address of a member who cannot use the old address. The site sends no link. The login links to the old address stop.

@@ -1,0 +1,19 @@
+/* A phone number or an email address in the list of members: a link in ink, easy to touch. */
+.contact {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: -0.5rem 0;
+  color: var(--ink);
+  font-variant-numeric: lining-nums;
+}
+
+.contact:hover {
+  color: var(--deep);
+}
+
+/* The address keeps the lines that the member typed. */
+.address {
+  margin-top: 0.25rem;
+  white-space: pre-line;
+}

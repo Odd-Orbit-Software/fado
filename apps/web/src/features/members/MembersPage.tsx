@@ -1,5 +1,6 @@
 import { type AccountRole, INVITE_DAYS } from "@app/shared";
 import { type FormEvent, useState } from "react";
+import { PageLink } from "../../lib/route.tsx";
 import {
   Button,
   ButtonLink,
@@ -11,15 +12,27 @@ import {
   useAction,
 } from "../../ui/ui.tsx";
 import { memberInitials } from "../shell/Shell.tsx";
+import styles from "./Members.module.css";
 
-/** A member of the site. Only an admin gets the email address and the day when the member joined. */
+/**
+ * A member of the site, with the contact details that the member gives to the family.
+ * The email address is there when the member shows it, and always for an admin.
+ * Only an admin gets the day when the member joined.
+ */
 export type Member = {
   id: string;
   name: string;
   role: AccountRole;
+  /** Empty when the member gave no phone number. */
+  phone: string;
+  /** The address in a few lines. Empty when the member gave no address. */
+  address: string;
   email?: string;
   joinedAt?: string | Date;
 };
+
+/** A phone number as a `tel:` address: the figures and the plus sign. */
+const phoneHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
 export type OpenInvite = {
   id: string;
@@ -72,12 +85,15 @@ function InviteRow({
 /** Who is on the site, who has an invite, and the form that invites a relative. */
 export function MembersPage({
   myId,
+  canManage,
   members,
   invites,
   onInvite,
   onCancel,
 }: {
   myId: string;
+  /** True for an admin, who can change the account of each member. */
+  canManage: boolean;
   /** Null while the server has not answered. */
   members: readonly Member[] | null;
   invites: readonly OpenInvite[] | null;
@@ -86,6 +102,7 @@ export function MembersPage({
 }) {
   const [email, setEmail] = useState("");
   const invite = useAction();
+  const mine = members?.find((member) => member.id === myId);
 
   function send(event: FormEvent) {
     event.preventDefault();
@@ -108,6 +125,12 @@ export function MembersPage({
           {members.length === 1
             ? "You are the only one here. Ask a relative to join."
             : `${members.length} are here. Ask a relative to join.`}
+        </p>
+      )}
+      {mine !== undefined && mine.phone === "" && mine.address === "" && (
+        <p className={ui.pageText}>
+          The list shows the phone number and the address of each member who gives them.{" "}
+          <PageLink to="/you">Add your contact details</PageLink>
         </p>
       )}
 
@@ -157,9 +180,25 @@ export function MembersPage({
                     {member.id === myId && " (you)"}
                   </b>
                   {member.role === "admin" && <span>Looks after the site</span>}
-                  {member.email !== undefined && <span>{member.email}</span>}
+                  {member.phone !== "" && (
+                    <span>
+                      <a className={styles.contact} href={phoneHref(member.phone)}>
+                        {member.phone}
+                      </a>
+                    </span>
+                  )}
+                  {member.email !== undefined && (
+                    <span>
+                      <a className={styles.contact} href={`mailto:${member.email}`}>
+                        {member.email}
+                      </a>
+                    </span>
+                  )}
+                  {member.address !== "" && (
+                    <span className={styles.address}>{member.address}</span>
+                  )}
                 </span>
-                {member.email !== undefined && (
+                {canManage && (
                   <ButtonLink
                     to={`/members/${member.id}`}
                     plain

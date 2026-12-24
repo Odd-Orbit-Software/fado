@@ -159,6 +159,8 @@ export function registerExportRoute(app: FastifyInstance, services: Services) {
         id: one.id,
         name: one.name,
         email: one.email,
+        phone: one.phone,
+        address: one.address,
         role: one.role,
         personId: one.personId,
         joinedAt: one.createdAt,

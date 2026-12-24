@@ -566,6 +566,13 @@ function Pages({ family, account }: { family: Family; account: Account }) {
         onEmail={async (email) => {
           await ask(client.auth.requestEmailChange.mutate({ email }));
         }}
+        onContact={async (contact) => {
+          await ask(client.auth.setContact.mutate(contact));
+          await Promise.all([
+            refresh(api.auth.me.queryKey()),
+            refresh(api.family.members.queryKey()),
+          ]);
+        }}
         onEventMail={async (on) => {
           await ask(client.auth.setEventMail.mutate({ on }));
           await refresh(api.auth.me.queryKey());
@@ -590,6 +597,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       "Family members",
       <MembersPage
         myId={account.id}
+        canManage={account.role === "admin"}
         members={members.data ?? null}
         invites={invites.data ?? null}
         onInvite={async (email) => {

@@ -3,6 +3,8 @@ export {
   type AccountRole,
   accountRoleSchema,
   accountSchema,
+  type Contact,
+  contactSchema,
   displayNameSchema,
   emailSchema,
   INVITE_DAYS,

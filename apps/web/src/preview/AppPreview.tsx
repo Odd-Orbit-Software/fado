@@ -68,15 +68,28 @@ const sampleComments = (on: CommentHome): CommentActions => ({
   remove: () => pretend(),
 });
 
-const MEMBERS = [
-  { id: "1", name: "Aoife McKinney", role: "member" },
-  { id: "2", name: "Brigid Walsh", role: "member" },
-  { id: "3", name: "Conor McKinney", role: "member" },
-  { id: "4", name: "Máire McKinney", role: "member" },
-  { id: "5", name: "Nora McKinney", role: "member" },
-  { id: "6", name: "Peg Daly", role: "member" },
-  { id: "7", name: "Seán McKinney", role: "admin" },
-] as const;
+const MEMBERS: readonly Member[] = [
+  { id: "1", name: "Aoife McKinney", role: "member", phone: "", address: "" },
+  {
+    id: "2",
+    name: "Brigid Walsh",
+    role: "member",
+    phone: "+353 87 555 0142",
+    address: "12 Sea Road\nGalway",
+    email: "brigid.walsh@example.com",
+  },
+  { id: "3", name: "Conor McKinney", role: "member", phone: "087 555 0117", address: "" },
+  { id: "4", name: "Máire McKinney", role: "member", phone: "", address: "" },
+  { id: "5", name: "Nora McKinney", role: "member", phone: "", address: "" },
+  {
+    id: "6",
+    name: "Peg Daly",
+    role: "member",
+    phone: "066 555 0193",
+    address: "4 Strand Street\nDingle\nCo. Kerry",
+  },
+  { id: "7", name: "Seán McKinney", role: "admin", phone: "", address: "" },
+];
 
 /** The people on the sample tree. The home page shows their birthdays. */
 const PEOPLE = SAMPLE_TREE.people;
@@ -95,6 +108,7 @@ const PEOPLE = SAMPLE_TREE.people;
  * - `&page=/events/calendar` shows the address of the family calendar. `&feed=none` shows none.
  * - `&page=/person/p-peg/couple/p-joe` shows the form for the facts of a couple.
  * - `&page=/you&install=ask` shows the button that puts the site on the device. `&install=done` shows no section.
+ * - `&page=/you&contact=set` shows the contact details of the member.
  * - `&tour=offer` shows the offer of the tour. `&tour=1` shows its first step, and so on.
  * - `&page=/events` shows the sample events, `&page=/events/e-peg` an event and
  *   `&page=/events/e-peg/edit` the form. `&events=none` shows a family with no events.
@@ -139,10 +153,18 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     hasPassword: query.get("password") === "set",
     eventMail: true,
     digestMail: true,
+    phone: query.get("contact") === "set" ? "087 555 0164" : "",
+    address: query.get("contact") === "set" ? "7 Main Street\nDingle\nCo. Kerry" : "",
+    showEmail: false,
     needsTour: false,
   };
-  const shown = isNew ? MEMBERS.filter((member) => member.id === "7") : MEMBERS;
-  // Only an admin gets the email addresses, as on the real site.
+  // A member sees their own contact details and their own email address in the list.
+  const shown = (isNew ? MEMBERS.filter((member) => member.id === "7") : MEMBERS).map((member) =>
+    member.id === account.id
+      ? { ...member, phone: account.phone, address: account.address, email: account.email }
+      : member,
+  );
+  // An admin gets each email address, as on the real site.
   const members: readonly Member[] =
     account.role === "admin"
       ? shown.map((member) => ({
@@ -364,6 +386,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
         onName={pretend}
         onPassword={() => pretend()}
         onEmail={pretend}
+        onContact={() => pretend()}
         onEventMail={() => pretend()}
         onDigestMail={() => pretend()}
         onTour={() => changeTour(0, "/")}
@@ -390,6 +413,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     page = (
       <MembersPage
         myId={account.id}
+        canManage={account.role === "admin"}
         members={members}
         invites={
           isNew

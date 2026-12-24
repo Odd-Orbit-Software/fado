@@ -13,7 +13,7 @@ describe("family.members", () => {
     expect((await t.browser().query("family.members")).status).toBe(401);
   });
 
-  it("gives each member's name and role, sorted by name, without the email address", async () => {
+  it("gives each member's name and role, sorted by name, without the email address of the others", async () => {
     const sean = await t.addAccount({ email: "sean@example.com", name: "Seán", role: "admin" });
     const nora = await t.addAccount({ email: "nora@example.com", name: "Nora" });
     const browser = t.browser();
@@ -23,9 +23,70 @@ describe("family.members", () => {
 
     expect(result.status).toBe(200);
     expect(result.data).toEqual([
-      { id: nora.id, name: "Nora", role: "member" },
-      { id: sean.id, name: "Seán", role: "admin" },
+      // A member sees their own address.
+      {
+        id: nora.id,
+        name: "Nora",
+        role: "member",
+        phone: "",
+        address: "",
+        email: "nora@example.com",
+      },
+      { id: sean.id, name: "Seán", role: "admin", phone: "", address: "" },
     ]);
+  });
+
+  it("shows the contact details that a member gives, and the email only when the member wants", async () => {
+    const sean = await t.addAccount({ email: "sean@example.com", name: "Seán" });
+    const nora = await t.addAccount({ email: "nora@example.com", name: "Nora" });
+    const seanBrowser = t.browser();
+    await seanBrowser.signInAs(sean.id);
+    const noraBrowser = t.browser();
+    await noraBrowser.signInAs(nora.id);
+    const seanFor = async () =>
+      (await noraBrowser.query("family.members")).data.find(
+        (one: { id: string }) => one.id === sean.id,
+      );
+
+    const set = await seanBrowser.mutate("auth.setContact", {
+      phone: "  +353 (87) 123-4567 ",
+      address: " 4 Strand Street \n\n  Dingle\nCo. Kerry  ",
+      showEmail: false,
+    });
+    expect(set.data).toMatchObject({
+      phone: "+353 (87) 123-4567",
+      address: "4 Strand Street\nDingle\nCo. Kerry",
+      showEmail: false,
+    });
+    expect(await seanFor()).toEqual({
+      id: sean.id,
+      name: "Seán",
+      role: "member",
+      phone: "+353 (87) 123-4567",
+      address: "4 Strand Street\nDingle\nCo. Kerry",
+    });
+    expect((await seanBrowser.query("auth.me")).data).toMatchObject({
+      phone: "+353 (87) 123-4567",
+    });
+
+    await seanBrowser.mutate("auth.setContact", { phone: "", address: "", showEmail: true });
+    expect(await seanFor()).toMatchObject({ phone: "", address: "", email: "sean@example.com" });
+
+    // Letters are not a phone number. A visitor has no contact details.
+    expect(
+      (
+        await seanBrowser.mutate("auth.setContact", {
+          phone: "call me",
+          address: "",
+          showEmail: false,
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (await t.browser().mutate("auth.setContact", { phone: "", address: "", showEmail: false }))
+        .status,
+    ).toBe(401);
+    expect((await t.browser().query("family.members")).status).toBe(401);
   });
 
   it("gives an admin the email addresses too", async () => {

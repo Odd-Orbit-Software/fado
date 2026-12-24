@@ -58,6 +58,12 @@ export const account = pgTable("account", {
   eventMail: boolean("event_mail").notNull().default(true),
   /** False when the member does not want the weekly email about what is new. */
   digestMail: boolean("digest_mail").notNull().default(true),
+  /** The phone number that the member gives to the family. Empty for none. */
+  phone: text("phone").notNull().default(""),
+  /** The home address that the member gives to the family, in a few lines. Empty for none. */
+  address: text("address").notNull().default(""),
+  /** True when the other members can see the email address of the member. */
+  showEmail: boolean("show_email").notNull().default(false),
   /**
    * The secret part of the address of the family calendar for this member.
    * A calendar program uses the address with no sign-in. Null when the member has no address.

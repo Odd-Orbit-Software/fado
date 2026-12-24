@@ -52,12 +52,19 @@ export const familyRouter = router({
         role: account.role,
         email: account.email,
         joinedAt: account.createdAt,
+        phone: account.phone,
+        address: account.address,
+        showEmail: account.showEmail,
       })
       .from(account)
       .orderBy(asc(account.name), asc(account.id));
-    return ctx.account.role === "admin"
-      ? rows
-      : rows.map(({ id, name, role }) => ({ id, name, role }));
+    const isAdmin = ctx.account.role === "admin";
+    // A member sees an email address only when its owner shows it. An admin sees each one.
+    return rows.map(({ email, joinedAt, showEmail, ...row }) => ({
+      ...row,
+      ...(isAdmin || showEmail || row.id === ctx.account.id ? { email } : {}),
+      ...(isAdmin ? { joinedAt } : {}),
+    }));
   }),
 
   /** Makes a member an admin, or an admin a member. The site always keeps one admin. */

@@ -80,6 +80,7 @@ The owner delegated this selection to Claude on 2026-12-23.
 - The family calendar in the calendar of a phone: each member gets a private address for a calendar program.
 - The facts of a couple: married or partners, the date of the wedding, and the date that the two parted.
 - The site on the home screen of a phone, with the crest as the icon.
+- Contact details: each member can give a phone number and an address, and can show the email address. The list of members is the address book of the family.
 - A full export of the family's data.
 - An optional GEDCOM import. An install can also start empty.
 

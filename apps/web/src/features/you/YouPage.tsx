@@ -1,4 +1,4 @@
-import type { Account } from "@app/shared";
+import type { Account, Contact } from "@app/shared";
 import { type FormEvent, useState } from "react";
 import type { Install } from "../../lib/install.ts";
 import {
@@ -8,6 +8,7 @@ import {
   GoRow,
   PageTitle,
   Section,
+  TextArea,
   uiStyles as ui,
   useAction,
 } from "../../ui/ui.tsx";
@@ -18,6 +19,7 @@ export function YouPage({
   onName,
   onPassword,
   onEmail,
+  onContact,
   onEventMail,
   onDigestMail,
   onTour,
@@ -29,6 +31,8 @@ export function YouPage({
   onPassword(password: string): Promise<void>;
   /** Sends a link to a new email address. The address changes when the member uses the link. */
   onEmail(email: string): Promise<void>;
+  /** Keeps the contact details that the member gives to the family. */
+  onContact(contact: Contact): Promise<void>;
   /** Starts or stops the emails about family events. */
   onEventMail(on: boolean): Promise<void>;
   /** Starts or stops the weekly email about what is new. */
@@ -50,6 +54,21 @@ export function YouPage({
   const digestAction = useAction();
   const [digestMail, setDigestMail] = useState(account.digestMail);
   const signOutAction = useAction();
+  const contactAction = useAction();
+  const [phone, setPhone] = useState(account.phone);
+  const [address, setAddress] = useState(account.address);
+  const [showEmail, setShowEmail] = useState(account.showEmail);
+
+  function saveContact(event: FormEvent) {
+    event.preventDefault();
+    void contactAction.run(async () => {
+      if (!/^[\d\s()+./-]*$/.test(phone)) {
+        throw new Error("Type the phone number with figures, for example 087 123 4567.");
+      }
+      await onContact({ phone, address, showEmail });
+      return "Your contact details are saved.";
+    });
+  }
   const installAction = useAction();
 
   function saveName(event: FormEvent) {
@@ -131,6 +150,43 @@ export function YouPage({
           {emailAction.message}
           <Button type="submit" quiet busy={emailAction.busy}>
             {emailAction.busy ? "Sending…" : "Send the link"}
+          </Button>
+        </form>
+      </Section>
+
+      <Section title="Contact details">
+        <form className={ui.stack} onSubmit={saveContact} noValidate>
+          <p className={ui.text}>
+            The members of the family see these details in the list of members. Nobody else sees
+            them. Each field can stay empty.
+          </p>
+          <Field
+            label="Phone number"
+            name="tel"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={40}
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+          />
+          <TextArea
+            label="Address"
+            name="address"
+            autoComplete="street-address"
+            rows={3}
+            maxLength={400}
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
+          />
+          <Check
+            label="Show my email address to the family"
+            checked={showEmail}
+            onChange={(event) => setShowEmail(event.target.checked)}
+          />
+          {contactAction.message}
+          <Button type="submit" quiet busy={contactAction.busy}>
+            {contactAction.busy ? "Saving…" : "Save the contact details"}
           </Button>
         </form>
       </Section>

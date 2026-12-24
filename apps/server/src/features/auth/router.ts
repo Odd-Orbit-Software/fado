@@ -1,5 +1,6 @@
 import {
   accountSchema,
+  contactSchema,
   displayNameSchema,
   emailSchema,
   LOGIN_LINK_MINUTES,
@@ -218,6 +219,15 @@ export const authRouter = router({
         .set({ digestMail: input.on })
         .where(eq(account.id, ctx.account.id));
       return toAccount({ ...ctx.account, digestMail: input.on });
+    }),
+
+  /** Keeps the contact details that the member gives to the family. */
+  setContact: memberProcedure
+    .input(contactSchema)
+    .output(accountSchema)
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.update(account).set(input).where(eq(account.id, ctx.account.id));
+      return toAccount({ ...ctx.account, ...input });
     }),
 
   /** Notes that the member finished or stopped the tour, so the site does not offer it again. */
