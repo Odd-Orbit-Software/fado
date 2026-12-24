@@ -85,6 +85,13 @@
       "when": 1798080663473,
       "tag": "0011_digest",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798081478520,
+      "tag": "0012_comments",
+      "breakpoints": true
     }
   ]
 }

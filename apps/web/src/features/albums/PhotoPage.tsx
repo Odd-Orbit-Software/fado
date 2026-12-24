@@ -1,6 +1,7 @@
 import { buildKinGraph, displayName, type TreeData } from "@app/shared";
 import { type FormEvent, useMemo, useRef, useState } from "react";
 import { Button, ButtonLink, Field, SelectField, uiStyles as ui, useAction } from "../../ui/ui.tsx";
+import { type CommentActions, Comments } from "../comments/Comments.tsx";
 import { PersonRow } from "../people/PersonRow.tsx";
 import { dayOf, kinWords, lifeYears } from "../people/words.ts";
 import styles from "./Albums.module.css";
@@ -21,6 +22,7 @@ export function PhotoPage({
   story,
   photoId,
   who,
+  comments,
   onCaption,
   onCover,
   onRemove,
@@ -30,6 +32,8 @@ export function PhotoPage({
   /** For a photo of a story: `album` then has the id, the title and the photos of the story. */
   story?: boolean;
   photoId: string;
+  /** The comments of a photo. The page has no comments without it. */
+  comments?: (photoId: string) => CommentActions;
   /** The tree, so the member can say who is in the photo. The page has no such section without it. */
   who?: {
     tree: TreeData;
@@ -124,6 +128,10 @@ export function PhotoPage({
           </form>
 
           {who !== undefined && <InPhoto key={photo.id} people={photo.people ?? []} who={who} />}
+
+          {comments !== undefined && (
+            <Comments key={`comments-${photo.id}`} about="photo" actions={comments(photo.id)} />
+          )}
 
           <div className={ui.stack}>
             {photo.createdAt !== undefined && (

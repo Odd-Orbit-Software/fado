@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useGo } from "../../lib/route.tsx";
 import { ButtonLink, PageTitle, uiStyles as ui } from "../../ui/ui.tsx";
 import { PhotoPage } from "../albums/PhotoPage.tsx";
+import type { CommentActions, CommentHome } from "../comments/Comments.tsx";
 import { StoriesPage } from "./StoriesPage.tsx";
 import { StoryForm } from "./StoryForm.tsx";
 import { StoryPage } from "./StoryPage.tsx";
@@ -36,6 +37,8 @@ export type StoryActions = {
   setPeople(photoId: string, people: string[]): Promise<void>;
   removePhoto(photoId: string): Promise<void>;
   restorePhoto(photoId: string): Promise<void>;
+  /** The comments of a story or of a photo of a story. */
+  comments(on: CommentHome): CommentActions;
 };
 
 function Wait({ title, text, back }: { title: string; text: string; back?: boolean }) {
@@ -175,6 +178,7 @@ export function useStoryPage({
             now,
             onPeople: (people) => actions.setPeople(photoId, people),
           }}
+          comments={(id) => actions.comments({ photoId: id })}
           onCaption={(caption) => actions.setCaption(photoId, caption)}
           onRemove={() => actions.removePhoto(photoId)}
           onRestore={() => actions.restorePhoto(photoId)}
@@ -197,6 +201,7 @@ export function useStoryPage({
         after={at === -1 ? null : (order[at + 1] ?? null)}
         onAddPhoto={(photo) => actions.addPhoto(story.id, photo)}
         onAdded={actions.refresh}
+        comments={actions.comments({ storyId: story.id })}
       />
     ),
   };

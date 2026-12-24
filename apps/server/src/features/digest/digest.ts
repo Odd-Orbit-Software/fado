@@ -1,6 +1,15 @@
 import { addDays, eventWhenWords } from "@app/shared";
 import { and, asc, count, eq, gt, gte, isNotNull, isNull, lt, lte, or } from "drizzle-orm";
-import { account, album, event, family, photo, story, treeChange } from "../../db/schema.ts";
+import {
+  account,
+  album,
+  comment,
+  event,
+  family,
+  photo,
+  story,
+  treeChange,
+} from "../../db/schema.ts";
 import { digestMail } from "../../mail/templates.ts";
 import type { Services } from "../../trpc/trpc.ts";
 
@@ -59,6 +68,61 @@ export async function newsOf(
       text: `${row.byName ?? "A member"} wrote the story “${row.title}”:`,
       url: `${site}/stories/${row.id}`,
     });
+  }
+
+  // The comments: one line for each member and each story or photo.
+  const comments = await db
+    .select({
+      by: comment.createdBy,
+      byName: account.name,
+      storyId: comment.storyId,
+      storyTitle: story.title,
+      photoId: comment.photoId,
+      photoAlbumId: photo.albumId,
+      photoStoryId: photo.storyId,
+      total: count(),
+    })
+    .from(comment)
+    .leftJoin(account, eq(account.id, comment.createdBy))
+    .leftJoin(story, eq(story.id, comment.storyId))
+    .leftJoin(photo, eq(photo.id, comment.photoId))
+    .where(
+      and(
+        gte(comment.createdAt, since),
+        lt(comment.createdAt, now),
+        or(
+          and(isNotNull(comment.storyId), isNull(story.removedAt)),
+          and(isNotNull(comment.photoId), isNull(photo.removedAt)),
+        ),
+      ),
+    )
+    .groupBy(
+      comment.createdBy,
+      account.name,
+      comment.storyId,
+      story.title,
+      comment.photoId,
+      photo.albumId,
+      photo.storyId,
+    );
+  for (const row of comments) {
+    const wrote = `${row.byName ?? "A member"} wrote ${many(row.total, "comment", "comments")}`;
+    news.push(
+      row.storyId !== null
+        ? {
+            by: row.by,
+            text: `${wrote} on the story “${row.storyTitle}”:`,
+            url: `${site}/stories/${row.storyId}`,
+          }
+        : {
+            by: row.by,
+            text: `${wrote} on a photo:`,
+            url:
+              row.photoAlbumId !== null
+                ? `${site}/photos/${row.photoAlbumId}/photo/${row.photoId}`
+                : `${site}/stories/${row.photoStoryId}/photo/${row.photoId}`,
+          },
+    );
   }
 
   const people = await db

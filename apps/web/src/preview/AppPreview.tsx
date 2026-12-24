@@ -9,6 +9,7 @@ import {
 import type { ReactNode } from "react";
 import crest from "../assets/plates/crest.png";
 import { openAlbumId, useAlbumPage } from "../features/albums/AlbumPages.tsx";
+import type { CommentActions, CommentHome } from "../features/comments/Comments.tsx";
 import { openEventId, useEventPage } from "../features/events/EventPages.tsx";
 import { homeEvents } from "../features/events/words.ts";
 import { birthdayLead, HomePage } from "../features/home/HomePage.tsx";
@@ -41,6 +42,31 @@ async function pretend(typed = "") {
     throw new Error("We could not reach the site. Try again.");
   }
 }
+
+/** The comments of the samples. The photo of the pier and the story of the regatta have some. */
+const sampleComments = (on: CommentHome): CommentActions => ({
+  list: async () =>
+    ("photoId" in on ? on.photoId === "f-pier" : on.storyId === "s-regatta")
+      ? [
+          {
+            id: "c1",
+            body: "That is the old pier, before the storm of 1982 took the end of it.",
+            byName: "Seán McKinney",
+            createdAt: "2026-12-29T10:00:00Z",
+            canRemove: false,
+          },
+          {
+            id: "c2",
+            body: "Mam always said that the boat was green that year, not blue.\nWho has the other photo?",
+            byName: "Nora McKinney",
+            createdAt: "2027-01-03T10:00:00Z",
+            canRemove: true,
+          },
+        ]
+      : [],
+  add: (body) => pretend(body),
+  remove: () => pretend(),
+});
 
 const MEMBERS = [
   { id: "1", name: "Aoife McKinney", role: "member" },
@@ -153,6 +179,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
       setPeople: () => pretend(),
       removePhoto: () => pretend(),
       restorePhoto: () => pretend(),
+      comments: sampleComments,
     },
   });
   const treePage = useTreePage({
@@ -236,6 +263,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
       setCover: () => pretend(),
       removePhoto: () => pretend(),
       restorePhoto: () => pretend(),
+      comments: sampleComments,
       share: () => pretend(),
       newPassword: () => pretend(),
       stopSharing: () => pretend(),

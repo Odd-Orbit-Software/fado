@@ -154,6 +154,11 @@
   margin-top: 1.25rem;
 }
 
+.comments {
+  max-width: 40rem;
+  margin-top: 2.75rem;
+}
+
 .foot {
   display: grid;
   gap: 1rem;
@@ -326,6 +331,7 @@
   .head,
   .text,
   .photos,
+  .comments,
   .foot {
     grid-column: 1;
   }
@@ -333,7 +339,7 @@
   .people {
     position: sticky;
     top: 2.5rem;
-    grid-row: 2 / span 3;
+    grid-row: 2 / span 4;
     grid-column: 2;
     max-height: calc(100svh - 5rem);
     margin-top: 2rem;

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { albumRouter, sharedRouter } from "../features/albums/router.ts";
 import { authRouter } from "../features/auth/router.ts";
 import { binRouter } from "../features/bin/router.ts";
+import { commentRouter } from "../features/comments/router.ts";
 import { eventRouter } from "../features/events/router.ts";
 import { familyRouter } from "../features/family/router.ts";
 import { inviteRouter } from "../features/invites/router.ts";
@@ -20,6 +21,7 @@ export const appRouter = router({
   album: albumRouter,
   auth: authRouter,
   bin: binRouter,
+  comment: commentRouter,
   event: eventRouter,
   family: familyRouter,
   invite: inviteRouter,

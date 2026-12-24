@@ -74,6 +74,7 @@ The owner delegated this selection to Claude on 2026-12-23.
 - One email each week tells a member what the other members put on the site. A member can stop it.
 - A member links two people who are on the tree, and joins two entries of the same person.
 - A search finds a name or a word in the people, the stories, the albums, the photos and the events.
+- Members write comments on photos and on stories.
 - A full export of the family's data.
 - An optional GEDCOM import. An install can also start empty.
 

@@ -92,6 +92,9 @@ describe("the weekly email", () => {
       tell: false,
     });
 
+    await sean.mutate("comment.add", { on: { storyId }, body: "I was there." });
+    await sean.mutate("comment.add", { on: { storyId }, body: "So was Mick." });
+
     // Not on a Saturday, and not in the night.
     expect(await sendDigest(services(), later(-1))).toBe(0);
     expect(await sendDigest(services(), later(0, -4))).toBe(0);
@@ -106,6 +109,7 @@ describe("the weekly email", () => {
     expect(all).toContain("Seán wrote the story “The hay shed”:");
     expect(all).toContain(`${t.config.publicUrl}/stories/${storyId}`);
     expect(all).toContain("Nora added 1 person to the family tree:");
+    expect(all).toContain("Seán wrote 2 comments on the story “The hay shed”:");
     expect(all).toContain("The family has these events in the next week.");
     expect(all).toContain("Dinner, ");
     expect(all).toContain(`${t.config.publicUrl}/you`);

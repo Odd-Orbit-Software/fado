@@ -7,6 +7,7 @@ import { BrowserRoutes, useGo, usePath } from "../../lib/route.tsx";
 import { saveFile, savePhoto, savePicture, sendGedcom } from "../../lib/upload.ts";
 import { isAlbumPath, openAlbumId, useAlbumPage } from "../albums/AlbumPages.tsx";
 import { albumLine } from "../albums/words.ts";
+import type { CommentActions, CommentHome } from "../comments/Comments.tsx";
 import { isEventPath, openEventId, useEventPage } from "../events/EventPages.tsx";
 import { homeEvents } from "../events/words.ts";
 import { birthdayLead, HomePage } from "../home/HomePage.tsx";
@@ -156,6 +157,16 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     await ask(request);
     await refreshAlbums();
   };
+  /** The comments of one photo or one story. */
+  const comments = (on: CommentHome): CommentActions => ({
+    list: () => ask(queryClient.fetchQuery({ ...api.comment.list.queryOptions(on), staleTime: 0 })),
+    add: async (body) => {
+      await ask(client.comment.add.mutate({ on, body }));
+    },
+    remove: async (id) => {
+      await ask(client.comment.remove.mutate({ id }));
+    },
+  });
   const albumPage = useAlbumPage({
     path,
     albums: albums.data ?? (albums.isError ? "problem" : "loading"),
@@ -197,6 +208,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       setCover: (id, photoId) => change(client.album.setCover.mutate({ id, photoId })),
       removePhoto: (photoId) => change(client.album.removePhoto.mutate({ photoId })),
       restorePhoto: (photoId) => change(client.album.restorePhoto.mutate({ photoId })),
+      comments,
       share: (id) => change(client.album.share.mutate({ id })),
       newPassword: (id) => change(client.album.newPassword.mutate({ id })),
       stopSharing: (id) => change(client.album.stopSharing.mutate({ id })),
@@ -252,6 +264,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
         changeStory(client.album.setPhotoPeople.mutate({ photoId, people })),
       removePhoto: (photoId) => changeStory(client.album.removePhoto.mutate({ photoId })),
       restorePhoto: (photoId) => changeStory(client.album.restorePhoto.mutate({ photoId })),
+      comments,
     },
   });
 

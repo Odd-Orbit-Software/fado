@@ -1,0 +1,66 @@
+/* The comments of the members on a photo or on a story. */
+.comments {
+  max-width: 40rem;
+}
+
+.none {
+  color: var(--soft);
+}
+
+.list {
+  border-top: 0.0625rem solid var(--line);
+}
+
+/* The initials, then the words, then the action of the member who wrote the comment. */
+.comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding: 0.875rem 0;
+  border-bottom: 0.0625rem solid var(--line);
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The name and the day at the left. The action of the member who wrote the comment at the right. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+/* The button keeps its height for a finger. It does not make the line taller. */
+.top button {
+  flex: none;
+  margin: -0.625rem 0;
+}
+
+.by b {
+  font-weight: 600;
+  word-spacing: 0.06em;
+}
+
+.by span {
+  margin-left: 0.375rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+/* A comment keeps the lines that the member typed. */
+.body {
+  margin-top: 0.125rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.form {
+  margin-top: 1.25rem;
+}
+
+.area {
+  min-height: 5.5rem;
+}

@@ -316,6 +316,15 @@ A member can share one album with people who have no account.
 - **Admin:** an admin makes a member an admin, or an admin a member. The site always keeps one admin.
 - **Remove:** an admin removes the account of a different member. The sessions of that member stop. The photos, the stories and the changes of the member stay on the site with no name.
 
+## Comments
+
+A member writes a comment on a photo or on a story. `apps/server/src/features/comments/router.ts` has the procedures.
+
+- **Text:** a comment is plain text of 2,000 characters at most. It keeps the lines that the member typed.
+- **Remove:** the member who wrote a comment removes it. An admin can remove each comment. The site does not keep a removed comment.
+- **Guests:** a guest of a shared album does not see the comments.
+- **Weekly email:** the weekly email says who wrote comments, and on which story or photo.
+
 ## Search
 
 The frame of each page has a link to the search. `apps/server/src/features/search/router.ts` has the one procedure.

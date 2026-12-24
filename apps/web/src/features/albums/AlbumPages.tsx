@@ -2,6 +2,7 @@ import type { TreeData } from "@app/shared";
 import type { ReactNode } from "react";
 import { useGo } from "../../lib/route.tsx";
 import { ButtonLink, PageTitle, uiStyles as ui } from "../../ui/ui.tsx";
+import type { CommentActions, CommentHome } from "../comments/Comments.tsx";
 import { AlbumForm } from "./AlbumForm.tsx";
 import { AlbumPage } from "./AlbumPage.tsx";
 import { AlbumsPage } from "./AlbumsPage.tsx";
@@ -38,6 +39,8 @@ export type AlbumActions = {
   share(albumId: string): Promise<void>;
   newPassword(albumId: string): Promise<void>;
   stopSharing(albumId: string): Promise<void>;
+  /** The comments of a photo. */
+  comments(on: CommentHome): CommentActions;
 };
 
 /** The page that shows while the site does not have the answer, or when the album does not exist. */
@@ -179,6 +182,7 @@ export function useAlbumPage({
                   onPeople: (people) => actions.setPeople(photoId, people),
                 },
               })}
+          comments={(one) => actions.comments({ photoId: one })}
           onCaption={(caption) => actions.setCaption(photoId, caption)}
           onCover={() => actions.setCover(id, photoId)}
           onRemove={() => actions.removePhoto(photoId)}

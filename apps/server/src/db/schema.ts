@@ -437,3 +437,25 @@ export const eventAnswer = pgTable(
   },
   (table) => [primaryKey({ columns: [table.eventId, table.accountId] })],
 );
+
+/**
+ * A comment of a member on a photo or on a story. It is on one of the two, never on both.
+ * A guest of a shared album does not see the comments.
+ */
+export const comment = pgTable(
+  "comment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    photoId: uuid("photo_id").references(() => photo.id, { onDelete: "cascade" }),
+    storyId: uuid("story_id").references(() => story.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    /** Null when the account does not exist any more. */
+    createdBy: uuid("created_by").references(() => account.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("comment_photo").on(table.photoId, table.createdAt),
+    index("comment_story").on(table.storyId, table.createdAt),
+    check("comment_one_home", sql`(${table.photoId} is null) <> (${table.storyId} is null)`),
+  ],
+);

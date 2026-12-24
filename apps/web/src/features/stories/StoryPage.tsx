@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PageLink } from "../../lib/route.tsx";
 import { ButtonLink, uiStyles as ui } from "../../ui/ui.tsx";
 import { PhotoGrid, useAddPhotos } from "../albums/Photos.tsx";
+import { type CommentActions, Comments } from "../comments/Comments.tsx";
 import { PersonRow } from "../people/PersonRow.tsx";
 import { dayOf, kinWords, lifeYears } from "../people/words.ts";
 import styles from "./Stories.module.css";
@@ -48,6 +49,7 @@ export function StoryPage({
   after,
   onAddPhoto,
   onAdded,
+  comments,
 }: {
   story: StoryView;
   tree: TreeData;
@@ -60,6 +62,8 @@ export function StoryPage({
   onAddPhoto(photo: File): Promise<void>;
   /** Gets the story again after the last photo. */
   onAdded(): Promise<void>;
+  /** The comments of the story. The page has no comments without it. */
+  comments?: CommentActions;
 }) {
   const add = useAddPhotos({ onAddPhoto, onAdded });
   const home = `/stories/${story.id}`;
@@ -175,6 +179,12 @@ export function StoryPage({
         <div className={styles.photosAdd}>{add.button(true)}</div>
         {add.message}
       </section>
+
+      {comments !== undefined && (
+        <div className={styles.comments}>
+          <Comments key={story.id} about="story" actions={comments} />
+        </div>
+      )}
 
       <footer className={styles.foot}>
         <p className={ui.note}>
