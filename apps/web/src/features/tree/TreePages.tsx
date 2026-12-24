@@ -14,10 +14,11 @@ import { PersonForm } from "../people/PersonForm.tsx";
 import type { PersonFileView } from "../people/PersonMedia.tsx";
 import { PersonPage } from "../people/PersonPage.tsx";
 import { firstName } from "../people/words.ts";
+import { AskPage, type StoryQuestion } from "../stories/AskPage.tsx";
 import type { StorySummary } from "../stories/words.ts";
 import { type TreeChange, TreePage } from "./TreePage.tsx";
 
-const PERSON = /^\/person\/([^/]+)(?:\/(edit|add\/(parent|partner|child)))?$/;
+const PERSON = /^\/person\/([^/]+)(?:\/(edit|add\/(parent|partner|child)|ask(?:\/(\d{4}))?))?$/;
 
 /** True for the address of a page of the tree. */
 export const isTreePath = (path: string) =>
@@ -72,6 +73,8 @@ export type TreeActions = {
   removePicture(personId: string): Promise<void>;
   addFile(personId: string, name: string, file: File): Promise<void>;
   removeFile(fileId: string): Promise<void>;
+  /** Asks a member for a story of a person. Gives the name of the member. */
+  askStory(personId: string, question: StoryQuestion): Promise<string>;
 };
 
 /** The page that shows when the site does not have the tree. */
@@ -99,9 +102,12 @@ export function useTreePage({
   files,
   photos,
   stories,
+  members,
   actions,
 }: {
   path: string;
+  /** The other members of the site, for a question to one of them. Null while the site gets them. */
+  members: readonly { id: string; name: string }[] | null;
   /** The stories of the family. An empty list while the site gets them. */
   stories: readonly StorySummary[];
   tree: TreeData | "loading" | "problem";
@@ -146,7 +152,7 @@ export function useTreePage({
     };
   }
 
-  const [, id = "", form, as] = PERSON.exec(path) ?? [];
+  const [, id = "", form, as, askYear] = PERSON.exec(path) ?? [];
   const person = tree.people.find((one) => one.id === id);
   const home = `/person/${id}`;
   if (person === undefined || form === undefined) {
@@ -169,6 +175,20 @@ export function useTreePage({
             removeFile: actions.removeFile,
           }}
           onSetMe={actions.setMe}
+        />
+      ),
+    };
+  }
+  if (form.startsWith("ask")) {
+    return {
+      title: `Ask for a story of ${firstName(person)}`,
+      page: (
+        <AskPage
+          key={path}
+          person={person}
+          year={askYear === undefined ? null : Number(askYear)}
+          members={members}
+          onAsk={(question) => actions.askStory(id, question)}
         />
       ),
     };

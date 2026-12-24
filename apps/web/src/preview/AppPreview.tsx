@@ -91,6 +91,7 @@ const PEOPLE = SAMPLE_TREE.people;
  * - `&page=/members/6&role=admin` shows what an admin can do for one member.
  * - `&page=/settings/removed&role=admin` shows the removed things. `&removed=none` shows none.
  * - `&page=/search&q=peg` shows the search with results. `&q=xyz` shows a search with none.
+ * - `&page=/person/p-peg/ask/1958` shows the form that asks a member for a story.
  * - `&tour=offer` shows the offer of the tour. `&tour=1` shows its first step, and so on.
  * - `&page=/events` shows the sample events, `&page=/events/e-peg` an event and
  *   `&page=/events/e-peg/edit` the form. `&events=none` shows a family with no events.
@@ -191,7 +192,12 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     changes: hasTree ? SAMPLE_CHANGES : [],
     files: path.startsWith("/person/p-peg") ? SAMPLE_FILES : [],
     photos: samplePhotosOf(/^\/person\/([^/]+)/.exec(path)?.[1] ?? ""),
+    members: members.filter((one) => one.id !== account.id),
     actions: {
+      askStory: (_id, question) =>
+        pretend(question.question).then(
+          () => members.find((one) => one.id === question.toAccountId)?.name ?? "The member",
+        ),
       setPicture: (_id, picture) => pretend(picture.name),
       removePicture: () => pretend(),
       addFile: (_id, name) => pretend(name),

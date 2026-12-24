@@ -68,6 +68,7 @@ const isInText = (body: string, name: string) =>
 export function StoryForm({
   story,
   withPersonId,
+  withYear,
   tree,
   viewerPersonId,
   now,
@@ -81,6 +82,8 @@ export function StoryForm({
   story: StoryView | null;
   /** A person who is in a new story from the start. */
   withPersonId?: string | undefined;
+  /** The year of a new story from the start, for example "1958". */
+  withYear?: string | undefined;
   tree: TreeData;
   viewerPersonId: string | null;
   now: Date;
@@ -95,13 +98,13 @@ export function StoryForm({
   const saved: Draft = useMemo(
     () => ({
       title: story?.title ?? "",
-      when: toParts(story?.date ?? null),
+      when: toParts(story?.date ?? withYear ?? null),
       body: story?.body ?? "",
       mentions: story?.mentions ?? [],
       alsoPeople: story?.alsoPeople ?? (withPersonId === undefined ? [] : [withPersonId]),
       ignoredNames: story?.ignoredNames ?? [],
     }),
-    [story, withPersonId],
+    [story, withPersonId, withYear],
   );
   // The form opens with the text that the member did not save, if the browser kept it.
   const [kept] = useState(() => readDraft(storyId));

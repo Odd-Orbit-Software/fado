@@ -191,3 +191,84 @@ describe("stories", () => {
     });
   });
 });
+
+describe("story.ask", () => {
+  it("sends a member an email with a link to the form for the story", async () => {
+    const pegId = (
+      await nora.mutate("tree.addPerson", {
+        fields: {
+          givenName: "Peg",
+          familyName: "Daly",
+          birthFamilyName: null,
+          knownAs: null,
+          sex: null,
+          birthDate: "1937",
+          birthPlace: null,
+          deathDate: null,
+          deathPlace: null,
+          isLiving: true,
+        },
+      })
+    ).data.id;
+    const seanId = (await nora.query("family.members")).data.find(
+      (one: { name: string }) => one.name === "Seán",
+    ).id;
+
+    const asked = await nora.mutate("story.ask", {
+      personId: pegId,
+      toAccountId: seanId,
+      year: 1958,
+      question: "  What happened at the regatta?\n\nWho rowed?  ",
+    });
+    expect(asked.data).toEqual({ sent: true, toName: "Seán" });
+    const mail = t.sent.at(-1);
+    expect(mail?.to).toBe("sean@example.com");
+    expect(mail?.subject).toBe("Nora asks you for a story of Peg Daly");
+    expect(mail?.text).toContain("Nora asks if you know a story of Peg Daly from 1958.");
+    expect(mail?.text).toContain("What happened at the regatta?\n\nWho rowed?");
+    expect(mail?.text).toContain(`${t.config.publicUrl}/stories/new/with/${pegId}/1958`);
+
+    // With no year and no question, the email is shorter.
+    await nora.mutate("story.ask", {
+      personId: pegId,
+      toAccountId: seanId,
+      year: null,
+      question: "",
+    });
+    expect(t.sent.at(-1)?.text).toContain("a story of Peg Daly.");
+    expect(t.sent.at(-1)?.text).not.toContain("Nora wrote:");
+    expect(t.sent.at(-1)?.text).toContain(`/stories/new/with/${pegId}\n`);
+
+    // A member cannot ask themself, a person who is not on the tree or a visitor.
+    const noraId = (await nora.query("auth.me")).data.id;
+    const sent = t.sent.length;
+    expect(
+      (
+        await nora.mutate("story.ask", {
+          personId: pegId,
+          toAccountId: noraId,
+          year: null,
+          question: "",
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await nora.mutate("story.ask", {
+          personId: PEG,
+          toAccountId: seanId,
+          year: null,
+          question: "",
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await t
+          .browser()
+          .mutate("story.ask", { personId: pegId, toAccountId: seanId, year: null, question: "" })
+      ).status,
+    ).toBe(401);
+    expect(t.sent).toHaveLength(sent);
+  });
+});

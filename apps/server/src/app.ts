@@ -43,6 +43,7 @@ export async function buildApp(options: AppOptions) {
       loginLinkByClient: new RateLimiter(10, FIFTEEN_MINUTES),
       passwordByClient: new RateLimiter(10, FIFTEEN_MINUTES),
       sharePasswordByClient: new RateLimiter(10, FIFTEEN_MINUTES),
+      askByAccount: new RateLimiter(20, 60 * 60 * 1000),
     },
   };
 

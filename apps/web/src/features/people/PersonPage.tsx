@@ -205,6 +205,11 @@ export function PersonPage({
               ) : (
                 <p className={ui.note}>The tree has no date in this year.</p>
               )}
+              <p className={styles.askYear}>
+                <ButtonLink to={`/person/${person.id}/ask/${year}`} plain>
+                  Ask a member for a story of {year}
+                </ButtonLink>
+              </p>
             </div>
           </>
         )}
@@ -263,9 +268,12 @@ export function PersonPage({
                 ))}
               </ul>
             )}
-            <p className={styles.afterList}>
+            <p className={`${ui.actions} ${styles.afterList}`}>
               <ButtonLink to={`/stories/new/with/${person.id}`} plain>
                 Write a story with {first}
+              </ButtonLink>
+              <ButtonLink to={`/person/${person.id}/ask`} plain>
+                Ask a member for a story
               </ButtonLink>
             </p>
           </Section>

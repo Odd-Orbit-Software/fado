@@ -1,12 +1,14 @@
-import { storyExcerpt, storyFieldsSchema, storyPeople } from "@app/shared";
+import { displayName, storyExcerpt, storyFieldsSchema, storyPeople } from "@app/shared";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import type { Database } from "../../db/client.ts";
-import { account, story, storyVersion } from "../../db/schema.ts";
+import { account, person, story, storyVersion } from "../../db/schema.ts";
+import { askStoryMail } from "../../mail/templates.ts";
 import { memberProcedure, router } from "../../trpc/trpc.ts";
 import { photosOf } from "../albums/router.ts";
+import { getSiteName } from "../family/site.ts";
 
 const idInput = z.object({ id: z.uuid() });
 const NO_STORY = new TRPCError({ code: "NOT_FOUND", message: "This story does not exist." });
@@ -39,6 +41,53 @@ const keepVersion = (db: Writer, row: typeof story.$inferSelect) =>
   });
 
 export const storyRouter = router({
+  /**
+   * Asks a member for a story of a person of the tree. The member gets an email with
+   * a link to the form for a story, with the person and the year in it.
+   */
+  ask: memberProcedure
+    .input(
+      z.object({
+        personId: z.uuid(),
+        toAccountId: z.uuid(),
+        year: z.number().int().min(1000).max(2200).nullable(),
+        question: z.string().trim().max(1000),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (input.toAccountId === ctx.account.id) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a different member." });
+      }
+      if (!ctx.limits.askByAccount.take(ctx.account.id)) {
+        throw new TRPCError({
+          code: "TOO_MANY_REQUESTS",
+          message: "You asked many members in a short time. Wait one hour, then try again.",
+        });
+      }
+      const [about] = await ctx.db.select().from(person).where(eq(person.id, input.personId));
+      const [to] = await ctx.db.select().from(account).where(eq(account.id, input.toAccountId));
+      if (about === undefined || to === undefined) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message:
+            about === undefined ? "This person is not on the tree." : "This member is not here.",
+        });
+      }
+      const year = input.year === null ? "" : `/${input.year}`;
+      await ctx.mailer.send(
+        askStoryMail({
+          to: to.email,
+          siteName: await getSiteName(ctx.db),
+          byName: ctx.account.name,
+          personName: displayName(about),
+          year: input.year,
+          question: input.question,
+          url: `${ctx.config.publicUrl}/stories/new/with/${about.id}${year}`,
+        }),
+      );
+      return { sent: true, toName: to.name };
+    }),
+
   /** Each story with the start of its text and its people. The pages put them in order. */
   list: memberProcedure.query(async ({ ctx }) => {
     const rows = await ctx.db

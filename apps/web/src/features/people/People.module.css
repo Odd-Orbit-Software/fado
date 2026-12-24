@@ -357,3 +357,8 @@
     font-size: 3.5rem;
   }
 }
+
+/* The link below the dates of the chosen year. */
+.askYear {
+  margin-top: 0.5rem;
+}

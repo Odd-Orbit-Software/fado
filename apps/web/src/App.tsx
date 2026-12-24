@@ -22,6 +22,45 @@ type Entry = { kind: (typeof ENTRY_PATHS)[keyof typeof ENTRY_PATHS]; token: stri
 /** Removes the token from the address bar and from the history. */
 const clearAddress = () => history.replaceState(null, "", "/");
 
+const WANTED_KEY = "wanted-page";
+const WANTED_MINUTES = 60;
+
+/**
+ * Notes the page that a visitor wanted when the site asked them to sign in.
+ * A link from an email, for example to an event, then opens after the sign-in,
+ * also when the sign-in link opens in a different tab.
+ */
+function keepWantedPage() {
+  const path = location.pathname;
+  try {
+    if (path === "/" || path in ENTRY_PATHS) {
+      return;
+    }
+    localStorage.setItem(WANTED_KEY, JSON.stringify({ path, at: Date.now() }));
+  } catch {
+    // The site works with no memory of the page.
+  }
+}
+
+/** Gives the page that the visitor wanted, one time. Null when the browser has none. */
+function takeWantedPage(): string | null {
+  try {
+    const kept = JSON.parse(localStorage.getItem(WANTED_KEY) ?? "null") as {
+      path?: unknown;
+      at?: unknown;
+    } | null;
+    localStorage.removeItem(WANTED_KEY);
+    const isFresh =
+      typeof kept?.at === "number" && Date.now() - kept.at < WANTED_MINUTES * 60 * 1000;
+    // Only a path of this site, never a different site.
+    return isFresh && typeof kept?.path === "string" && /^\/[^/\\]/.test(kept.path)
+      ? kept.path
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The token of a link. It is after the "#", so the browser does not send it to a server. */
 function takeEntry(): Entry | null {
   const kind = ENTRY_PATHS[location.pathname as keyof typeof ENTRY_PATHS];
@@ -75,7 +114,13 @@ function Site() {
     let current = true;
     client.auth.useLink
       .mutate({ token: linkToken })
-      .then(() => queryClient.invalidateQueries({ queryKey: api.auth.me.queryKey() }))
+      .then(() => {
+        const wanted = takeWantedPage();
+        if (wanted !== null) {
+          history.replaceState(null, "", wanted);
+        }
+        return queryClient.invalidateQueries({ queryKey: api.auth.me.queryKey() });
+      })
       .then(() => current && setLinkState("none"))
       .catch(() => current && setLinkState("failed"));
     return () => {
@@ -107,6 +152,20 @@ function Site() {
             : entry?.kind === "invite"
               ? "invite"
               : "login";
+
+  // The sign-in page is open: note the page that the visitor wanted.
+  // A member who is in does not need the note any more.
+  useEffect(() => {
+    if (view === "login") {
+      keepWantedPage();
+    } else if (view === "home") {
+      try {
+        localStorage.removeItem(WANTED_KEY);
+      } catch {
+        // No note was there.
+      }
+    }
+  }, [view]);
 
   // The token of an invite or of the setup must not stay in the address after its page closes.
   const entryIsOver =

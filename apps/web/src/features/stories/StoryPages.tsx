@@ -9,7 +9,7 @@ import { StoryForm } from "./StoryForm.tsx";
 import { StoryPage } from "./StoryPage.tsx";
 import { byTime, type StorySummary, type StoryView } from "./words.ts";
 
-const NEW = /^\/stories\/new(?:\/with\/([^/]+))?$/;
+const NEW = /^\/stories\/new(?:\/with\/([^/]+)(?:\/(\d{4}))?)?$/;
 const STORY = /^\/stories\/([^/]+)(?:\/(edit|photo\/([^/]+)))?$/;
 
 /** True for the address of a page of the stories. */
@@ -115,6 +115,7 @@ export function useStoryPage({
           key={path}
           story={null}
           withPersonId={withPersonId}
+          withYear={isNew[2]}
           tree={tree}
           viewerPersonId={viewerPersonId}
           now={now}

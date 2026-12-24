@@ -24,6 +24,8 @@ export type Services = {
     passwordByClient: RateLimiter;
     /** Password attempts of a guest for one shared album, for each client address. */
     sharePasswordByClient: RateLimiter;
+    /** Emails that ask a member for a story, for each account. */
+    askByAccount: RateLimiter;
   };
   /**
    * The secret that lets the first person make the first admin account.

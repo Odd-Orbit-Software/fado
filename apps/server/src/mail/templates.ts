@@ -158,3 +158,32 @@ export function digestMail(input: {
     input.settingsUrl,
   ]);
 }
+
+/** Asks a member for a story of a person of the tree. */
+export function askStoryMail(input: {
+  to: string;
+  siteName: string;
+  byName: string;
+  personName: string;
+  /** The year of the life that the member asks about. Null for no year. */
+  year: number | null;
+  /** What the member wants to know, in their words. Empty for no question. */
+  question: string;
+  /** The address of the form for the story. */
+  url: string;
+}): Mail {
+  const from = input.year === null ? "" : ` from ${input.year}`;
+  return buildMail(input.to, `${input.byName} asks you for a story of ${input.personName}`, [
+    "Hello,",
+    `${input.byName} asks if you know a story of ${input.personName}${from}.`,
+    ...(input.question === ""
+      ? []
+      : [
+          `${input.byName} wrote:`,
+          ...input.question.split(/\n\s*\n/).filter((part) => part.trim() !== ""),
+        ]),
+    "Write what you remember. A few lines are sufficient:",
+    input.url,
+    `You get this email because ${input.byName} chose you on ${input.siteName}.`,
+  ]);
+}

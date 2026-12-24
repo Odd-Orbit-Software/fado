@@ -77,7 +77,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
   );
   const members = useQuery({
     ...api.family.members.queryOptions(),
-    enabled: isHome || path.startsWith("/members"),
+    enabled: isHome || path.startsWith("/members") || /^\/person\/[^/]+\/ask/.test(path),
   });
   const removed = useQuery({
     ...api.bin.list.queryOptions(),
@@ -316,7 +316,11 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     changes: changes.data ?? null,
     files: files.data ?? null,
     photos: personPhotos.data ?? null,
+    members: members.data?.filter((one) => one.id !== account.id) ?? null,
     actions: {
+      async askStory(personId, question) {
+        return (await ask(client.story.ask.mutate({ personId, ...question }))).toName;
+      },
       async setPicture(id, picture) {
         await savePicture(id, picture);
         await refreshTree();

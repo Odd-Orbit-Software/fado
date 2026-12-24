@@ -316,6 +316,16 @@ A member can share one album with people who have no account.
 - **Admin:** an admin makes a member an admin, or an admin a member. The site always keeps one admin.
 - **Remove:** an admin removes the account of a different member. The sessions of that member stop. The photos, the stories and the changes of the member stay on the site with no name.
 
+## A question for a story
+
+A member can ask a second member for a story of a person. `story.ask` in `apps/server/src/features/stories/router.ts` sends the email.
+
+- **Where:** the page of a person has two links. One is below the chosen year of the trunk, and it asks about that year. The other is below the stories of the person.
+- **The form:** the member chooses a member, and can give a year and a question.
+- **The email:** it has the question and one link. The link opens the form for a story, with the person and the year in it.
+- **Sign-in:** if the member who gets the email is not signed in, the site notes the page of the link. After the sign-in, also in a different tab, that page opens. The note is good for 60 minutes. Each link from an email works this way.
+- **Limit:** one member can send 20 questions in one hour.
+
 ## Comments
 
 A member writes a comment on a photo or on a story. `apps/server/src/features/comments/router.ts` has the procedures.
