@@ -1,6 +1,13 @@
-import { type Account, birthdaysInMonth, dayOfDate, type Inks, nextBirthday } from "@app/shared";
+import {
+  type Account,
+  birthdaysInMonth,
+  dayOfDate,
+  displayName,
+  type Inks,
+  nextBirthday,
+} from "@app/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, client } from "../../api.ts";
 import { useInstall } from "../../lib/install.ts";
 import { toProblem } from "../../lib/problem.ts";
@@ -28,6 +35,7 @@ import { isStoryPath, openStoryId, useStoryPage } from "../stories/StoryPages.ts
 import { dayWords } from "../stories/words.ts";
 import { TourGuide, type TourState, tourSteps } from "../tour/Tour.tsx";
 import { isTreePath, openPersonId, useTreePage } from "../tree/TreePages.tsx";
+import { WhoPage } from "../you/WhoPage.tsx";
 import { YouPage } from "../you/YouPage.tsx";
 import { NoPage } from "./LaterPage.tsx";
 import { Shell } from "./Shell.tsx";
@@ -41,6 +49,24 @@ const ask = <T,>(request: Promise<T>) =>
   });
 
 const TOUR_KEY = "tour";
+const WHO_KEY = "who";
+
+/** True when this tab of the browser already asked the new member who they are on the tree. */
+function wasAskedWho() {
+  try {
+    return sessionStorage.getItem(WHO_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function keepAskedWho() {
+  try {
+    sessionStorage.setItem(WHO_KEY, "1");
+  } catch {
+    // The page keeps the fact itself until the member loads the site again.
+  }
+}
 
 /** The state of the tour that this tab of the browser keeps. Null when it keeps none. */
 function readTour(): TourState {
@@ -104,6 +130,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       isRecipePath(path) ||
       isEventPath(path) ||
       isAlbumPath(path) ||
+      path.startsWith("/you") ||
       tour !== null,
   });
   const events = useQuery({
@@ -445,6 +472,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     files: files.data ?? null,
     photos: personPhotos.data ?? null,
     members: members.data?.filter((one) => one.id !== account.id) ?? null,
+    memberName: account.name,
     actions: {
       async setCouple(personId, partnerId, facts) {
         await ask(client.tree.setCouple.mutate({ personId, partnerId, ...facts }));
@@ -526,6 +554,21 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     }
   }
   const me = tree.data?.viewerPersonId ?? null;
+  // A new member whose tree has people first says who they are. The site asks one time.
+  const askedWho = useRef(wasAskedWho());
+  const isNewAtHome =
+    path === "/" && tour === "offer" && account.needsTour && !askedWho.current && !tree.isError;
+  const mustAskWho =
+    isNewAtHome && tree.data !== undefined && me === null && tree.data.people.length > 0;
+  // The home page and the offer of the tour wait until the site knows if it must ask.
+  const waitsForWho = isNewAtHome && (tree.data === undefined || mustAskWho);
+  useEffect(() => {
+    if (mustAskWho) {
+      askedWho.current = true;
+      keepAskedWho();
+      go("/you/tree");
+    }
+  });
   const shownPerson = me ?? tree.data?.people[0]?.id ?? null;
   const steps = tourSteps({
     personPath: shownPerson === null ? null : `/person/${shownPerson}`,
@@ -539,7 +582,8 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       memberName={account.name}
       title={title}
       guide={
-        tour === null ? null : (
+        // The offer of the tour waits while the new member says who they are.
+        tour === null || waitsForWho || (tour === "offer" && path === "/you/tree") ? null : (
           <TourGuide state={tour} memberName={account.name} steps={steps} onState={changeTour} />
         )
       }
@@ -547,6 +591,10 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       {page}
     </Shell>
   );
+
+  if (waitsForWho) {
+    return frame("Home", <div aria-busy="true" />);
+  }
 
   if (isHome) {
     const today = new Date();
@@ -586,6 +634,7 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       <HomePage
         memberName={account.name}
         today={today}
+        needsWho={tree.data !== undefined && me === null}
         firstSteps={
           isAlone
             ? {
@@ -666,12 +715,36 @@ function Pages({ family, account }: { family: Family; account: Account }) {
     );
   }
 
+  if (path === "/you/tree") {
+    return frame(
+      "You on the tree",
+      <WhoPage
+        memberName={account.name}
+        tree={tree.data ?? (tree.isError ? "problem" : "loading")}
+        viewerPersonId={me}
+        now={new Date()}
+        onSetMe={async (personId) => {
+          await ask(client.tree.setMe.mutate({ personId }));
+          await refresh(api.tree.get.queryKey());
+        }}
+      />,
+    );
+  }
+
   if (path === "/you") {
+    const treePerson = tree.data?.people.find((one) => one.id === me);
     return frame(
       "You",
       <YouPage
         account={account}
         install={install}
+        treeName={
+          tree.data === undefined
+            ? undefined
+            : treePerson === undefined
+              ? null
+              : displayName(treePerson)
+        }
         onName={async (name) => {
           await ask(client.auth.setName.mutate({ name }));
           await Promise.all([

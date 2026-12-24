@@ -24,9 +24,12 @@ export function YouPage({
   onDigestMail,
   onTour,
   install,
+  treeName,
   onSignOut,
 }: {
   account: Account;
+  /** The name of the member on the tree. Null when the site does not know who the member is. */
+  treeName?: string | null | undefined;
   onName(name: string): Promise<void>;
   onPassword(password: string): Promise<void>;
   /** Sends a link to a new email address. The address changes when the member uses the link. */
@@ -273,6 +276,19 @@ export function YouPage({
 
       <Section title="The site">
         <ul className={ui.rows}>
+          {treeName !== undefined && (
+            <li>
+              <GoRow
+                to="/you/tree"
+                label="You on the tree"
+                text={
+                  treeName === null
+                    ? "The tree does not know who you are."
+                    : `You are ${treeName} on the tree.`
+                }
+              />
+            </li>
+          )}
           <li>
             <GoRow
               to="/members"

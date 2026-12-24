@@ -17,7 +17,8 @@ domain of the family.
   each person: a photo, the dates, the places, files, and the stories and
   photos that name the person. Each page shows how the person is related
   to you.
-  A member can link an account to a person on the tree. The site keeps a
+  After the first sign-in, a new member says which person of the tree
+  they are. The site keeps a
   history of each change to the tree, and a member can undo a change.
 - **Stories.** A story has a year and the people in it. A page of a person
   shows the stories along the years of a life. A story can have photos,

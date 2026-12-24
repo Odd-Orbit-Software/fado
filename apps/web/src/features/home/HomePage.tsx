@@ -118,6 +118,7 @@ export function HomePage({
   memberName,
   today,
   firstSteps,
+  needsWho = false,
   lead,
   events = [],
   birthdays,
@@ -128,6 +129,8 @@ export function HomePage({
 }: {
   memberName: string;
   today: Date;
+  /** True when the site does not know which person of the tree the member is. */
+  needsWho?: boolean;
   /** Null when the site has more than one member. */
   firstSteps: FirstSteps | null;
   /** Null when the family has no event and no birthday to come. */
@@ -145,7 +148,13 @@ export function HomePage({
   memberCount: number | null;
 }) {
   const month = monthName(today);
+  const who = {
+    to: "/you/tree",
+    label: "Say who you are on the tree",
+    text: "The tree then shows each person as your relative.",
+  };
   const steps = [
+    ...(needsWho ? [who] : []),
     { to: "/members", label: "Invite a relative", text: "They get an email with a link." },
     ...(firstSteps?.addCrest
       ? [{ to: "/settings", label: "Add the family crest", text: "It gives the site its colours." }]
@@ -206,6 +215,15 @@ export function HomePage({
 
       <div className={styles.columns}>
         <div>
+          {firstSteps === null && needsWho && (
+            <Section title="You and the tree">
+              <ul className={`${ui.rows} ${styles.steps}`}>
+                <li>
+                  <GoRow {...who} />
+                </li>
+              </ul>
+            </Section>
+          )}
           {firstSteps !== null && (
             <Section title="First steps">
               <p className={ui.text}>You are the first one here. Bring the family in.</p>

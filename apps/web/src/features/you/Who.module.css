@@ -1,0 +1,24 @@
+/* The page "Who are you on the tree?": a person and one button in each row. */
+.people > li {
+  justify-content: space-between;
+  padding: 0.25rem 0;
+}
+
+/* The button stays on one line. The words of the person take the other room. */
+.act {
+  flex: none;
+  white-space: nowrap;
+}
+
+.people > li > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.none {
+  margin-top: 1rem;
+}
+
+.later {
+  margin-top: 2rem;
+}

@@ -149,6 +149,20 @@ A member can share one album with people who have no account.
 - **Admin:** an admin makes a member an admin, or an admin a member. The site always keeps one admin.
 - **Remove:** an admin removes the account of a different member. The sessions of that member stop. The photos, the stories and the changes of the member stay on the site with no name.
 
+## A member on the tree
+
+An account and a person of the tree are two things. A member says which person they are. `account.person_id` keeps the answer, and `tree.setMe` in `apps/server/src/features/tree/router.ts` changes it. The page is `/you/tree`, in `apps/web/src/features/you/WhoPage.tsx`.
+
+- **What the link does:** the site shows each person as a relative of the member, for example "Your grandmother". The drawing has a heavy line down to the member. The form for a story knows who "Mam" and "Granny" are.
+- **A new member:** after the first sign-in, the site opens `/you/tree` before the home page. It does this one time, and only if the tree has people. The offer of the tour comes after the answer.
+- **People with your name:** the page lists the living people of the tree who have the first name and the family name of the account. The family name at birth and the name that the family uses also count. If no person has the two names, the page lists the people with the first name.
+- **Two people with one name:** each row has the year of birth and the first names of the parents.
+- **A different person:** the member types a name, and the page lists the living people with that name. Accents and capital letters do not count.
+- **Not on the tree:** the button "Add yourself to the tree" opens `/tree/add/me`. The form has the names of the account in it. The site adds the person and links the member to that person.
+- **Later:** the member can leave the page. The home page, the tree page and the page "You" then have a link to it. The page of each person also has the button "This is me".
+- **Change:** on `/you/tree`, a member who has a link sees the person and the button "This is not me".
+- **No check:** the site does not check the answer. Two members can say that they are the same person.
+
 ## Recipes
 
 A recipe is a thing of its own, not a story. `packages/shared/src/recipe.ts` has the format. `apps/server/src/features/recipes` has the API. `apps/web/src/features/recipes` has the pages.
@@ -279,7 +293,7 @@ GEDCOM is the file format that programs for genealogy use to give a family tree 
 
 - **Steps:** each step opens one real page. The pages are the home page, the tree, the page of a person, the photos, the stories, the events and the page "You".
 - **Person:** the page of a person is the page of the member. If the tree does not know the member, it is the first person of the tree. If the tree is empty, the tour has no such step.
-- **Offer:** the server keeps the time when a member finished or stopped the tour, in `account.tour_done_at`. A member who has no such time gets the offer after sign-in.
+- **Offer:** the server keeps the time when a member finished or stopped the tour, in `account.tour_done_at`. A member who has no such time gets the offer after sign-in. The offer waits while a new member is on the page `/you/tree`.
 - **Open step:** the tab of the browser keeps the open step in its session storage. Thus a reload keeps the step, and a new visit starts with no open tour.
 - **To add a step:** add an entry to `tourSteps`. Keep its text at 100 characters or fewer, because the guide must stay small on a phone. A test makes sure of that limit.
 

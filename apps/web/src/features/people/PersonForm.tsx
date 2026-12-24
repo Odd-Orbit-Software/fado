@@ -24,7 +24,8 @@ import { type CoupleFacts, coupleWords } from "./CouplePage.tsx";
 import { firstName, lifeYears } from "./words.ts";
 
 export type PersonFormJob =
-  | { do: "add" }
+  /** `me` are the names of the member, when the member adds their own entry. */
+  | { do: "add"; me?: { givenName: string; familyName: string } }
   /** `partners` are the partners of `of`: one of them can be the other parent of a new child. */
   | {
       do: "addTo";
@@ -75,8 +76,9 @@ export function PersonForm({
   onRemove?: (() => Promise<void>) | undefined;
 }) {
   const before = job.do === "change" ? job.person : null;
-  const [givenName, setGivenName] = useState(before?.givenName ?? "");
-  const [familyName, setFamilyName] = useState(before?.familyName ?? "");
+  const me = job.do === "add" ? job.me : undefined;
+  const [givenName, setGivenName] = useState(before?.givenName ?? me?.givenName ?? "");
+  const [familyName, setFamilyName] = useState(before?.familyName ?? me?.familyName ?? "");
   const [birthFamilyName, setBirthFamilyName] = useState(before?.birthFamilyName ?? "");
   const [knownAs, setKnownAs] = useState(before?.knownAs ?? "");
   const [sex, setSex] = useState<string>(before?.sex ?? "");
@@ -105,7 +107,9 @@ export function PersonForm({
   const ofName = job.do === "addTo" ? firstName(job.of) : "";
   const title =
     job.do === "add"
-      ? "Add a person"
+      ? me !== undefined
+        ? "Add yourself to the tree"
+        : "Add a person"
       : job.do === "change"
         ? `Change the facts of ${firstName(job.person)}`
         : `Add a ${job.as} of ${ofName}`;
@@ -176,7 +180,9 @@ export function PersonForm({
           ? "Change what is not correct, then save."
           : linked !== undefined
             ? `${firstName(linked)} is on the tree. The site only adds the link to ${ofName}.`
-            : "Only the first name is necessary. You can add the other facts later."}
+            : me !== undefined
+              ? "Only your first name is necessary. You can add the other facts later. The tree then knows that this person is you."
+              : "Only the first name is necessary. You can add the other facts later."}
       </p>
 
       <form className={ui.stack} onSubmit={submit} noValidate style={{ marginTop: "1.75rem" }}>
@@ -243,11 +249,13 @@ export function PersonForm({
               autoComplete="off"
             />
 
-            <Check
-              label="This person died"
-              checked={hasDied}
-              onChange={(event) => setHasDied(event.target.checked)}
-            />
+            {me === undefined && (
+              <Check
+                label="This person died"
+                checked={hasDied}
+                onChange={(event) => setHasDied(event.target.checked)}
+              />
+            )}
             {hasDied && (
               <>
                 <DateFields legend="Date of death" value={died} onChange={setDied} />

@@ -17,6 +17,7 @@ import { PersonPage } from "../people/PersonPage.tsx";
 import { firstName } from "../people/words.ts";
 import { AskPage, type StoryQuestion } from "../stories/AskPage.tsx";
 import type { StorySummary } from "../stories/words.ts";
+import { namesOf } from "../you/who.ts";
 import { type TreeChange, TreePage } from "./TreePage.tsx";
 
 const PERSON =
@@ -30,6 +31,7 @@ export const isTreePath = (path: string) =>
   path === "/tree" ||
   path === "/tree/list" ||
   path === "/tree/add" ||
+  path === "/tree/add/me" ||
   FROM.test(path) ||
   PERSON.test(path);
 
@@ -136,9 +138,12 @@ export function useTreePage({
   stories,
   recipes = [],
   members,
+  memberName = "",
   actions,
 }: {
   path: string;
+  /** The name of the member, for the form where the member adds their own entry. */
+  memberName?: string;
   /** The recipes of the family. An empty list while the site gets them. */
   recipes?: readonly { id: string; title: string; personId: string | null; serves: string }[];
   /** The other members of the site, for a question to one of them. Null while the site gets them. */
@@ -193,6 +198,24 @@ export function useTreePage({
     return {
       title: "Add a person",
       page: <PersonForm key={path} job={{ do: "add" }} backTo="/tree" onSave={add} />,
+    };
+  }
+  if (path === "/tree/add/me") {
+    return {
+      title: "Add yourself to the tree",
+      page: (
+        <PersonForm
+          key={path}
+          job={{ do: "add", me: namesOf(memberName) }}
+          backTo="/you/tree"
+          onSave={async (fields) => {
+            // The new person is the member.
+            const id = await actions.addPerson(fields, undefined);
+            await actions.setMe(id);
+            go(`/person/${id}`);
+          }}
+        />
+      ),
     };
   }
 

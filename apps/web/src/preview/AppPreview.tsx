@@ -24,6 +24,7 @@ import { Shell } from "../features/shell/Shell.tsx";
 import { openStoryId, useStoryPage } from "../features/stories/StoryPages.tsx";
 import { TourGuide, type TourState, tourSteps } from "../features/tour/Tour.tsx";
 import { useTreePage } from "../features/tree/TreePages.tsx";
+import { WhoPage } from "../features/you/WhoPage.tsx";
 import { YouPage } from "../features/you/YouPage.tsx";
 import { FixedRoutes } from "../lib/route.tsx";
 import { SAMPLE_ALBUM_LIST, SAMPLE_ALBUMS, samplePhotosOf } from "./sampleAlbums.ts";
@@ -278,6 +279,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
   const treePage = useTreePage({
     path,
     tree: sampleTree,
+    memberName: account.name,
     viewerPersonId,
     stories,
     recipes,
@@ -406,6 +408,7 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     <HomePage
       memberName={account.name}
       today={today}
+      needsWho={hasTree && viewerPersonId === null}
       firstSteps={isNew ? { addCrest: crestUrl === null, setPassword: !account.hasPassword } : null}
       lead={home.lead}
       events={home.rows}
@@ -448,11 +451,23 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     />
   );
 
-  if (path === "/you") {
+  if (path === "/you/tree") {
+    title = "You on the tree";
+    page = (
+      <WhoPage
+        memberName={query.get("name") ?? account.name}
+        tree={sampleTree}
+        viewerPersonId={viewerPersonId}
+        now={today}
+        onSetMe={() => pretend()}
+      />
+    );
+  } else if (path === "/you") {
     title = "You";
     page = (
       <YouPage
         account={account}
+        treeName={viewerPersonId === null ? null : "Nora McKinney"}
         install={{
           isInstalled: query.get("install") === "done",
           canAsk: query.get("install") === "ask",

@@ -446,6 +446,14 @@ The tree page has two views. The first view is the drawing. The second view is t
 - **The answers of the family:** three lists: "Going", "Not going" and "No answer". Each has its number in Soft Grey and the names as one sentence.
 - **The form:** one column, 34rem wide at most. The day and the time use the date control and the time control of the browser, because a phone then shows its own picker.
 
+### The page "Who are you on the tree?"
+
+- One column, 34rem wide at most. The title is a question. One sentence below it says what the answer does.
+- **A person:** a row with the trunk mark, the name, and one line in Soft Grey with the year of birth and the parents. The quiet button "This is me" is at the right of the row and stays on one line. A fine line is between two rows.
+- **The sections:** "People with your name", then one field to find a different person, then "You are not on the tree" with one quiet button. The plain link "Do this later" is last.
+- The page has no filled button. Each answer is as good as the others.
+- **A new member:** the page opens before the home page. The guide of the tour is not on the screen until the member answers or leaves the page.
+
 ### The guide of the tour
 
 - The tour is a guide and not a layer. It is a bar at the bottom of the screen with a black line, 0.125rem, above it. The page above it stays in full colour and stays in use. No part of the page gets a dark cover, a bubble or an arrow.

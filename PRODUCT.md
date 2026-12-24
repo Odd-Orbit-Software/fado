@@ -61,6 +61,7 @@ The owner delegated this selection to Claude on 2026-12-23.
 - Accounts and invites. Any member can invite another family member. An account needs an email and a name. A picture is optional.
 - Login by email link. The member types an email address and Fado sends a login link. A member can also set a password in the account settings.
 - A login page that shows the family crest.
+- A new member says which person of the tree they are, directly after the first sign-in. The site lists the people with the name of the member. A member who is not on the tree adds their own entry.
 - Photo albums. All members see all albums. A member can share one album with guests through a link and a password.
 - A family tree. The tree page shows the family as a drawing, with lines between partners and from parents to children. Each person on the tree opens an info screen with a picture, files and facts.
 - Stories that make the family history. Each member can add photos to a story.

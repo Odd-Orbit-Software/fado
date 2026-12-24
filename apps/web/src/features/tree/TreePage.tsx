@@ -211,7 +211,12 @@ export function TreePage({
           The tree has no people yet. Start with yourself, then add your parents and your children.
         </p>
         <p className={ui.pageText}>
-          <ButtonLink to="/tree/add">Add the first person</ButtonLink>
+          <ButtonLink to="/tree/add/me">Add yourself to the tree</ButtonLink>
+        </p>
+        <p className={ui.pageText}>
+          <PageLink className={ui.plain} to="/tree/add" mark={false}>
+            Add a different person first
+          </PageLink>
         </p>
         <p className={ui.pageText}>
           Does the family have a tree in a different program? An admin can add it as a GEDCOM file
@@ -342,8 +347,10 @@ export function TreePage({
           </p>
           {viewerPersonId === null && (
             <p className={ui.pageText}>
-              The tree does not know who you are. Open your own page and choose “This is me”. Then
-              the tree shows each person as your relative.
+              The tree does not know who you are.{" "}
+              <PageLink className={ui.plain} to="/you/tree" mark={false}>
+                Say who you are on the tree
+              </PageLink>
             </p>
           )}
         </div>
