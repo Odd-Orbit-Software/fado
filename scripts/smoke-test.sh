@@ -107,16 +107,24 @@ compose run --rm -T backup once
 list="$(compose run --rm -T backup list)"
 file="$(grep '^family-site-.*\.tar\.enc$' <<< "$list" | tail -1)"
 [ -n "$file" ] || fail "The backup made no file."
+# The damage: the data goes, and the database gets a table that the backup does not have.
 sql "delete from family" > /dev/null
-compose exec -T app sh -c 'rm -rf /data/media/test'
+sql "create table later_table (id integer)" > /dev/null
+compose exec -T app sh -c 'rm -rf /data/media/test && mkdir /data/media/later && echo x > /data/media/later/file.txt'
 compose stop app > /dev/null
 if echo "no" | compose run --rm -T backup restore "$file" > /dev/null 2>&1; then
   fail "The restore did not wait for the word \"restore\"."
 fi
 compose run --rm -T backup restore --yes "$file"
-compose start app > /dev/null
+compose up -d --no-build --wait --wait-timeout 120 app > /dev/null 2>&1 || fail "The app did not start after the restore."
 [ "$(sql "select name from family")" = "The Smoke Family" ] || fail "The database did not come back."
+[ "$(sql "select count(*) from pg_tables where tablename = 'later_table'")" = "0" ] ||
+  fail "The restore kept a table that is not in the backup."
 [ "$(compose exec -T app cat /data/media/test/file.txt)" = "kept" ] || fail "The media did not come back."
+compose exec -T app sh -c '[ ! -e /data/media/later ] && [ ! -e /data/media/.restore ]' ||
+  fail "The restore kept media that is not in the backup."
+health="$(curl -fsS "$url/api/trpc/health")"
+grep -q '"status":"ok"' <<< "$health" || fail "The health answer after the restore is: $health"
 compose exec -T app sh -c 'touch /data/media/test/x && rm /data/media/test/x' ||
   fail "The app cannot write to the media after the restore."
 echo "ok"

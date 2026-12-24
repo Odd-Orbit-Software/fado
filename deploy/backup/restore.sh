@@ -63,14 +63,30 @@ if [ ! -f "$work/database.dump" ] || [ ! -f "$work/media.tar" ]; then
   exit 2
 fi
 
+# The dump becomes SQL text first. A bad dump stops here, before a change to the site.
+pg_restore --no-owner --no-acl -f "$work/database.sql" "$work/database.dump"
+tar -tf "$work/media.tar" > /dev/null
+
 log "Database"
-# All tables go, then the tables of the backup come back in one transaction.
-pg_restore --clean --if-exists --no-owner --single-transaction --exit-on-error \
-  --dbname="$DATABASE_URL" "$work/database.dump"
+# All tables of the site go, and the tables of the backup come in their place.
+# One transaction does the two steps: if a step fails, the site keeps what it has.
+# The schema "drizzle" has the list of the database changes that the app applied.
+psql -X -q -v ON_ERROR_STOP=1 --single-transaction \
+  -c 'SET client_min_messages = warning' \
+  -c 'DROP SCHEMA IF EXISTS drizzle CASCADE' \
+  -c 'DROP SCHEMA IF EXISTS public CASCADE' \
+  -c 'CREATE SCHEMA public' \
+  -f "$work/database.sql" \
+  "$DATABASE_URL" > /dev/null
 
 log "Media"
+# The files of the backup go to a new folder first. Then they replace the files of the site.
 mkdir -p "$media_dir"
-find "$media_dir" -mindepth 1 -delete
-tar -xf "$work/media.tar" -C "$media_dir"
+rm -rf "$media_dir/.restore"
+mkdir "$media_dir/.restore"
+tar -xf "$work/media.tar" -C "$media_dir/.restore"
+find "$media_dir" -mindepth 1 -maxdepth 1 ! -name .restore -exec rm -rf {} +
+find "$media_dir/.restore" -mindepth 1 -maxdepth 1 -exec mv {} "$media_dir/" \;
+rmdir "$media_dir/.restore"
 
 log "The restore is complete. Start the app again."
