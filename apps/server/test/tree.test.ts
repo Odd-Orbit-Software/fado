@@ -331,3 +331,148 @@ describe("tree.setMe", () => {
     expect((await nora.query("auth.me")).data).toMatchObject({ id: noraAccountId });
   });
 });
+
+describe("tree.linkPerson", () => {
+  it("joins two people who are on the tree, as one action", async () => {
+    const peg = await add("Peg");
+    const mick = await add("Mick");
+    const sean = await add("Seán");
+    await nora.mutate("tree.linkPerson", {
+      personId: mick,
+      relation: { as: "partner", of: peg, kind: "married" },
+    });
+    const linked = await nora.mutate("tree.linkPerson", {
+      personId: sean,
+      relation: { as: "child", of: peg, kind: "birth", otherParent: mick },
+    });
+    const now = await tree();
+    expect(now.partnerships).toMatchObject([{ kind: "married" }]);
+    expect(now.parentLinks).toHaveLength(2);
+    const history = (await nora.query("tree.history")).data;
+    expect(history[0].summary).toBe("made Seán Kelly a child of Peg Kelly");
+
+    // The same link a second time is a problem, and so is a loop.
+    const again = await nora.mutate("tree.linkPerson", {
+      personId: peg,
+      relation: { as: "parent", of: sean, kind: "birth" },
+    });
+    expect(again.status).toBe(409);
+    const loop = await nora.mutate("tree.linkPerson", {
+      personId: sean,
+      relation: { as: "parent", of: peg, kind: "birth" },
+    });
+    expect(loop.status).toBe(400);
+
+    await nora.mutate("tree.undo", { actionId: linked.data.actionId });
+    expect((await tree()).parentLinks).toEqual([]);
+  });
+});
+
+describe("tree.mergePeople", () => {
+  it("joins two entries of one person, and one undo makes two entries again", async () => {
+    // The first entry of Peg has a husband and a son. The second entry has her parents and a daughter.
+    const peg = await add("Peg", undefined, { birthDate: "1937" });
+    const mick = await add("Mick", { as: "partner", of: peg, kind: "married" });
+    const sean = await add("Seán", { as: "child", of: peg, kind: "birth", otherParent: mick });
+    const peg2 = await add("Margaret", undefined, {
+      knownAs: "Peg",
+      birthDate: "1937-01-16",
+      birthPlace: "Dingle",
+      deathDate: "2019",
+      isLiving: false,
+    });
+    const hannah = await add("Hannah", { as: "parent", of: peg2, kind: "birth" });
+    const aine = await add("Áine", { as: "child", of: peg2, kind: "birth" });
+    await nora.mutate("tree.setMe", { personId: peg2 });
+    const storyId = (
+      await nora.mutate("story.create", {
+        title: "The hay shed",
+        date: "1976",
+        body: "Peg saw the smoke.",
+        mentions: [{ name: "Peg", personId: peg2 }],
+        alsoPeople: [peg2],
+        ignoredNames: [],
+      })
+    ).data.id;
+
+    const joined = await nora.mutate("tree.mergePeople", { keepId: peg, otherId: peg2 });
+    expect(joined.message).toBeUndefined();
+    const after = await tree();
+    expect(after.people.map((one: { id: string }) => one.id).sort()).toEqual(
+      [peg, mick, sean, hannah, aine].sort(),
+    );
+    // The entry that stays keeps its facts and gets the facts that it did not have.
+    expect(after.people.find((one: { id: string }) => one.id === peg)).toMatchObject({
+      givenName: "Peg",
+      birthDate: "1937",
+      birthPlace: "Dingle",
+      deathDate: "2019",
+      isLiving: false,
+    });
+    const pairs = after.parentLinks
+      .map((link: { parentId: string; childId: string }) => `${link.parentId}>${link.childId}`)
+      .sort();
+    expect(pairs).toEqual(
+      [`${peg}>${sean}`, `${mick}>${sean}`, `${hannah}>${peg}`, `${peg}>${aine}`].sort(),
+    );
+    expect(after.partnerships).toHaveLength(1);
+    expect(after.viewerPersonId).toBe(peg);
+    const story = (await nora.query("story.get", { id: storyId })).data;
+    expect(story.mentions).toEqual([{ name: "Peg", personId: peg }]);
+    expect(story.alsoPeople).toEqual([peg]);
+    expect((await nora.query("tree.history")).data[0].summary).toBe(
+      "joined two entries of Peg Kelly",
+    );
+
+    await nora.mutate("tree.undo", { actionId: joined.data.actionId });
+    const back = await tree();
+    expect(back.people).toHaveLength(6);
+    expect(back.people.find((one: { id: string }) => one.id === peg)).toMatchObject({
+      birthPlace: null,
+      isLiving: true,
+    });
+    expect(
+      back.parentLinks
+        .map((link: { parentId: string; childId: string }) => `${link.parentId}>${link.childId}`)
+        .sort(),
+    ).toEqual([`${peg}>${sean}`, `${mick}>${sean}`, `${hannah}>${peg2}`, `${peg2}>${aine}`].sort());
+  });
+
+  it("refuses two people of one line of the family, two partners and one entry two times", async () => {
+    const peg = await add("Peg");
+    const mick = await add("Mick", { as: "partner", of: peg, kind: "married" });
+    const sean = await add("Seán", { as: "child", of: peg, kind: "birth" });
+    const cara = await add("Cara", { as: "child", of: sean, kind: "birth" });
+    for (const [keepId, otherId] of [
+      [peg, cara],
+      [cara, peg],
+      [peg, mick],
+      [peg, peg],
+    ]) {
+      expect((await nora.mutate("tree.mergePeople", { keepId, otherId })).status).toBe(400);
+    }
+    expect((await tree()).people).toHaveLength(4);
+  });
+
+  it("keeps two birth parents at most, and one couple for the same two people", async () => {
+    const peg = await add("Peg");
+    const mick = await add("Mick", { as: "partner", of: peg, kind: "married" });
+    await add("Hannah", { as: "parent", of: peg, kind: "birth" });
+    await add("Tom", { as: "parent", of: peg, kind: "birth" });
+    const peg2 = await add("Peg");
+    await add("Johanna", { as: "parent", of: peg2, kind: "birth" });
+    await nora.mutate("tree.linkPerson", {
+      personId: mick,
+      relation: { as: "partner", of: peg2, kind: "partners" },
+    });
+
+    await nora.mutate("tree.mergePeople", { keepId: peg, otherId: peg2 });
+    const after = await tree();
+    expect(
+      after.parentLinks.filter((link: { childId: string }) => link.childId === peg),
+    ).toHaveLength(2);
+    expect(after.partnerships).toMatchObject([{ kind: "married" }]);
+    // The third parent stays on the tree with no link.
+    expect(after.people).toHaveLength(5);
+  });
+});

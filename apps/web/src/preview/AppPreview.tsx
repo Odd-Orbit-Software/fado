@@ -164,6 +164,8 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
       addPerson: (fields) => pretend(fields.givenName).then(() => "p-peg"),
       updatePerson: (_id, fields) => pretend(fields.givenName),
       removePerson: () => pretend(),
+      linkPerson: () => pretend(),
+      mergePeople: () => pretend(),
       setMe: () => pretend(),
       undo: () => pretend(),
     },

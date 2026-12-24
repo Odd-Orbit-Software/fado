@@ -20,13 +20,25 @@ import {
   uiStyles as ui,
   useAction,
 } from "../../ui/ui.tsx";
-import { firstName } from "./words.ts";
+import { firstName, lifeYears } from "./words.ts";
 
 export type PersonFormJob =
   | { do: "add" }
   /** `partners` are the partners of `of`: one of them can be the other parent of a new child. */
-  | { do: "addTo"; as: RelationTo["as"]; of: TreePerson; partners: TreePerson[] }
-  | { do: "change"; person: TreePerson };
+  | {
+      do: "addTo";
+      as: RelationTo["as"];
+      of: TreePerson;
+      partners: TreePerson[];
+      /** The people on the tree who can be this relative. */
+      others?: TreePerson[];
+    }
+  /** `others` are the other people on the tree: one of them can be a second entry of the person. */
+  | { do: "change"; person: TreePerson; others?: TreePerson[] };
+
+/** The name of a person in a list, with the years of the life. */
+const optionWords = (person: TreePerson) =>
+  [displayName(person), lifeYears(person)].filter(Boolean).join(", ");
 
 const emptyToNull = (text: string) => (text.trim() === "" ? null : text.trim());
 
@@ -38,12 +50,18 @@ export function PersonForm({
   job,
   backTo,
   onSave,
+  onLink,
+  onMerge,
   onRemove,
 }: {
   job: PersonFormJob;
   /** The page that the member goes back to. */
   backTo: string;
   onSave(fields: PersonFields, relation: RelationTo | undefined): Promise<void>;
+  /** Joins a person who is on the tree to the person of the form. */
+  onLink?: ((personId: string, relation: RelationTo) => Promise<void>) | undefined;
+  /** Joins a second entry of the person to this entry. */
+  onMerge?: ((otherId: string) => Promise<void>) | undefined;
   /** Only for a person who is on the tree. */
   onRemove?: (() => Promise<void>) | undefined;
 }) {
@@ -65,8 +83,15 @@ export function PersonForm({
     partners.length === 1 ? (partners[0]?.id ?? "") : "",
   );
   const [isRemoving, setIsRemoving] = useState(false);
+  const [linkId, setLinkId] = useState("");
+  const [otherEntry, setOtherEntry] = useState("");
+  const [isJoining, setIsJoining] = useState(false);
   const save = useAction();
   const remove = useAction();
+  const join = useAction();
+  const others = job.do === "add" ? [] : (job.others ?? []);
+  const linked = others.find((one) => one.id === linkId);
+  const second = others.find((one) => one.id === otherEntry);
 
   const ofName = job.do === "addTo" ? firstName(job.of) : "";
   const title =
@@ -76,9 +101,31 @@ export function PersonForm({
         ? `Change the facts of ${firstName(job.person)}`
         : `Add a ${job.as} of ${ofName}`;
 
+  /** How the new person or the chosen person is a relative of the person of the form. */
+  function relationNow(): RelationTo | undefined {
+    if (job.do !== "addTo") {
+      return undefined;
+    }
+    return job.as === "partner"
+      ? { as: "partner", of: job.of.id, kind: coupleKind }
+      : job.as === "parent"
+        ? { as: "parent", of: job.of.id, kind: parentKind }
+        : {
+            as: "child",
+            of: job.of.id,
+            kind: parentKind,
+            ...(otherParent !== "" && otherParent !== linkId ? { otherParent } : {}),
+          };
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
     void save.run(async () => {
+      const relation = relationNow();
+      if (linked !== undefined && relation !== undefined && onLink !== undefined) {
+        await onLink(linked.id, relation);
+        return undefined;
+      }
       if (givenName.trim() === "") {
         throw new Error("Type a first name.");
       }
@@ -107,20 +154,6 @@ export function PersonForm({
           "The year of the death is before the year of the birth. Check the two dates.",
         );
       }
-      let relation: RelationTo | undefined;
-      if (job.do === "addTo") {
-        relation =
-          job.as === "partner"
-            ? { as: "partner", of: job.of.id, kind: coupleKind }
-            : job.as === "parent"
-              ? { as: "parent", of: job.of.id, kind: parentKind }
-              : {
-                  as: "child",
-                  of: job.of.id,
-                  kind: parentKind,
-                  ...(otherParent !== "" ? { otherParent } : {}),
-                };
-      }
       await onSave(fields.data, relation);
       return undefined;
     });
@@ -132,70 +165,91 @@ export function PersonForm({
       <p className={ui.pageText}>
         {job.do === "change"
           ? "Change what is not correct, then save."
-          : "Only the first name is necessary. You can add the other facts later."}
+          : linked !== undefined
+            ? `${firstName(linked)} is on the tree. The site only adds the link to ${ofName}.`
+            : "Only the first name is necessary. You can add the other facts later."}
       </p>
 
       <form className={ui.stack} onSubmit={submit} noValidate style={{ marginTop: "1.75rem" }}>
-        <Field
-          label="First name"
-          value={givenName}
-          onChange={(event) => setGivenName(event.target.value)}
-          autoComplete="off"
-          aria-describedby={save.problemId}
-        />
-        <Field
-          label="Family name"
-          value={familyName}
-          onChange={(event) => setFamilyName(event.target.value)}
-          autoComplete="off"
-        />
-        <Field
-          label="Family name at birth"
-          hint="Only if the family name changed later."
-          value={birthFamilyName}
-          onChange={(event) => setBirthFamilyName(event.target.value)}
-          autoComplete="off"
-        />
-        <Field
-          label="The name that the family uses"
-          hint="For example “Nana Kit”. The site shows this name in place of the full name."
-          value={knownAs}
-          onChange={(event) => setKnownAs(event.target.value)}
-          autoComplete="off"
-        />
-        <SelectField
-          label="Sex"
-          hint="The site uses this for words such as “grandmother”."
-          value={sex}
-          onChange={(event) => setSex(event.target.value)}
-        >
-          <option value="">Not known</option>
-          <option value="female">Female</option>
-          <option value="male">Male</option>
-        </SelectField>
-
-        <DateFields legend="Date of birth" value={born} onChange={setBorn} />
-        <Field
-          label="Place of birth"
-          value={birthPlace}
-          onChange={(event) => setBirthPlace(event.target.value)}
-          autoComplete="off"
-        />
-
-        <Check
-          label="This person died"
-          checked={hasDied}
-          onChange={(event) => setHasDied(event.target.checked)}
-        />
-        {hasDied && (
+        {job.do === "addTo" && onLink !== undefined && others.length > 0 && (
+          <SelectField
+            label={`Is the ${job.as} on the tree already?`}
+            value={linkId}
+            onChange={(event) => setLinkId(event.target.value)}
+            aria-describedby={save.problemId}
+          >
+            <option value="">No, add a new person</option>
+            {others.map((person) => (
+              <option key={person.id} value={person.id}>
+                {optionWords(person)}
+              </option>
+            ))}
+          </SelectField>
+        )}
+        {linked === undefined && (
           <>
-            <DateFields legend="Date of death" value={died} onChange={setDied} />
             <Field
-              label="Place of death"
-              value={deathPlace}
-              onChange={(event) => setDeathPlace(event.target.value)}
+              label="First name"
+              value={givenName}
+              onChange={(event) => setGivenName(event.target.value)}
+              autoComplete="off"
+              aria-describedby={save.problemId}
+            />
+            <Field
+              label="Family name"
+              value={familyName}
+              onChange={(event) => setFamilyName(event.target.value)}
               autoComplete="off"
             />
+            <Field
+              label="Family name at birth"
+              hint="Only if the family name changed later."
+              value={birthFamilyName}
+              onChange={(event) => setBirthFamilyName(event.target.value)}
+              autoComplete="off"
+            />
+            <Field
+              label="The name that the family uses"
+              hint="For example “Nana Kit”. The site shows this name in place of the full name."
+              value={knownAs}
+              onChange={(event) => setKnownAs(event.target.value)}
+              autoComplete="off"
+            />
+            <SelectField
+              label="Sex"
+              hint="The site uses this for words such as “grandmother”."
+              value={sex}
+              onChange={(event) => setSex(event.target.value)}
+            >
+              <option value="">Not known</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+            </SelectField>
+
+            <DateFields legend="Date of birth" value={born} onChange={setBorn} />
+            <Field
+              label="Place of birth"
+              value={birthPlace}
+              onChange={(event) => setBirthPlace(event.target.value)}
+              autoComplete="off"
+            />
+
+            <Check
+              label="This person died"
+              checked={hasDied}
+              onChange={(event) => setHasDied(event.target.checked)}
+            />
+            {hasDied && (
+              <>
+                <DateFields legend="Date of death" value={died} onChange={setDied} />
+                <Field
+                  label="Place of death"
+                  value={deathPlace}
+                  onChange={(event) => setDeathPlace(event.target.value)}
+                  autoComplete="off"
+                />
+              </>
+            )}
           </>
         )}
 
@@ -215,11 +269,13 @@ export function PersonForm({
             value={otherParent}
             onChange={(event) => setOtherParent(event.target.value)}
           >
-            {partners.map((partner) => (
-              <option key={partner.id} value={partner.id}>
-                {displayName(partner)}
-              </option>
-            ))}
+            {partners
+              .filter((partner) => partner.id !== linkId)
+              .map((partner) => (
+                <option key={partner.id} value={partner.id}>
+                  {displayName(partner)}
+                </option>
+              ))}
             <option value="">Not on the tree</option>
           </SelectField>
         )}
@@ -228,8 +284,8 @@ export function PersonForm({
             label="Kind of parent"
             hint={
               job.as === "parent"
-                ? `How the new person is a parent of ${ofName}.`
-                : `How ${ofName} is a parent of the new person.`
+                ? `How ${linked === undefined ? "the new person" : firstName(linked)} is a parent of ${ofName}.`
+                : `How ${ofName} is a parent of ${linked === undefined ? "the new person" : firstName(linked)}.`
             }
             value={parentKind}
             onChange={(event) => setParentKind(event.target.value as ParentKind)}
@@ -244,13 +300,75 @@ export function PersonForm({
         {save.message}
         <div className={ui.actions}>
           <Button type="submit" busy={save.busy}>
-            {job.do === "change" ? "Save the changes" : "Add to the tree"}
+            {job.do === "change"
+              ? "Save the changes"
+              : linked !== undefined && job.do === "addTo"
+                ? `Make ${firstName(linked)} a ${job.as} of ${ofName}`
+                : "Add to the tree"}
           </Button>
           <ButtonLink to={backTo} plain>
             Go back, change nothing
           </ButtonLink>
         </div>
       </form>
+
+      {job.do === "change" && onMerge !== undefined && others.length > 0 && (
+        <Section title="On the tree two times">
+          <div className={ui.stack}>
+            <p className={ui.text}>
+              Is {firstName(job.person)} on the tree two times? Choose the second entry. The site
+              moves the family, the files, the photos and the stories of the second entry to this
+              entry. Then it removes the second entry.
+            </p>
+            <SelectField
+              label={`The second entry of ${firstName(job.person)}`}
+              value={otherEntry}
+              onChange={(event) => {
+                setOtherEntry(event.target.value);
+                setIsJoining(false);
+              }}
+              aria-describedby={join.problemId}
+            >
+              <option value="">Choose a person</option>
+              {others.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {optionWords(person)}
+                </option>
+              ))}
+            </SelectField>
+            {join.message}
+            {second !== undefined &&
+              (isJoining ? (
+                <>
+                  <p className={ui.text}>
+                    The entry “{optionWords(second)}” goes off the tree. You can undo this in the
+                    list of changes on the tree page.
+                  </p>
+                  <div className={ui.actions}>
+                    <Button
+                      busy={join.busy}
+                      onClick={() =>
+                        void join.run(async () => {
+                          await onMerge(second.id);
+                          return undefined;
+                        })
+                      }
+                    >
+                      Yes, join the two entries
+                    </Button>
+                    <Button plain onClick={() => setIsJoining(false)}>
+                      Keep the two entries
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <Button quiet onClick={() => setIsJoining(true)}>
+                  Join the two entries
+                </Button>
+              ))}
+          </div>
+        </Section>
+      )}
 
       {job.do === "change" && onRemove !== undefined && (
         <Section title="Remove from the tree">

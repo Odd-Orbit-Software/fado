@@ -3,6 +3,7 @@ import {
   parentKindSchema,
   partnershipKindSchema,
   personFieldsSchema,
+  type RelationTo,
   relationToSchema,
 } from "@app/shared";
 import { TRPCError } from "@trpc/server";
@@ -14,6 +15,9 @@ import {
   partnership,
   person,
   personFile,
+  photoPerson,
+  story,
+  storyVersion,
   treeChange,
 } from "../../db/schema.ts";
 import { type AccountRow, adminProcedure, memberProcedure, router } from "../../trpc/trpc.ts";
@@ -110,6 +114,25 @@ async function addPartnership(
   return created;
 }
 
+/** Joins `personId` to the person of the relation, as a parent, a partner or a child. */
+async function addRelation(action: Action, personId: string, relation: RelationTo) {
+  if (relation.as === "child") {
+    for (const parentId of new Set([relation.of, relation.otherParent])) {
+      if (parentId !== undefined) {
+        await addParentLink(action, { parentId, childId: personId, kind: relation.kind });
+      }
+    }
+  } else if (relation.as === "parent") {
+    await addParentLink(action, { parentId: personId, childId: relation.of, kind: relation.kind });
+  } else {
+    await addPartnership(action, {
+      personId: relation.of,
+      partnerId: personId,
+      kind: relation.kind,
+    });
+  }
+}
+
 export const treeRouter = router({
   /** The whole tree. A family tree is small, so the browser gets all of it in one answer. */
   get: memberProcedure.query(async ({ ctx }) => {
@@ -144,27 +167,190 @@ export const treeRouter = router({
         }
         await record(action, "person", null, created);
 
-        const { relation } = input;
-        if (relation?.as === "child") {
-          for (const parentId of new Set([relation.of, relation.otherParent])) {
-            if (parentId !== undefined) {
-              await addParentLink(action, { parentId, childId: created.id, kind: relation.kind });
-            }
-          }
-        } else if (relation?.as === "parent") {
-          await addParentLink(action, {
-            parentId: created.id,
-            childId: relation.of,
-            kind: relation.kind,
-          });
-        } else if (relation?.as === "partner") {
-          await addPartnership(action, {
-            personId: relation.of,
-            partnerId: created.id,
-            kind: relation.kind,
-          });
+        if (input.relation !== undefined) {
+          await addRelation(action, created.id, input.relation);
         }
         return { id: created.id, actionId: action.actionId };
+      }),
+    ),
+
+  /** Joins a person who is on the tree to a second person, as a parent, a partner or a child. */
+  linkPerson: memberProcedure
+    .input(z.object({ personId: z.uuid(), relation: relationToSchema }))
+    .mutation(({ ctx, input }) =>
+      ctx.db.transaction(async (tx) => {
+        const one = await getPerson(tx, input.personId);
+        const of = await getPerson(tx, input.relation.of);
+        const action = startAction(
+          tx,
+          ctx.account.id,
+          `made ${displayName(one)} a ${input.relation.as} of ${displayName(of)}`,
+        );
+        await addRelation(action, one.id, input.relation);
+        return { actionId: action.actionId };
+      }),
+    ),
+
+  /**
+   * Joins two entries of the same person. `keepId` stays. The family, the files, the photos and
+   * the stories of `otherId` go to it. An empty fact of the entry that stays gets the fact of
+   * the other entry. Then the other entry goes off the tree.
+   */
+  mergePeople: memberProcedure
+    .input(z.object({ keepId: z.uuid(), otherId: z.uuid() }))
+    .mutation(({ ctx, input }) =>
+      ctx.db.transaction(async (tx) => {
+        if (input.keepId === input.otherId) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a different entry." });
+        }
+        const keep = await getPerson(tx, input.keepId);
+        const other = await getPerson(tx, input.otherId);
+        assertCanChange(ctx.account, keep);
+        assertCanChange(ctx.account, other);
+
+        // Two people in one line of the family, or two partners, are not one person.
+        const line = await tx.execute(sql`
+          with recursive descendant(id) as (
+            select ${keep.id}::uuid
+            union
+            select ${parentLink.childId} from ${parentLink}
+              join descendant on ${parentLink.parentId} = descendant.id
+          ), ancestor(id) as (
+            select ${keep.id}::uuid
+            union
+            select ${parentLink.parentId} from ${parentLink}
+              join ancestor on ${parentLink.childId} = ancestor.id
+          )
+          select 1 from descendant where id = ${other.id}::uuid
+          union all
+          select 1 from ancestor where id = ${other.id}::uuid
+          limit 1`);
+        const links = await tx
+          .select()
+          .from(parentLink)
+          .where(or(eq(parentLink.parentId, other.id), eq(parentLink.childId, other.id)));
+        const couples = await tx
+          .select()
+          .from(partnership)
+          .where(or(eq(partnership.personAId, other.id), eq(partnership.personBId, other.id)));
+        const isCouple = couples.some(
+          (couple) => couple.personAId === keep.id || couple.personBId === keep.id,
+        );
+        if (line.rows.length > 0 || isCouple) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `${displayName(keep)} and ${displayName(other)} are relatives on the tree, so they are not the same person.`,
+          });
+        }
+
+        const action = startAction(
+          tx,
+          ctx.account.id,
+          `joined two entries of ${displayName(keep)}`,
+        );
+
+        // An empty fact gets the fact of the other entry. A death in one entry is a death in the two.
+        const filled = {
+          familyName: keep.familyName ?? other.familyName,
+          birthFamilyName: keep.birthFamilyName ?? other.birthFamilyName,
+          knownAs: keep.knownAs ?? other.knownAs,
+          sex: keep.sex ?? other.sex,
+          birthDate: keep.birthDate ?? other.birthDate,
+          birthPlace: keep.birthPlace ?? other.birthPlace,
+          deathDate: keep.deathDate ?? other.deathDate,
+          deathPlace: keep.deathPlace ?? other.deathPlace,
+          isLiving: keep.isLiving && other.isLiving,
+          photoPath: keep.photoPath ?? other.photoPath,
+        };
+        const [after] = await tx
+          .update(person)
+          .set({ ...filled, updatedAt: new Date() })
+          .where(eq(person.id, keep.id))
+          .returning();
+        await record(action, "person", keep, after ?? null);
+
+        // The links of the other entry go to the entry that stays.
+        const mine = await tx
+          .select()
+          .from(parentLink)
+          .where(or(eq(parentLink.parentId, keep.id), eq(parentLink.childId, keep.id)));
+        let birthParents = mine.filter(
+          (link) => link.childId === keep.id && link.kind === "birth",
+        ).length;
+        for (const link of links) {
+          await record(action, "parentLink", link, null);
+          const moved = {
+            parentId: link.parentId === other.id ? keep.id : link.parentId,
+            childId: link.childId === other.id ? keep.id : link.childId,
+            kind: link.kind,
+          };
+          const has = mine.some(
+            (one) => one.parentId === moved.parentId && one.childId === moved.childId,
+          );
+          // A person has two birth parents at most. A link that makes a third does not move.
+          const isThird = moved.kind === "birth" && moved.childId === keep.id && birthParents >= 2;
+          if (has || isThird) {
+            continue;
+          }
+          await tx
+            .delete(parentLink)
+            .where(
+              and(eq(parentLink.parentId, link.parentId), eq(parentLink.childId, link.childId)),
+            );
+          const [created] = await tx.insert(parentLink).values(moved).returning();
+          await record(action, "parentLink", null, created ?? null);
+          if (moved.childId === keep.id && moved.kind === "birth") {
+            birthParents += 1;
+          }
+        }
+        for (const couple of couples) {
+          await record(action, "partnership", couple, null);
+          const partnerId = couple.personAId === other.id ? couple.personBId : couple.personAId;
+          const [personAId, personBId] = [keep.id, partnerId].sort() as [string, string];
+          await tx.delete(partnership).where(eq(partnership.id, couple.id));
+          const { id: _id, ...facts } = couple;
+          const [created] = await tx
+            .insert(partnership)
+            .values({ ...facts, personAId, personBId })
+            .onConflictDoNothing()
+            .returning();
+          if (created !== undefined) {
+            await record(action, "partnership", null, created);
+          }
+        }
+        const files = await tx.select().from(personFile).where(eq(personFile.personId, other.id));
+        for (const file of files) {
+          const [moved] = await tx
+            .update(personFile)
+            .set({ personId: keep.id })
+            .where(eq(personFile.id, file.id))
+            .returning();
+          await record(action, "personFile", file, moved ?? null);
+        }
+        await tx.update(account).set({ personId: keep.id }).where(eq(account.personId, other.id));
+
+        // The photos and the stories have the id of the person and no link in the database.
+        await tx.execute(sql`
+          delete from ${photoPerson} where ${photoPerson.personId} = ${other.id}::uuid
+            and ${photoPerson.photoId} in (
+              select ${photoPerson.photoId} from ${photoPerson}
+              where ${photoPerson.personId} = ${keep.id}::uuid
+            )`);
+        await tx
+          .update(photoPerson)
+          .set({ personId: keep.id })
+          .where(eq(photoPerson.personId, other.id));
+        for (const table of [story, storyVersion]) {
+          await tx.execute(sql`
+            update ${table} set
+              mentions = replace(mentions::text, ${other.id}, ${keep.id})::jsonb,
+              also_people = replace(also_people::text, ${other.id}, ${keep.id})::jsonb
+            where mentions::text like ${`%${other.id}%`} or also_people::text like ${`%${other.id}%`}`);
+        }
+
+        await tx.delete(person).where(eq(person.id, other.id));
+        await record(action, "person", other, null);
+        return { actionId: action.actionId };
       }),
     ),
 

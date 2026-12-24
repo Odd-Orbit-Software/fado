@@ -1,4 +1,11 @@
-import { type PersonFields, type RelationTo, relativesOf, type TreeData } from "@app/shared";
+import {
+  displayName,
+  type PersonFields,
+  type RelationTo,
+  relativesOf,
+  type TreeData,
+  type TreePerson,
+} from "@app/shared";
 import type { ReactNode } from "react";
 import { useGo } from "../../lib/route.tsx";
 import { PageTitle, uiStyles as ui } from "../../ui/ui.tsx";
@@ -22,12 +29,43 @@ export function openPersonId(path: string) {
   return id !== undefined && form === undefined ? id : null;
 }
 
+/**
+ * The other people on the tree, by name. The people with the first name of `person` are first.
+ * With `as`, the people who are that relative of `person` now are not in the list.
+ */
+function othersOf(tree: TreeData, person: TreePerson, as?: RelationTo["as"]) {
+  const relatives = relativesOf(tree, person.id);
+  const has = new Set(
+    as === "parent"
+      ? relatives.parents.map((one) => one.person.id)
+      : as === "partner"
+        ? relatives.partners.map((one) => one.person.id)
+        : as === "child"
+          ? relatives.children.map((one) => one.person.id)
+          : [],
+  );
+  const sameName = (one: TreePerson) =>
+    one.givenName.toLocaleLowerCase() === person.givenName.toLocaleLowerCase() ? 0 : 1;
+  return tree.people
+    .filter((one) => one.id !== person.id && !has.has(one.id))
+    .sort(
+      (a, b) =>
+        (as === undefined ? sameName(a) - sameName(b) : 0) ||
+        displayName(a).localeCompare(displayName(b)) ||
+        (a.birthDate ?? "").localeCompare(b.birthDate ?? ""),
+    );
+}
+
 /** What the pages of the tree ask the site to do. */
 export type TreeActions = {
   /** Gives the id of the new person. */
   addPerson(fields: PersonFields, relation: RelationTo | undefined): Promise<string>;
   updatePerson(id: string, fields: PersonFields): Promise<void>;
   removePerson(id: string): Promise<void>;
+  /** Joins a person who is on the tree to a second person. */
+  linkPerson(personId: string, relation: RelationTo): Promise<void>;
+  /** Joins a second entry of a person to the entry that stays. */
+  mergePeople(keepId: string, otherId: string): Promise<void>;
   setMe(personId: string | null): Promise<void>;
   undo(actionId: string): Promise<void>;
   setPicture(personId: string, picture: File): Promise<void>;
@@ -141,8 +179,12 @@ export function useTreePage({
       page: (
         <PersonForm
           key={path}
-          job={{ do: "change", person }}
+          job={{ do: "change", person, others: othersOf(tree, person) }}
           backTo={home}
+          onMerge={async (otherId) => {
+            await actions.mergePeople(id, otherId);
+            go(home);
+          }}
           onSave={async (fields) => {
             await actions.updatePerson(id, fields);
             go(home);
@@ -165,9 +207,14 @@ export function useTreePage({
           as: as as RelationTo["as"],
           of: person,
           partners: relativesOf(tree, id).partners.map((partner) => partner.person),
+          others: othersOf(tree, person, as as RelationTo["as"]),
         }}
         backTo={home}
         onSave={add}
+        onLink={async (personId, relation) => {
+          await actions.linkPerson(personId, relation);
+          go(home);
+        }}
       />
     ),
   };

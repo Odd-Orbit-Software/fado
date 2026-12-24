@@ -17,7 +17,7 @@ The family tree has three kinds of page:
 - A person can have one picture and a list of files. A file is a PDF document or a picture.
 - A form adds a person, adds a parent, a partner or a child of a person, or changes a person. The same form removes a person.
 
-A member cannot link two people who are already on the tree. An admin cannot lock a person from the pages.
+A member can make a person who is on the tree a parent, a partner or a child of a second person. If a person is on the tree two times, a member joins the two entries. An admin cannot lock a person from the pages.
 
 The photo albums have these pages:
 
@@ -222,6 +222,17 @@ The pages after the login draw a person as the cross-section of a tree. One ring
 - The page of a person shows the trunk with one ring marked. A touch on the rings picks a ring, and the slider below the trunk does the same for the keyboard and for a screen reader.
 - `packages/shared/src/lifeline.ts` finds the length of a life, the close family, the dated events of a life and the generation of each person. It has no database code. `packages/shared/test/lifeline.test.ts` tests it.
 - On the tree page, the year control shows each small trunk as large as it was in the chosen year.
+
+## Two entries of one person
+
+A GEDCOM file or two members can put the same person on the tree two times. `tree.mergePeople` in `apps/server/src/features/tree/router.ts` joins the two entries.
+
+- **The entry that stays:** the member opens the form of one entry and chooses the second entry. The first entry stays.
+- **Facts:** the entry that stays keeps its facts. An empty fact gets the fact of the second entry. A death in one entry is a death in the two.
+- **Family:** the parents, the partners and the children of the second entry go to the entry that stays. A person keeps two birth parents at most.
+- **Other things:** the files, the photos and the stories of the second entry go to the entry that stays. So does the link of a member to the person.
+- **Not the same person:** the site refuses two people of one line of the family, and two partners.
+- **Undo:** one undo makes two entries again, with their facts, their family and their files. The photos and the stories stay with the entry that stayed.
 
 ## Pictures and files of people
 

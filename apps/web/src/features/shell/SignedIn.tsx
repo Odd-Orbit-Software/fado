@@ -327,6 +327,20 @@ function Pages({ family, account }: { family: Family; account: Account }) {
         await ask(client.tree.updatePerson.mutate({ id, fields }));
         await refreshTree();
       },
+      async linkPerson(personId, relation) {
+        await ask(client.tree.linkPerson.mutate({ personId, relation }));
+        await refreshTree();
+      },
+      async mergePeople(keepId, otherId) {
+        await ask(client.tree.mergePeople.mutate({ keepId, otherId }));
+        await Promise.all([
+          refreshTree(),
+          refreshAlbums(),
+          refresh(api.story.list.queryKey()),
+          refresh(api.story.get.queryKey()),
+          refresh(api.auth.me.queryKey()),
+        ]);
+      },
       async removePerson(id) {
         await ask(client.tree.removePerson.mutate({ id }));
         await refreshTree();
