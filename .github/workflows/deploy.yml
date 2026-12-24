@@ -1,0 +1,65 @@
+# Updates one site on a server after CI passes on main. It sends the commit that CI tested,
+# also when main has newer commits. A person can also start it from the Actions tab.
+#
+# This workflow does nothing until the repository has the variable DEPLOY_URL
+# (the address of the site, for example https://family.example).
+# Setup (the key, the secrets and the variable): docs/deploy.md.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time. A deploy that runs is never cancelled.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to the server
+    # Only when the repository has DEPLOY_URL, and only after a green CI run for a push to main.
+    # A run for a pull request never deploys.
+    if: >-
+      vars.DEPLOY_URL != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.DEPLOY_URL }}
+    steps:
+      - name: Run deploy/update.sh on the server
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          # The commit that CI tested, or the head of the branch for a manual run.
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          echo "Deploying $COMMIT"
+          # The key on the server can run only deploy/update.sh, which reads the commit from this argument.
+          ssh -i ~/.ssh/deploy_key -p "${DEPLOY_PORT:-22}" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "$COMMIT"
+
+      - name: Check the live site
+        env:
+          DEPLOY_URL: ${{ vars.DEPLOY_URL }}
+        run: |
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o health.json "$DEPLOY_URL/api/trpc/health"
+          grep -q '"status":"ok"' health.json
+          curl -fsS -o /dev/null -w '%{http_code}\n' "$DEPLOY_URL/"

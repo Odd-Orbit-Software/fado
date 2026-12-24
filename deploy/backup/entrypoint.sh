@@ -16,7 +16,16 @@ case "${1:-}" in
     exec backup.sh
     ;;
   list)
-    ls -1 "${BACKUP_DIR:-/backups}" | grep -E '^family-site-.*\.tar(\.enc)?$' || echo "No backups yet."
+    found=no
+    for file in "${BACKUP_DIR:-/backups}"/family-site-*.tar "${BACKUP_DIR:-/backups}"/family-site-*.tar.enc; do
+      if [ -f "$file" ]; then
+        basename "$file"
+        found=yes
+      fi
+    done
+    if [ "$found" = no ]; then
+      echo "No backups yet."
+    fi
     exit 0
     ;;
   restore)

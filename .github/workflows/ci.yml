@@ -1,0 +1,75 @@
+# The checks, the tests and a test of the production containers, on each push and pull request.
+# A green run on main starts the Release workflow and the Deploy workflow.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch replaces a run that is not complete.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, types and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - name: Install
+        run: |
+          npm install --global pnpm@11.5.1
+          pnpm install --frozen-lockfile
+      # Biome, then TypeScript, then the tests. The tests start PostgreSQL with compose.dev.yaml.
+      - name: Check
+        run: pnpm check
+      - name: Build the web app
+        run: pnpm build
+      - name: Stop the database
+        if: always()
+        run: pnpm db:down
+
+  containers:
+    name: Production containers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the scripts
+        run: |
+          shellcheck deploy/update.sh deploy/backup/*.sh scripts/smoke-test.sh
+          for file in compose.caddy.yaml compose.caddy-proxy.yaml compose.port.yaml; do
+            APP_DOMAIN=family.example POSTGRES_PASSWORD=x SMTP_HOST=x MAIL_FROM=x \
+              docker compose -f compose.yaml -f "deploy/$file" --profile backup config --quiet
+          done
+      # Builds the images, starts the site, makes a backup and puts it back.
+      - name: Test the containers
+        run: scripts/smoke-test.sh
+
+  version:
+    name: Version and changelog
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the version
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: node scripts/version.mjs check --base "$BASE"

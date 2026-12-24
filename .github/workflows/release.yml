@@ -1,0 +1,149 @@
+# Starts when CI passes on main. If main has a version with no tag (package.json),
+# this workflow builds the images for two types of processor, puts them in the
+# GitHub Container Registry and publishes a release. See docs/release.md.
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # The commit that CI tested.
+  COMMIT: ${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  version:
+    name: Find the version
+    # Only after a green CI run for a push to main. A run for a pull request never releases.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: v
+        run: |
+          version=$(node scripts/version.mjs release)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ -n "$version" ]; then echo "Release $version"; else echo "No new version"; fi
+
+  build:
+    name: Build the images (${{ matrix.arch }})
+    needs: version
+    if: needs.version.outputs.version != ''
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      ARCH: ${{ matrix.arch }}
+      # Each image is one plain image, with no second part for the record of the build.
+      BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - name: Build
+        run: |
+          set -eu
+          source="https://github.com/$GITHUB_REPOSITORY"
+          label() {
+            printf -- '--label org.opencontainers.image.%s=%s ' source "$source" version "$VERSION" revision "$COMMIT"
+          }
+          # shellcheck disable=SC2046
+          docker build $(label) --tag "family-site:$ARCH" .
+          # shellcheck disable=SC2046
+          docker build $(label) --tag "family-site-backup:$ARCH" deploy/backup
+      # The same test as CI, on the images of the release.
+      - name: Test the images
+        env:
+          BUILD: "0"
+          APP_IMAGE: family-site:${{ matrix.arch }}
+          BACKUP_IMAGE: family-site-backup:${{ matrix.arch }}
+        run: scripts/smoke-test.sh
+      - name: Save the images
+        run: |
+          mkdir -p "$RUNNER_TEMP/images"
+          docker save "family-site:$ARCH" "family-site-backup:$ARCH" | gzip > "$RUNNER_TEMP/images/$ARCH.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: images-${{ matrix.arch }}
+          retention-days: 7
+          if-no-files-found: error
+          path: ${{ runner.temp }}/images
+
+  publish:
+    name: Publish
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: write
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: images-*
+          merge-multiple: true
+          path: images
+      - name: Push the images
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          # The registry accepts only small letters in the name of an image.
+          registry="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          printf '%s' "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          echo "REGISTRY=$registry" >> "$GITHUB_ENV"
+          for arch in amd64 arm64; do
+            gunzip -c "images/$arch.tar.gz" | docker load
+            docker tag "family-site:$arch" "$registry:$VERSION-$arch"
+            docker tag "family-site-backup:$arch" "$registry-backup:$VERSION-$arch"
+            docker push "$registry:$VERSION-$arch"
+            docker push "$registry-backup:$VERSION-$arch"
+          done
+          # One name for the two types of processor. Docker selects the correct image.
+          for image in "$registry" "$registry-backup"; do
+            docker buildx imagetools create --tag "${image}:${VERSION}" --tag "${image}:latest" \
+              "${image}:${VERSION}-amd64" "${image}:${VERSION}-arm64"
+            docker buildx imagetools inspect "${image}:${VERSION}"
+          done
+      - name: Make the install files
+        run: sh scripts/package-release.sh "$VERSION" "$RUNNER_TEMP/assets" "$REGISTRY"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          node scripts/version.mjs notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" "$RUNNER_TEMP"/assets/* -R "$GITHUB_REPOSITORY" \
+            --target "$COMMIT" --title "$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" --latest

@@ -1,0 +1,37 @@
+# Changelog
+
+Each release has a section here. The version in `package.json` selects the
+section for the next release. See [docs/release.md](docs/release.md).
+
+## 0.1.0
+
+The first release. One install is the private site of one family, on the
+domain of the family.
+
+- **Accounts.** A member signs in with a link in an email. A password is
+  optional. Each member can invite relatives. An admin can change the role
+  of a member, remove a member and see the invites.
+- **The tree.** People, parents and partners, with a page for each person:
+  a photo, the dates, the places, files, and the stories and photos that
+  name the person. Each page shows how the person is related to you.
+  A member can link an account to a person on the tree. The site keeps a
+  history of each change to the tree, and a member can undo a change.
+- **Stories.** A story has a year and the people in it. A page of a person
+  shows the stories along the years of a life. A story can have photos,
+  sound recordings and comments. A member can ask a relative for a story
+  by email.
+- **Photos.** Albums with captions and the names of the people in each
+  photo. JPEG, PNG, WebP, GIF, AVIF and HEIC. A member can share one album
+  with a password for people outside the family.
+- **Events.** Events with replies and reminders by email, birthdays and
+  anniversaries from the tree, and an address that puts the calendar of
+  the family in a calendar program.
+- **For the family.** A weekly email with the news of the site, a search
+  for people, stories, albums and events, contact details of the members,
+  and a tour of the site that a member can start again.
+- **For the admin.** Import of a GEDCOM file, an export of all the data,
+  a page with the removed things, the colours and the crest of the family.
+- **On a phone.** The pages fit a phone. A member can put the site on the
+  home screen.
+- **To run a site.** Docker Compose with the app, PostgreSQL and a backup
+  worker. Caddy gets the HTTPS certificate. See `docs/install.md`.

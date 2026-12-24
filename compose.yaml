@@ -30,8 +30,8 @@ services:
       - app
 
   app:
-    # `docker compose up --build` builds the image from this folder.
-    # `docker compose pull` gets the released image, for an install with no source code.
+    # The released image. With the source code, `docker compose up --build` makes the image
+    # from this folder instead.
     image: ${APP_IMAGE:-ghcr.io/odd-orbit-software/fado:latest}
     build: .
     restart: unless-stopped
