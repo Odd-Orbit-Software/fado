@@ -1,0 +1,155 @@
+/*
+ * The drawn family tree. Each person is a small trunk with the name below, and fine black
+ * lines join the people. The sizes are those of TreeDrawing.tsx: one column is 6.5rem
+ * and one row is 10rem.
+ */
+.block {
+  margin-top: 0.75rem;
+}
+
+/* The drawing moves to the side inside this frame. The page moves up and down as usual. */
+.frame {
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* On a phone the drawing goes to the two edges of the screen. */
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+  padding-bottom: 0.75rem;
+  cursor: grab;
+  scrollbar-color: var(--ink) transparent;
+  scrollbar-width: thin;
+  /* A swipe to the side moves the drawing. A swipe up or down moves the page. */
+  touch-action: pan-x pan-y;
+}
+
+.frame:active {
+  cursor: grabbing;
+}
+
+.sheet {
+  position: relative;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.line,
+.ownLine,
+.more path,
+.more circle {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  shape-rendering: crispEdges;
+}
+
+/* The line from the first people of the drawing down to the member. */
+.ownLine {
+  stroke-width: 2px;
+  /* The corner of a heavy line is square. */
+  stroke-linecap: square;
+}
+
+.more circle {
+  fill: var(--ground);
+  shape-rendering: auto;
+}
+
+.people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  position: absolute;
+  width: 6.5rem;
+  margin-left: -3.25rem;
+}
+
+.link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 5.75rem;
+  margin-inline: auto;
+  padding-top: 1rem;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.link b {
+  display: block;
+  max-width: 100%;
+  margin-top: 0.25rem;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.link:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 0.09375rem;
+  text-underline-offset: 0.1875rem;
+}
+
+.link:focus-visible {
+  outline-offset: -0.125rem;
+}
+
+.you {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* The people who do not have the name in the field "Find a person". */
+.faint {
+  opacity: 0.28;
+}
+
+/* The target on the short line above a person. The line and its ring are in the picture of the lines. */
+.moreLink {
+  position: absolute;
+  top: -1.375rem;
+  left: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
+  z-index: 1;
+  margin-left: -1.375rem;
+  border-radius: 50%;
+}
+
+.note {
+  margin-top: 0.5rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+@media (min-width: 48rem) {
+  .frame {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .frame {
+    cursor: auto;
+  }
+}

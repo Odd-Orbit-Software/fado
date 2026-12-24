@@ -22,9 +22,16 @@ import { type TreeChange, TreePage } from "./TreePage.tsx";
 const PERSON =
   /^\/person\/([^/]+)(?:\/(edit|add\/(parent|partner|child)|ask(?:\/(\d{4}))?|couple\/([^/]+)))?$/;
 
+/** The drawing of the tree that starts from one person. */
+const FROM = /^\/tree\/from\/([^/]+)$/;
+
 /** True for the address of a page of the tree. */
 export const isTreePath = (path: string) =>
-  path === "/tree" || path === "/tree/add" || PERSON.test(path);
+  path === "/tree" ||
+  path === "/tree/list" ||
+  path === "/tree/add" ||
+  FROM.test(path) ||
+  PERSON.test(path);
 
 /** The id of the person whose page is open. Null for a different page. */
 export function openPersonId(path: string) {
@@ -152,12 +159,21 @@ export function useTreePage({
   if (typeof tree === "string") {
     return { title: "Tree", page: <NoTree hasProblem={tree === "problem"} /> };
   }
-  if (path === "/tree") {
+  const [, fromId] = FROM.exec(path) ?? [];
+  if (path === "/tree" || path === "/tree/list" || fromId !== undefined) {
     return {
       title: "Tree",
       page: (
         <TreePage
           tree={tree}
+          view={
+            path === "/tree/list"
+              ? { kind: "list" }
+              : {
+                  kind: "drawing",
+                  startId: fromId === undefined ? null : decodeURIComponent(fromId),
+                }
+          }
           viewerPersonId={viewerPersonId}
           now={now}
           changes={changes}

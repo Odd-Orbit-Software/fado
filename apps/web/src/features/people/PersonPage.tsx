@@ -417,7 +417,20 @@ export function PersonPage({
                 ))}
               </ul>
             )}
-            <div className={`${ui.actions} ${styles.afterList}`}>
+            {family.parents.length + family.partners.length + family.children.length > 0 && (
+              <div className={`${ui.actions} ${styles.afterList}`}>
+                <ButtonLink to={`/tree/from/${person.id}`} plain>
+                  Show this family as a drawing
+                </ButtonLink>
+              </div>
+            )}
+            <div
+              className={`${ui.actions} ${
+                family.parents.length + family.partners.length + family.children.length > 0
+                  ? ""
+                  : styles.afterList
+              }`}
+            >
               <ButtonLink to={`/person/${person.id}/add/parent`} plain>
                 Add a parent
               </ButtonLink>

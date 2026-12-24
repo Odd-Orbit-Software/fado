@@ -124,3 +124,17 @@
 .yearStories span {
   color: var(--soft);
 }
+
+/* Below the drawing: what its lines mean, and the other drawings. */
+.key {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 34rem;
+  margin-top: 1rem;
+}
+
+.drawingLinks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

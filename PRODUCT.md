@@ -62,7 +62,7 @@ The owner delegated this selection to Claude on 2026-12-23.
 - Login by email link. The member types an email address and Fado sends a login link. A member can also set a password in the account settings.
 - A login page that shows the family crest.
 - Photo albums. All members see all albums. A member can share one album with guests through a link and a password.
-- A family tree. Each person on the tree opens an info screen with a picture, files and facts.
+- A family tree. The tree page shows the family as a drawing, with lines between partners and from parents to children. Each person on the tree opens an info screen with a picture, files and facts.
 - Stories that make the family history. Each member can add photos to a story.
 - Events. A member creates an event and Fado notifies the family by email.
 - Birthdays and anniversaries from the tree go into the events.

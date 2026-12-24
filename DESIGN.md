@@ -371,11 +371,28 @@ Each size is a number of stage units (see Layout). The token values are the size
 
 ### The tree page
 
+The tree page has two views. The first view is the drawing. The second view is the lists. One plain link below the first text of the page changes the view. The year control and the field to find a person are above the two views. From 48rem they are side by side.
+
+**The drawing:**
+
+- Each person is a trunk mark with the name below it in Brygada 1918 600, 1.0625rem, in two lines at most. Below the name are the years of the life in Commissioner, 0.8125rem, in Soft Grey. The member has the word “You” in 700 in place of the years.
+- One generation is one row. A row is 10rem high. A person is 6.5rem wide. Two partners are side by side. Two families that are side by side have 0.3 of that width more between them.
+- The lines are black, 1px, with square corners. A line between two trunks joins two partners. A line goes down from the middle of that line, across, and down to each child. With one parent, the line starts below the years of the parent.
+- **The line of the member:** the lines from the first people of the drawing down to the member are 2px. No other line is heavy.
+- **Parents who are not in the drawing:** a short line with a ring of 0.4375rem is above the person. It is a link to the drawing of that person. The target of the link is 2.75rem.
+- A drawing starts from one person. The descendants are below. The ancestors are above. The title of the drawing names the person. The first drawing starts from the ancestor of the member who has the most descendants.
+- The drawing is at the left edge of the text. It has no box and no background. A drawing that is wider than the page moves to the side in its own frame, and the page moves up and down as usual. On a phone the frame goes to the two edges of the screen. The scroll bar is thin and black.
+- When the drawing opens, the first person is in the middle. If the member is then outside the page, the drawing moves only as far as keeps the member in view.
+- A mouse can move the drawing with a drag. The drawing has no zoom and no motion.
+- **A name in the field:** the people with a different name are at 28% strength. The first person with the name comes into view.
+- **An earlier year:** the people who were not born are not in the drawing, and neither are their lines. The other people stay where they are. A living person has the age in place of the years.
+- Below the drawing, one line in the Note size says what the heavy line and the short line mean. Then plain links open the other drawings.
+
+**The lists:**
+
 - The people are in lists, one list for each generation, the oldest generation first. The title of a list names the generation from where the member is on the tree, for example “The generation of your grandparents”.
 - Two partners are one after the other in a list.
 - **From 48rem:** the generations are in two columns. **From 80rem:** three columns.
-- The year control and the field to find a person are above the lists. From 48rem they are side by side.
-- The tree page has no lines between people. The page of a person shows the links of that person.
 
 ### The photo pages
 
@@ -512,7 +529,7 @@ A slider of the browser that picks a year, 2.75rem high for a finger, with the d
 
 ### Trunk mark
 
-The small trunk beside the name of a person in a list (`TrunkMark`).
+The small trunk beside the name of a person in a list, and above the name of a person in the drawing of the tree (`TrunkMark`).
 
 - **Size:** 3rem.
 - **Lines:** the bark (1.5px), one ring for each ten years (0.6px) and a black dot at the heart.

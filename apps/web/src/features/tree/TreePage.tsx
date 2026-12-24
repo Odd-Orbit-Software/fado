@@ -1,8 +1,12 @@
 import {
   buildKinGraph,
+  chartStarts,
   displayName,
+  drawChart,
+  firstChartStart,
   generationsOf,
   lifeOf,
+  lineOf,
   ordinalWord,
   type TreeData,
   type TreePerson,
@@ -22,6 +26,7 @@ import { PersonRow } from "../people/PersonRow.tsx";
 import { dayOf, kinWords, lifeYears } from "../people/words.ts";
 import { type StorySummary, storyYear } from "../stories/words.ts";
 import styles from "./Tree.module.css";
+import { TreeDrawing } from "./TreeDrawing.tsx";
 
 /** One action on the tree, from the record of the site. */
 export type TreeChange = {
@@ -84,12 +89,30 @@ function coupleOrder(people: TreePerson[], tree: TreeData) {
 const dateWords = (date: string | Date) =>
   new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 
+/** The names of some people as one phrase, for example "Tom Daly and Nana Kit". */
+function namesOf(tree: TreeData, ids: readonly string[]) {
+  const names = ids.flatMap((id) => {
+    const person = tree.people.find((one) => one.id === id);
+    return person === undefined ? [] : [displayName(person)];
+  });
+  return names.length < 3
+    ? names.join(" and ")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+/** The drawing of the tree, or the lists of the people. */
+export type TreeView =
+  /** `startId` is the person from whom the drawing starts. Null is the first drawing of the member. */
+  { kind: "drawing"; startId: string | null } | { kind: "list" };
+
 /**
- * The family tree: all the people, one generation after the other, each with a small trunk.
+ * The family tree. The drawing shows the people as small trunks, with lines between them.
+ * The lists show all the people, one generation after the other.
  * The year control shows the family as it was in an earlier year.
  */
 export function TreePage({
   tree,
+  view,
   viewerPersonId,
   now,
   changes,
@@ -97,6 +120,7 @@ export function TreePage({
   onUndo,
 }: {
   tree: TreeData;
+  view: TreeView;
   /** The stories of the family. The year control shows the stories of the chosen year. */
   stories: readonly StorySummary[];
   viewerPersonId: string | null;
@@ -110,6 +134,17 @@ export function TreePage({
   const [find, setFind] = useState("");
   const graph = useMemo(() => buildKinGraph(tree), [tree]);
   const generation = useMemo(() => generationsOf(tree), [tree]);
+  const firstStart = useMemo(() => firstChartStart(tree, viewerPersonId), [tree, viewerPersonId]);
+  const startId = view.kind === "drawing" ? (view.startId ?? firstStart) : null;
+  const chart = useMemo(
+    () => (startId === null ? null : drawChart(tree, startId)),
+    [tree, startId],
+  );
+  const viewerLine = useMemo(
+    () => (viewerPersonId === null ? new Set<string>() : lineOf(tree, viewerPersonId)),
+    [tree, viewerPersonId],
+  );
+  const starts = useMemo(() => chartStarts(tree), [tree]);
   const undo = useAction();
   const [undoing, setUndoing] = useState<string | null>(null);
 
@@ -123,6 +158,14 @@ export function TreePage({
   const storiesInYear = stories.filter((story) => storyYear(story) === year);
   const wanted = find.trim().toLocaleLowerCase();
   const viewerGeneration = viewerPersonId === null ? undefined : generation.get(viewerPersonId);
+  /** True when the person has the words of the field "Find a person" in a name. */
+  const hasName = (person: TreePerson) =>
+    wanted === "" ||
+    [displayName(person), person.givenName, person.familyName, person.birthFamilyName]
+      .filter(Boolean)
+      .join(" ")
+      .toLocaleLowerCase()
+      .includes(wanted);
 
   const rows = new Map<number, { person: TreePerson; text: string }[]>();
   let alive = 0;
@@ -143,16 +186,7 @@ export function TreePage({
       if (isAlive) {
         alive += 1;
       }
-      const names = [
-        displayName(person),
-        person.givenName,
-        person.familyName,
-        person.birthFamilyName,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLocaleLowerCase();
-      if (wanted !== "" && !names.includes(wanted)) {
+      if (!hasName(person)) {
         continue;
       }
       found += 1;
@@ -188,6 +222,103 @@ export function TreePage({
   }
 
   const generations = new Set(generation.values()).size;
+
+  /** The drawing with its title, and the notes and the links below it. */
+  function drawingOf() {
+    if (chart === null) {
+      return null;
+    }
+    const inDrawing = new Set(chart.people.map((one) => one.id));
+    const missing = new Set(chart.missingIds);
+    const hasAncestors = chart.people.some((one) => one.role === "ancestor");
+    const hasDescendants = chart.people.some((one) => one.role === "line");
+    const partners = chart.lines.flatMap((line) =>
+      line.kind === "couple" && line.a === chart.startId && line.row === startRow ? [line.b] : [],
+    );
+    const title = hasAncestors
+      ? `The ancestors${hasDescendants ? " and the descendants" : ""} of ${namesOf(tree, [chart.startId])}`
+      : `The family of ${namesOf(tree, [chart.startId, ...partners])}`;
+    const otherStarts = starts
+      .filter((start) => start.ids.some((id) => missing.has(id)))
+      .slice(0, 5);
+    const viewerHasParents =
+      viewerPersonId !== null && tree.parentLinks.some((link) => link.childId === viewerPersonId);
+    const hasOwnLine =
+      viewerPersonId !== null &&
+      inDrawing.has(viewerPersonId) &&
+      chart.lines.some((line) => line.kind === "descent" && viewerLine.has(line.childId));
+    const hasMore = chart.people.some((one) => one.hasHiddenParents);
+    const namesFound = chart.people.filter((one) => {
+      const person = tree.people.find((other) => other.id === one.id);
+      return person !== undefined && hasName(person);
+    }).length;
+    return (
+      <Section title={title}>
+        {wanted !== "" && namesFound === 0 && (
+          <p className={ui.text}>
+            No person in this drawing has this name.{" "}
+            <PageLink className={ui.plain} to="/tree/list" mark={false}>
+              Look in the lists
+            </PageLink>
+          </p>
+        )}
+        <TreeDrawing
+          tree={tree}
+          chart={chart}
+          graph={graph}
+          viewerPersonId={viewerPersonId}
+          viewerLine={viewerLine}
+          today={today}
+          inYear={isNow ? undefined : year}
+          wanted={wanted}
+          label={title}
+        />
+        <div className={styles.key}>
+          {(hasOwnLine || hasMore) && (
+            <p className={ui.note}>
+              {hasOwnLine && "The heavy line goes down to you. "}
+              {hasMore &&
+                "A short line with a ring above a person goes to the parents of that person."}
+            </p>
+          )}
+          {missing.size > 0 && (
+            <p className={ui.text}>
+              {plural(missing.size, "person of the tree is", "people of the tree are")} not in this
+              drawing.
+            </p>
+          )}
+          <ul className={styles.drawingLinks}>
+            {otherStarts.map((start) => (
+              <li key={start.ids[0]}>
+                <PageLink className={ui.plain} to={`/tree/from/${start.ids[0]}`} mark={false}>
+                  Show the family of {namesOf(tree, start.ids)}
+                </PageLink>
+              </li>
+            ))}
+            {viewerHasParents && chart.startId !== viewerPersonId && (
+              <li>
+                <PageLink className={ui.plain} to={`/tree/from/${viewerPersonId}`} mark={false}>
+                  Show your ancestors
+                </PageLink>
+              </li>
+            )}
+            {chart.startId !== firstStart &&
+              !otherStarts.some(
+                (start) => firstStart !== null && start.ids.includes(firstStart),
+              ) && (
+                <li>
+                  <PageLink className={ui.plain} to="/tree" mark={false}>
+                    Show the first drawing
+                  </PageLink>
+                </li>
+              )}
+          </ul>
+        </div>
+      </Section>
+    );
+  }
+  const startRow = chart?.people.find((one) => one.id === chart.startId)?.row ?? 0;
+
   return (
     <div className={styles.page}>
       <div className={styles.top}>
@@ -197,6 +328,17 @@ export function TreePage({
             {plural(tree.people.length, "person", "people")} in{" "}
             {plural(generations, "generation", "generations")}. Each person has a trunk with one
             ring for each year of the life.
+          </p>
+          <p className={ui.pageText}>
+            {view.kind === "drawing" ? (
+              <PageLink className={ui.plain} to="/tree/list" mark={false}>
+                Show all the people in lists
+              </PageLink>
+            ) : (
+              <PageLink className={ui.plain} to="/tree" mark={false}>
+                Show the drawing of the tree
+              </PageLink>
+            )}
           </p>
           {viewerPersonId === null && (
             <p className={ui.pageText}>
@@ -256,41 +398,58 @@ export function TreePage({
         </div>
       </div>
 
-      {found === 0 && (
-        <p className={`${ui.pageText} ${styles.none}`}>
-          {wanted !== ""
-            ? isNow
-              ? "No person on the tree has this name."
-              : `No person with this name was in the family in ${year}.`
-            : `The tree has no person with a date in ${year} or before.`}
-        </p>
-      )}
+      {view.kind === "drawing" ? (
+        chart === null ? (
+          <div className={styles.none}>
+            <p className={ui.pageText}>The tree does not have this person.</p>
+            <p className={ui.pageText}>
+              <PageLink className={ui.plain} to="/tree" mark={false}>
+                Show the first drawing
+              </PageLink>
+            </p>
+          </div>
+        ) : (
+          drawingOf()
+        )
+      ) : (
+        <>
+          {found === 0 && (
+            <p className={`${ui.pageText} ${styles.none}`}>
+              {wanted !== ""
+                ? isNow
+                  ? "No person on the tree has this name."
+                  : `No person with this name was in the family in ${year}.`
+                : `The tree has no person with a date in ${year} or before.`}
+            </p>
+          )}
 
-      <div className={styles.generations}>
-        {[...rows].map(([index, list]) => (
-          <Section
-            key={index}
-            title={
-              viewerGeneration !== undefined
-                ? generationName(index - viewerGeneration)
-                : `The ${ordinalWord(index + 1)} generation`
-            }
-          >
-            <ul className={styles.rows}>
-              {list.map(({ person, text }) => (
-                <li key={person.id}>
-                  <PersonRow
-                    person={person}
-                    text={text}
-                    today={today}
-                    inYear={isNow ? undefined : year}
-                  />
-                </li>
-              ))}
-            </ul>
-          </Section>
-        ))}
-      </div>
+          <div className={styles.generations}>
+            {[...rows].map(([index, list]) => (
+              <Section
+                key={index}
+                title={
+                  viewerGeneration !== undefined
+                    ? generationName(index - viewerGeneration)
+                    : `The ${ordinalWord(index + 1)} generation`
+                }
+              >
+                <ul className={styles.rows}>
+                  {list.map(({ person, text }) => (
+                    <li key={person.id}>
+                      <PersonRow
+                        person={person}
+                        text={text}
+                        today={today}
+                        inYear={isNow ? undefined : year}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            ))}
+          </div>
+        </>
+      )}
 
       <div className={styles.below}>
         <Section title="Add to the tree">

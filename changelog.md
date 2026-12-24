@@ -11,9 +11,11 @@ domain of the family.
 - **Accounts.** A member signs in with a link in an email. A password is
   optional. Each member can invite relatives. An admin can change the role
   of a member, remove a member and see the invites.
-- **The tree.** People, parents and partners, with a page for each person:
-  a photo, the dates, the places, files, and the stories and photos that
-  name the person. Each page shows how the person is related to you.
+- **The tree.** A drawing of the family, with lines between partners and
+  from parents to children. People, parents and partners, with a page for
+  each person: a photo, the dates, the places, files, and the stories and
+  photos that name the person. Each page shows how the person is related
+  to you.
   A member can link an account to a person on the tree. The site keeps a
   history of each change to the tree, and a member can undo a change.
 - **Stories.** A story has a year and the people in it. A page of a person

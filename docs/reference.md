@@ -26,6 +26,22 @@ The crest is a PNG, JPEG or WebP picture of 5 MB or less. The server changes eac
 - A large picture becomes smaller.
 - The stored file is a new WebP file. It keeps no hidden data from the picture that you sent.
 
+## The drawing of the tree
+
+The tree page, `/tree`, shows the family as a drawing. Each person is a small trunk with the name. A line joins two partners. Lines go down from the parents to each child.
+
+- **One drawing, one start:** a drawing starts from one person. The partners and the descendants of that person are below, one generation in each row. The ancestors of that person are above. A person is in a drawing one time only.
+- **The first drawing:** it starts from the ancestor of the member who has the most descendants. A member who is not on the tree gets the largest family.
+- **A different drawing:** `/tree/from/<id>` starts from the person with that id. The page of a person has the link "Show this family as a drawing". The links below a drawing open the other families of the tree and the ancestors of the member.
+- **The heavy line:** it goes from the first people of the drawing down to the member.
+- **The short line with a ring:** it is above a partner who has parents on the tree, when the drawing does not show those parents. It opens the drawing of that partner.
+- **People who are not in a drawing:** the page gives their number. The lists, `/tree/list`, show all the people of the tree, one list for each generation.
+- **The year control:** for an earlier year, the drawing shows only the people who were born. Each trunk is as large as in that year.
+- **Find a person:** the people with a different name become faint, and the first person with the name comes into view.
+- **A wide drawing:** the drawing moves to the side. Use a finger, the scroll bar, or a drag with the mouse.
+- **Limits:** a drawing shows two parents of a person at most, the birth parents first. A person who is in two places of a family, such as two cousins who are a couple, is in one place only. The drawing has no zoom.
+- **Code:** `packages/shared/src/chart.ts` gives the place of each person and each line. It has no code for the screen. `apps/web/src/features/tree/TreeDrawing.tsx` draws the result.
+
 ## The facts of a couple
 
 The form for the facts of a person lists the partners of the person. Each partner has the plain action "Change". It opens the page of the couple, `/person/<id>/couple/<partner id>`.
@@ -252,5 +268,5 @@ GEDCOM is the file format that programs for genealogy use to give a family tree 
 - The stories have no reading order that a person chose.
 - An event has one day. It has no end time and it does not repeat.
 - An album has no videos.
-- The site has no drawn tree with lines between the people. The tree page lists the people by generation.
+- The drawing of the tree has no zoom, and a member cannot print it on one page.
 - No command removes the bytes of a removed picture or file of a person.

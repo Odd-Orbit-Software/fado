@@ -7,7 +7,7 @@ The name is provisional. [PRODUCT.md](PRODUCT.md) describes the product. [DESIGN
 ## What the site has
 
 - **Accounts.** A member signs in with a link in an email. A password is optional. Each member can invite relatives.
-- **The tree.** Each person has a page with a picture, the facts, the close family and files. The page draws the life as the rings of a tree, one ring for each year. The site keeps each change to the tree, and a member can undo a change.
+- **The tree.** The tree page shows the family as a drawing, with lines between the people. Each person has a page with a picture, the facts, the close family and files. The page draws the life as the rings of a tree, one ring for each year. The site keeps each change to the tree, and a member can undo a change.
 - **Stories.** A story has a year and the people who are in it. The rings of a person show the years that have stories. A story can have photos, sound recordings and comments.
 - **Photos.** Albums with captions and the names of the people in each photo. A member can share one album with a password for people who have no account.
 - **Events.** Events with answers and reminders by email. The calendar also shows the birthdays and the wedding anniversaries from the tree. A member can put the calendar in the calendar of a phone.

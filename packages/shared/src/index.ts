@@ -18,6 +18,18 @@ export {
   nextBirthday,
 } from "./birthdays.ts";
 export {
+  type Chart,
+  type ChartLine,
+  type ChartPerson,
+  type ChartStart,
+  type CoupleLine,
+  chartStarts,
+  type DescentLine,
+  drawChart,
+  firstChartStart,
+  lineOf,
+} from "./chart.ts";
+export {
   addDays,
   dayDateSchema,
   dayOfDate,
