@@ -1,0 +1,145 @@
+import type { Account } from "@app/shared";
+import { type FormEvent, useState } from "react";
+import {
+  Button,
+  Field,
+  GoRow,
+  PageTitle,
+  Section,
+  uiStyles as ui,
+  useAction,
+} from "../../ui/ui.tsx";
+
+/** The page of the member: the name, the password, the way to the other pages, and the way out. */
+export function YouPage({
+  account,
+  onName,
+  onPassword,
+  onSignOut,
+}: {
+  account: Account;
+  onName(name: string): Promise<void>;
+  onPassword(password: string): Promise<void>;
+  onSignOut(): Promise<void>;
+}) {
+  const [name, setName] = useState(account.name);
+  const [password, setPassword] = useState("");
+  const nameAction = useAction();
+  const passwordAction = useAction();
+  const signOutAction = useAction();
+
+  function saveName(event: FormEvent) {
+    event.preventDefault();
+    void nameAction.run(async () => {
+      if (name.trim() === "") {
+        throw new Error("Type your name.");
+      }
+      await onName(name);
+      return "Your name is saved.";
+    });
+  }
+
+  function savePassword(event: FormEvent) {
+    event.preventDefault();
+    void passwordAction.run(async () => {
+      if (password.length < 10) {
+        throw new Error("Use 10 characters or more.");
+      }
+      await onPassword(password);
+      setPassword("");
+      return "Your password is saved.";
+    });
+  }
+
+  return (
+    <div className={ui.narrow}>
+      <PageTitle>You</PageTitle>
+      <p className={ui.lead}>
+        You sign in as <b>{account.email}</b>.
+      </p>
+
+      <Section title="Your name">
+        <form className={ui.stack} onSubmit={saveName} noValidate>
+          <Field
+            label="The name that the family sees"
+            name="name"
+            autoComplete="name"
+            maxLength={100}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            problemId={nameAction.problemId}
+          />
+          {nameAction.message}
+          <Button type="submit" busy={nameAction.busy}>
+            {nameAction.busy ? "Saving…" : "Save the name"}
+          </Button>
+        </form>
+      </Section>
+
+      <Section title="Password">
+        <form className={ui.stack} onSubmit={savePassword} noValidate>
+          <p className={ui.text}>
+            {account.hasPassword
+              ? "You have a password. A link by email also works."
+              : "You do not need a password. A link by email always works."}
+          </p>
+          <Field
+            label={account.hasPassword ? "A new password" : "A password, if you want one"}
+            hint="10 characters or more."
+            name="new-password"
+            type="password"
+            autoComplete="new-password"
+            maxLength={200}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            problemId={passwordAction.problemId}
+          />
+          {passwordAction.message}
+          <Button type="submit" quiet busy={passwordAction.busy}>
+            {passwordAction.busy
+              ? "Saving…"
+              : account.hasPassword
+                ? "Change the password"
+                : "Set the password"}
+          </Button>
+        </form>
+      </Section>
+
+      <Section title="The site">
+        <ul className={ui.rows}>
+          <li>
+            <GoRow
+              to="/members"
+              label="Family members"
+              text="See who is here and invite a relative."
+            />
+          </li>
+          {account.role === "admin" && (
+            <li>
+              <GoRow to="/settings" label="Site settings" text="The family name and the crest." />
+            </li>
+          )}
+        </ul>
+      </Section>
+
+      <Section title="Sign out">
+        <div className={ui.stack}>
+          <p className={ui.text}>Sign out when you use a phone or a computer that is not yours.</p>
+          {signOutAction.message}
+          <Button
+            quiet
+            busy={signOutAction.busy}
+            onClick={() =>
+              void signOutAction.run(async () => {
+                await onSignOut();
+                return undefined;
+              })
+            }
+          >
+            {signOutAction.busy ? "Signing out…" : "Sign out"}
+          </Button>
+        </div>
+      </Section>
+    </div>
+  );
+}

@@ -1,0 +1,25 @@
+{
+  "name": "app-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.5.1",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "db:up": "docker compose -f compose.dev.yaml up -d --wait",
+    "db:down": "docker compose -f compose.dev.yaml down",
+    "dev": "pnpm db:up && pnpm --parallel --filter @app/server --filter @app/web dev",
+    "build": "pnpm --filter @app/web build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "pnpm db:up && pnpm -r test",
+    "check": "pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "playwright": "1.66.1",
+    "typescript": "^7.1.2"
+  }
+}

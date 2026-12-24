@@ -1,0 +1,27 @@
+import { sql } from "drizzle-orm";
+import { albumRouter, sharedRouter } from "../features/albums/router.ts";
+import { authRouter } from "../features/auth/router.ts";
+import { familyRouter } from "../features/family/router.ts";
+import { inviteRouter } from "../features/invites/router.ts";
+import { setupRouter } from "../features/setup/router.ts";
+import { storyRouter } from "../features/stories/router.ts";
+import { treeRouter } from "../features/tree/router.ts";
+import { publicProcedure, router } from "./trpc.ts";
+
+export const appRouter = router({
+  /** Tells a monitor that the server and the database respond. */
+  health: publicProcedure.query(async ({ ctx }) => {
+    await ctx.db.execute(sql`select 1`);
+    return { status: "ok" as const };
+  }),
+  album: albumRouter,
+  auth: authRouter,
+  family: familyRouter,
+  invite: inviteRouter,
+  setup: setupRouter,
+  shared: sharedRouter,
+  story: storyRouter,
+  tree: treeRouter,
+});
+
+export type AppRouter = typeof appRouter;

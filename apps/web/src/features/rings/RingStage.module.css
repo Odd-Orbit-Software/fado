@@ -1,0 +1,551 @@
+/*
+ * Each page before login is the cross-section of a tree. Each length comes from the
+ * approved comp, which is 1536 units wide: `--u` is one of those units.
+ */
+/*
+ * `--grow` is how far the tree has grown from its heart, in units of the comp.
+ * It is the one number that moves on this page. The rings and the years follow it.
+ */
+@property --grow {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1500;
+}
+
+@keyframes grow {
+  from {
+    --grow: 228;
+  }
+  to {
+    --grow: var(--grow-end, 1186);
+  }
+}
+
+.page {
+  container-type: inline-size;
+  overflow-x: clip;
+}
+
+/*
+ * The size of one unit of the comp.
+ *
+ * On a tall, narrow screen the stage is as wide as the screen, as in the comp.
+ * On a phone that makes the words too small. There the unit grows until the words
+ * have the size 0.0222rem gives, but not more than 1.5 times. The stage is then
+ * wider than the screen, and the rings run past the sides.
+ */
+.stage {
+  --u: clamp(calc(100cqw / 1536), 0.0222rem, calc(100cqw * 1.5 / 1536));
+  position: relative;
+  width: calc(1536 * var(--u));
+  /* On a low screen the stage moves up, so that the form is on the first screen. The crest stays in view. */
+  --shift: clamp(calc(-500 * var(--u)), calc(100svh - 2110 * var(--u)), 0px);
+  margin-top: var(--shift);
+  margin-inline: calc(50cqw - 768 * var(--u));
+  min-height: calc(2752 * var(--u));
+  /* The words start under the heart of the tree, inside the clear pocket of the rings. */
+  padding: calc(1354 * var(--u)) calc(334 * var(--u)) calc(41 * var(--u));
+  text-align: center;
+  /* Until the picture of the rings is ready, the tree is only its heart. */
+  --grow: 228;
+}
+
+/*
+ * A screen that is wider than 2 to 3 shows the full width of the trunk. The height of the screen
+ * sets the unit, so that the form is on the first screen. The unit has a least size,
+ * so that the words stay readable on a low screen, and a largest size.
+ */
+@media (min-aspect-ratio: 2 / 3) {
+  .stage {
+    --u: clamp(0.0206rem, calc(100svh / 2260), 0.031rem);
+  }
+}
+
+/* On a narrow screen the trunk is not a box: its parts have their places on the stage. */
+.trunk {
+  display: contents;
+}
+
+/* The rings grow outward from the heart one time, when the page opens. The newest ring arrives last. */
+.grown {
+  animation: grow var(--grow-time, 2000ms) cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grown {
+    animation: none;
+    --grow: 1500;
+  }
+}
+
+/*
+ * The rings never move. On a narrow screen the picture is the width of the stage,
+ * and the rings run past the top and the sides.
+ */
+.rings {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(1536 * var(--u));
+  max-width: none;
+  height: calc(2752 * var(--u));
+  user-select: none;
+  pointer-events: none;
+  /* Only the part of the rings inside the grown distance shows. The edge is hard: the page has no grey. */
+  mask-image: radial-gradient(
+    circle at var(--heart-x, calc(768 * var(--u))) var(--heart-y, calc(1055 * var(--u))),
+    #000 calc((var(--grow) - 1) * var(--u)),
+    transparent calc(var(--grow) * var(--u))
+  );
+}
+
+/* The picture for such a screen has the full width of the trunk. It is 608 units wider on each side. */
+@media (min-aspect-ratio: 2 / 3) {
+  .rings {
+    left: calc(-608 * var(--u));
+    width: calc(2752 * var(--u));
+    --heart-x: calc(1376 * var(--u));
+  }
+}
+
+/*
+ * Two sets of year labels. On a phone the stage is wider than the screen, so the
+ * labels are nearer to the middle. On each other screen they are where the comp has them.
+ */
+.fullOnly,
+.trunkOnly {
+  display: none;
+}
+
+@media (min-aspect-ratio: 2 / 3), (min-width: 34rem) {
+  .phoneOnly {
+    display: none;
+  }
+
+  .fullOnly {
+    display: block;
+  }
+}
+
+/* The heart of the tree: a clear circle that holds the crest. */
+.heart {
+  position: absolute;
+  left: calc((540 + var(--ox, 0)) * var(--u));
+  top: calc((827 + var(--oy, 0)) * var(--u));
+  width: calc(456 * var(--u));
+  height: calc(456 * var(--u));
+  border-radius: 50%;
+  background: var(--ground);
+  overflow: clip;
+}
+
+.crest {
+  position: absolute;
+  left: calc(71 * var(--u));
+  top: calc(13 * var(--u));
+  width: calc(314 * var(--u));
+  height: calc(419 * var(--u));
+  object-fit: contain;
+}
+
+/* A year rides its ring. `--x` and `--y` are the middle of the label, `--turn` is the slope of the ring there. */
+.year {
+  position: absolute;
+  left: calc((var(--x) + var(--ox, 0)) * var(--u));
+  top: calc((var(--y) + var(--oy, 0)) * var(--u));
+  translate: -50% -50%;
+  rotate: var(--turn);
+  /* The white behind a year breaks the ring line, as a label does on a drawing. */
+  padding: calc(2 * var(--u)) calc(7 * var(--u));
+  background: var(--ground);
+  font-size: calc(38 * var(--u));
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+  /* A year shows at the moment when the growth gets to it. `--r` is its distance from the heart. */
+  opacity: clamp(0, calc((var(--grow) - var(--r)) * 1000), 1);
+}
+
+/*
+ * When the stage moves up, a year near the top can be half above the screen.
+ * Such a year does not show. `tan(atan2(a, 1px))` gives the length `a` as a number of pixels.
+ */
+@supports (opacity: tan(atan2(1px, 1px))) {
+  .year {
+    --in-view: tan(atan2(calc((var(--y) + var(--oy, 0) - 55) * var(--u) + var(--shift)), 1px));
+    opacity: min(
+      clamp(0, calc((var(--grow) - var(--r)) * 1000), 1),
+      clamp(0, calc(var(--in-view) * 1000), 1)
+    );
+  }
+}
+
+/*
+ * The words and the controls. This block has a fixed height, so the part below
+ * the rings stays in its place when the form changes.
+ */
+.content {
+  position: relative;
+  height: calc(714 * var(--u));
+}
+
+/* `--fit` makes the letters of a long name smaller, so that the name stays on one line. */
+.name {
+  display: grid;
+  align-items: center;
+  min-height: calc(100 * var(--u));
+  /* The name of the family is in the serif of the site, as on each page after sign-in. */
+  font-family: var(--display);
+  font-size: calc(84 * var(--fit, 1) * var(--u));
+  font-weight: 600;
+  line-height: 1.124;
+  letter-spacing: -0.008em;
+  text-wrap: balance;
+}
+
+.nameOneLine {
+  white-space: nowrap;
+}
+
+/*
+ * A very long name has two lines. Its box keeps the height of one line, and the
+ * first line goes up into the space under the heart. Thus nothing below it moves.
+ */
+.nameTwoLines {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: calc(100 * var(--u));
+  line-height: 1.02;
+}
+
+/* The white place for the words is taller for two lines, so the first line does not touch the rings. */
+.nameTwoLines::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-62 * var(--u)) calc(-24 * var(--u)) 100%;
+  background: var(--ground);
+}
+
+.tagline,
+.problem {
+  min-height: calc(126 * var(--u));
+  /* The first line of the tagline is almost as wide as the form. A small space each side keeps its line break. */
+  margin: calc(25 * var(--u)) calc(-16 * var(--u)) 0;
+  font-size: calc(52 * var(--u));
+  line-height: calc(63 * var(--u));
+}
+
+/* A problem has the place of the line about the site. The weight is the signal, because the page has no colour. */
+.problem {
+  font-weight: var(--weight-bold);
+  text-wrap: balance;
+}
+
+.prompt {
+  margin-top: calc(25 * var(--u));
+  font-size: calc(42 * var(--u));
+  line-height: calc(52 * var(--u));
+}
+
+/* With a password the form has three controls, so the lines above it are smaller. */
+.compact .problem {
+  min-height: calc(52 * var(--u));
+  font-size: calc(42 * var(--u));
+  line-height: calc(52 * var(--u));
+}
+
+.form {
+  display: grid;
+  gap: calc(26 * var(--u));
+  margin-top: calc(51 * var(--u));
+}
+
+.compact .form {
+  margin-top: calc(30 * var(--u));
+}
+
+.field {
+  width: 100%;
+  height: calc(118 * var(--u));
+  padding: 0 calc(40 * var(--u));
+  border: calc(5 * var(--u)) solid var(--ink);
+  border-radius: calc(16 * var(--u));
+  background: var(--ground);
+  /* Text that is smaller than 1rem makes a phone zoom in on the field. */
+  font-size: max(calc(47 * var(--u)), 1rem);
+}
+
+.field::placeholder {
+  color: var(--ink);
+  opacity: 1;
+}
+
+/* When the relative types, the placeholder goes and the text is bold, so a filled field differs from an empty field. */
+.field:not(:placeholder-shown) {
+  font-weight: var(--weight-bold);
+}
+
+.send {
+  height: calc(120 * var(--u));
+  border: 0;
+  border-radius: calc(17 * var(--u));
+  background: var(--ink);
+  color: var(--ground);
+  font-size: calc(48.5 * var(--u));
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+/* A press turns the button to black on white. Nothing moves: growth is the only motion on the page. */
+.send:active {
+  background: var(--ground);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 calc(5 * var(--u)) var(--ink);
+}
+
+.send[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.note {
+  margin-top: calc(17 * var(--u));
+  /* The smallest text on the page. On a narrow phone it does not get smaller than 13 px. */
+  font-size: max(calc(36.5 * var(--u)), 0.8125rem);
+  line-height: max(calc(48 * var(--u)), 1rem);
+}
+
+.textButton {
+  position: relative;
+  margin-top: calc(34 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: calc(42 * var(--u));
+  line-height: calc(52 * var(--u));
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+  text-decoration-thickness: 0.07em;
+  cursor: pointer;
+}
+
+/* The area for a finger is larger than the words. */
+.textButton::after {
+  content: "";
+  position: absolute;
+  inset: -0.8rem -0.75rem;
+}
+
+@media (hover: hover) {
+  .textButton:hover {
+    text-decoration-thickness: 0.14em;
+  }
+}
+
+/* The answer after the relative asks for a link. It has the place of the form. */
+.sent {
+  margin-top: calc(40 * var(--u));
+}
+
+.sentHeading {
+  font-size: calc(60 * var(--u));
+  font-weight: var(--weight-bold);
+  line-height: calc(72 * var(--u));
+}
+
+.sentText {
+  margin-top: calc(20 * var(--u));
+  font-size: calc(47 * var(--u));
+  line-height: calc(60 * var(--u));
+  text-wrap: pretty;
+}
+
+.address {
+  overflow-wrap: anywhere;
+}
+
+.sent .textButton {
+  margin-top: calc(40 * var(--u));
+}
+
+/* A family with no crest has its initials at the heart of the tree: 3 letters at most. */
+.initials {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--display);
+  font-size: calc(250 * var(--u));
+  font-weight: 600;
+  line-height: 1;
+}
+
+.initials[data-letters="2"] {
+  font-size: calc(190 * var(--u));
+}
+
+.initials[data-letters="3"] {
+  font-size: calc(140 * var(--u));
+}
+
+/* The pith is the dot at the heart of a tree. It has the place of the crest when the name gives no initials. */
+.pith {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.below {
+  position: relative;
+  margin-top: calc(122 * var(--u));
+}
+
+.insideHeading {
+  font-size: calc(60 * var(--u));
+  font-weight: var(--weight-bold);
+  line-height: calc(72 * var(--u));
+}
+
+.insideList {
+  margin-top: calc(8 * var(--u));
+  font-size: calc(52 * var(--u));
+  line-height: calc(77 * var(--u));
+}
+
+.madeWith {
+  margin-top: calc(82 * var(--u));
+  font-size: calc(40 * var(--u));
+  line-height: calc(48 * var(--u));
+}
+
+/* A line that has the place of the two-line tagline. It is in the middle of that place. */
+.oneLine {
+  display: grid;
+  align-content: center;
+}
+
+/* The name of a person in a line of text. */
+.who {
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.strong {
+  font-weight: var(--weight-bold);
+}
+
+/* The main action when it is not in a form. */
+.action {
+  display: block;
+  width: 100%;
+  margin-top: calc(40 * var(--u));
+}
+
+/*
+ * A screen that is wider than it is high has the trunk on the left and the words on the right. The least
+ * ratio is 5 to 4. A screen that is less than 48rem wide needs a ratio of 3 to 2, as a phone on its side has.
+ * RingStage.tsx has the same condition for the picture of the rings.
+ * The trunk is larger than the screen, as it is on a phone: it runs past the left side, the top
+ * and the bottom. Its heart is at the middle of the height of the screen, and its bark stops
+ * before the words.
+ */
+@media (min-aspect-ratio: 5 / 4) and (min-width: 48rem),
+  (min-aspect-ratio: 3 / 2) and (min-width: 40rem) {
+  .stage {
+    --pad: clamp(1rem, 4svh, 3rem);
+    --gap: clamp(1.5rem, 5cqw, 5rem);
+    /* On a very wide screen the words get larger with the trunk. */
+    --words: clamp(17rem, 32cqw, max(28rem, 22cqw));
+    /* The width of the part of the screen that the trunk has. */
+    --room: calc(100cqw - var(--pad) - var(--words) - var(--gap));
+    /*
+     * The trunk is always higher than the screen, so it runs past the top and the bottom.
+     * It is not so wide that its heart is off the left side of the screen.
+     */
+    --disc: min(150svh, max(118svh, 1.4 * var(--room)), 1.7 * var(--room));
+    /* The growth stops at the outside of the bark of this trunk, so the bark arrives last. */
+    --grow-end: calc(var(--full-reach) + 1);
+    /* The distance from the top of the screen to the top of the trunk. It is less than zero. */
+    --rise: calc(50svh - var(--disc) * var(--full-y) / var(--full-size));
+    /* A year that is above the top of the screen, or half above it, does not show. */
+    --shift: var(--rise);
+    display: grid;
+    grid-template-columns: var(--room) var(--words);
+    column-gap: var(--gap);
+    align-items: center;
+    width: auto;
+    min-height: 100svh;
+    margin: 0;
+    padding: 0 var(--pad) 0 0;
+    /* The part of the trunk that is past the bottom of the stage does not make the page longer. */
+    overflow: clip;
+  }
+
+  /*
+   * The trunk is a square. Its unit comes from its own size, so the crest and the years keep their
+   * places on the rings. In the layout its box has the height of the screen, and it stays in its
+   * place when a low screen moves the words.
+   */
+  .trunk {
+    --u: calc(var(--disc) / var(--full-size));
+    --ox: calc(var(--full-x) - 768);
+    --oy: calc(var(--full-y) - 1055);
+    position: sticky;
+    top: var(--rise);
+    display: block;
+    align-self: start;
+    justify-self: end;
+    width: var(--disc);
+    height: var(--disc);
+    margin-top: var(--rise);
+    margin-bottom: calc(100svh - var(--disc) - var(--rise));
+  }
+
+  .rings {
+    left: 0;
+    width: 100%;
+    height: 100%;
+    --heart-x: calc(var(--full-x) * var(--u));
+    --heart-y: calc(var(--full-y) * var(--u));
+  }
+
+  /*
+   * The words have the width of the white place in the comp, which is 868 units.
+   * Their box always has the height of the login page, which is 1354 units. Thus the
+   * headline is on the same line on each page, with or without the part below.
+   */
+  .words {
+    --u: calc(var(--words) / 868);
+    min-height: calc(1354 * var(--u));
+    margin-block: var(--pad);
+  }
+
+  /* The full trunk has its own places for the years, on the part of the rings that the screen shows. */
+  .fullOnly {
+    display: none;
+  }
+
+  .trunkOnly {
+    display: block;
+  }
+
+  /* A year on a small trunk keeps a size that a person can read. On a very large trunk it is not larger than the words. */
+  .year {
+    font-size: clamp(0.6875rem, calc(38 * var(--u)), 1.75rem);
+  }
+}
+
+/* On a low screen or a narrow screen the trunk is too small for the years. */
+@media (min-aspect-ratio: 5 / 4) and (min-width: 48rem) and (max-width: 52rem),
+  (min-aspect-ratio: 3 / 2) and (min-width: 40rem) and (max-height: 30rem),
+  (min-aspect-ratio: 3 / 2) and (min-width: 40rem) and (max-width: 52rem) {
+  .year {
+    display: none;
+  }
+}

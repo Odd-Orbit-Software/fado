@@ -1,0 +1,169 @@
+import { type PersonFields, type RelationTo, relativesOf, type TreeData } from "@app/shared";
+import type { ReactNode } from "react";
+import { useGo } from "../../lib/route.tsx";
+import { PageTitle, uiStyles as ui } from "../../ui/ui.tsx";
+import { PersonForm } from "../people/PersonForm.tsx";
+import type { PersonFileView } from "../people/PersonMedia.tsx";
+import { PersonPage } from "../people/PersonPage.tsx";
+import { firstName } from "../people/words.ts";
+import type { StorySummary } from "../stories/words.ts";
+import { type TreeChange, TreePage } from "./TreePage.tsx";
+
+const PERSON = /^\/person\/([^/]+)(?:\/(edit|add\/(parent|partner|child)))?$/;
+
+/** True for the address of a page of the tree. */
+export const isTreePath = (path: string) =>
+  path === "/tree" || path === "/tree/add" || PERSON.test(path);
+
+/** The id of the person whose page is open. Null for a different page. */
+export function openPersonId(path: string) {
+  const [, id, form] = PERSON.exec(path) ?? [];
+  return id !== undefined && form === undefined ? id : null;
+}
+
+/** What the pages of the tree ask the site to do. */
+export type TreeActions = {
+  /** Gives the id of the new person. */
+  addPerson(fields: PersonFields, relation: RelationTo | undefined): Promise<string>;
+  updatePerson(id: string, fields: PersonFields): Promise<void>;
+  removePerson(id: string): Promise<void>;
+  setMe(personId: string | null): Promise<void>;
+  undo(actionId: string): Promise<void>;
+  setPicture(personId: string, picture: File): Promise<void>;
+  removePicture(personId: string): Promise<void>;
+  addFile(personId: string, name: string, file: File): Promise<void>;
+  removeFile(fileId: string): Promise<void>;
+};
+
+/** The page that shows when the site does not have the tree. */
+function NoTree({ hasProblem }: { hasProblem: boolean }) {
+  return (
+    <div className={ui.narrow} aria-busy={!hasProblem}>
+      <PageTitle>The family tree</PageTitle>
+      <p className={ui.pageText}>
+        {hasProblem ? "We could not get the tree. Load the page again." : "One moment."}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Finds the page of the tree for an address: the tree, a person, or a form.
+ * `tree` is "loading" or "problem" while the site does not have the tree.
+ */
+export function useTreePage({
+  path,
+  tree,
+  viewerPersonId,
+  now,
+  changes,
+  files,
+  stories,
+  actions,
+}: {
+  path: string;
+  /** The stories of the family. An empty list while the site gets them. */
+  stories: readonly StorySummary[];
+  tree: TreeData | "loading" | "problem";
+  viewerPersonId: string | null;
+  now: Date;
+  changes: readonly TreeChange[] | null;
+  /** The files of the person whose page is open. Null while the site gets them. */
+  files: readonly PersonFileView[] | null;
+  actions: TreeActions;
+}): { title: string; page: ReactNode } | null {
+  const go = useGo();
+  if (!isTreePath(path)) {
+    return null;
+  }
+  if (typeof tree === "string") {
+    return { title: "Tree", page: <NoTree hasProblem={tree === "problem"} /> };
+  }
+  if (path === "/tree") {
+    return {
+      title: "Tree",
+      page: (
+        <TreePage
+          tree={tree}
+          viewerPersonId={viewerPersonId}
+          now={now}
+          changes={changes}
+          stories={stories}
+          onUndo={actions.undo}
+        />
+      ),
+    };
+  }
+  const add = async (fields: PersonFields, relation: RelationTo | undefined) => {
+    go(`/person/${await actions.addPerson(fields, relation)}`);
+  };
+  if (path === "/tree/add") {
+    return {
+      title: "Add a person",
+      page: <PersonForm key={path} job={{ do: "add" }} backTo="/tree" onSave={add} />,
+    };
+  }
+
+  const [, id = "", form, as] = PERSON.exec(path) ?? [];
+  const person = tree.people.find((one) => one.id === id);
+  const home = `/person/${id}`;
+  if (person === undefined || form === undefined) {
+    return {
+      title: person === undefined ? "This person is not on the tree" : firstName(person),
+      page: (
+        <PersonPage
+          key={id}
+          tree={tree}
+          viewerPersonId={viewerPersonId}
+          personId={id}
+          now={now}
+          files={files}
+          stories={stories}
+          media={{
+            setPicture: (picture) => actions.setPicture(id, picture),
+            removePicture: () => actions.removePicture(id),
+            addFile: (name, file) => actions.addFile(id, name, file),
+            removeFile: actions.removeFile,
+          }}
+          onSetMe={actions.setMe}
+        />
+      ),
+    };
+  }
+  if (form === "edit") {
+    return {
+      title: `Change the facts of ${firstName(person)}`,
+      page: (
+        <PersonForm
+          key={path}
+          job={{ do: "change", person }}
+          backTo={home}
+          onSave={async (fields) => {
+            await actions.updatePerson(id, fields);
+            go(home);
+          }}
+          onRemove={async () => {
+            await actions.removePerson(id);
+            go("/tree");
+          }}
+        />
+      ),
+    };
+  }
+  return {
+    title: `Add a ${as} of ${firstName(person)}`,
+    page: (
+      <PersonForm
+        key={path}
+        job={{
+          do: "addTo",
+          as: as as RelationTo["as"],
+          of: person,
+          partners: relativesOf(tree, id).partners.map((partner) => partner.person),
+        }}
+        backTo={home}
+        onSave={add}
+      />
+    ),
+  };
+}

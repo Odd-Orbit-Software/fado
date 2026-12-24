@@ -1,0 +1,35 @@
+{
+  "name": "@app/server",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/api.ts"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../../.env src/index.ts",
+    "start": "node src/index.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:seed": "node src/seed/run.ts"
+  },
+  "dependencies": {
+    "@app/shared": "workspace:*",
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/static": "^11.0.0",
+    "@trpc/server": "^11.37.2",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.10",
+    "nodemailer": "10.6.7",
+    "pg": "^8.23.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "vitest": "^5.1.2"
+  }
+}

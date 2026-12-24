@@ -1,0 +1,501 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T23:30:00Z",
+  "title": "Design System: Fado",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "#000000",
+          "#262626",
+          "#595959",
+          "#8c8c8c",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f0f0f0",
+          "#ffffff"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Page White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#000000",
+          "#262626",
+          "#595959",
+          "#8c8c8c",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f0f0f0",
+          "#ffffff"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Soft Grey",
+        "canonical": "#595959",
+        "tonalRamp": [
+          "#000000",
+          "#262626",
+          "#595959",
+          "#8c8c8c",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f0f0f0",
+          "#ffffff"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line Grey",
+        "canonical": "#d9d9d9",
+        "tonalRamp": [
+          "#000000",
+          "#262626",
+          "#595959",
+          "#8c8c8c",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f0f0f0",
+          "#ffffff"
+        ]
+      },
+      "deep": {
+        "role": "primary",
+        "displayName": "Crest Deep",
+        "canonical": "#1d5c3a",
+        "tonalRamp": [
+          "#0a2416",
+          "#123a25",
+          "#1d5c3a",
+          "#3b7a57",
+          "#6a9c80",
+          "#9bbdab",
+          "#cbddd3",
+          "#eef4f0"
+        ],
+        "note": "The default. The server takes the value of each family from its crest (packages/shared/src/inks.ts). The ramp is a sample. The code has no ramp."
+      },
+      "bright": {
+        "role": "secondary",
+        "displayName": "Crest Bright",
+        "canonical": "#f1c232",
+        "tonalRamp": [
+          "#3a2c05",
+          "#6b520b",
+          "#a37d12",
+          "#d1a31f",
+          "#f1c232",
+          "#f5d46c",
+          "#f9e5a6",
+          "#fdf5dc"
+        ],
+        "note": "The default. The server takes the value of each family from its crest. The ramp is a sample. The code has no ramp."
+      }
+    },
+    "typographyMeta": {
+      "greeting-name": {
+        "displayName": "Greeting name",
+        "purpose": "The first name of the member on the home page. 3rem for a name of more than 7 letters. clamp(4.5rem, 7.5vw, 6rem) from 60rem."
+      },
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "The title of each page that is not the home page. 3.25rem from 60rem."
+      },
+      "lead-name": {
+        "displayName": "Lead name",
+        "purpose": "The name of the next event or birthday. clamp(2.75rem, 4vw, 3.5rem) from 60rem."
+      },
+      "section-title": {
+        "displayName": "Section title",
+        "purpose": "The title of a part of a page. 1.8125rem from 60rem."
+      },
+      "item-name": {
+        "displayName": "Item name",
+        "purpose": "The name of an album or a story."
+      },
+      "person-name": {
+        "displayName": "Person name",
+        "purpose": "A name in the list of birthdays."
+      },
+      "greeting": {
+        "displayName": "Greeting",
+        "purpose": "The words above the name on the home page. 1.625rem from 60rem."
+      },
+      "story": {
+        "displayName": "Story",
+        "purpose": "The text of a story. A line is 30em wide at most."
+      },
+      "family-name": {
+        "displayName": "Family name",
+        "purpose": "The name in the frame after sign-in, on two lines at most. 1.5rem from 60rem."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Text after sign-in. 1.125rem from 60rem. A paragraph is 34rem wide at most."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "The label of a field, the words on a button and the first line of a row. Word space 0.06em more."
+      },
+      "day": {
+        "displayName": "Day",
+        "purpose": "The day of the next event, in the deep colour. 1.1875rem from 60rem."
+      },
+      "note": {
+        "displayName": "Note",
+        "purpose": "A hint, a second line of a row and the date below the greeting, in Soft Grey."
+      },
+      "menu": {
+        "displayName": "Menu",
+        "purpose": "A place in the phone menu. The open place is 700. From 60rem: 1.125rem and 400."
+      },
+      "initials": {
+        "displayName": "Initials",
+        "purpose": "The initials of a member in a circle."
+      },
+      "stage-name": {
+        "displayName": "Stage name",
+        "purpose": "The family name before sign-in. 84 stage units."
+      },
+      "stage-headline": {
+        "displayName": "Stage headline",
+        "purpose": "The heading of an answer and \"What's inside\" before sign-in. 60 stage units."
+      },
+      "stage-lead": {
+        "displayName": "Stage lead",
+        "purpose": "The line about the site and the list below it. 52 stage units. A problem uses 700."
+      },
+      "stage-action": {
+        "displayName": "Stage action",
+        "purpose": "The words on the black main button. 48.5 stage units."
+      },
+      "stage-body": {
+        "displayName": "Stage body",
+        "purpose": "The text in a field and the text of an answer. 47 stage units, never less than 1rem in a field."
+      },
+      "stage-small": {
+        "displayName": "Stage small",
+        "purpose": "A prompt above a form of three controls, and a text button. 42 stage units."
+      },
+      "stage-note": {
+        "displayName": "Stage note",
+        "purpose": "The privacy line. 36.5 stage units, never less than 0.8125rem."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "trunk-grow",
+        "value": "opacity from 0, 420ms cubic-bezier(0.16, 1, 0.3, 1) both, delay calc(var(--i) * 900ms / max(var(--rings), 30))",
+        "purpose": "After sign-in: each ring of a trunk comes into view in its turn, from the heart to the bark."
+      },
+      {
+        "name": "trunk-grow-years",
+        "value": "opacity from 0, 500ms cubic-bezier(0.16, 1, 0.3, 1) 900ms both",
+        "purpose": "The year figures of a trunk come after the rings."
+      },
+      {
+        "name": "trunk-grow-next",
+        "value": "opacity from 0, 700ms cubic-bezier(0.16, 1, 0.3, 1) 1150ms both",
+        "purpose": "The gold ring comes last."
+      },
+      {
+        "name": "trunk-grow-reduced",
+        "value": "no animation",
+        "purpose": "The rules for the growth are inside prefers-reduced-motion: no-preference. A member who asks for less motion sees the full trunk at once."
+      },
+      {
+        "name": "stage-grow",
+        "value": "2000ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both, one time",
+        "purpose": "Before sign-in: the rings of the plate grow outward from the heart when the plate is ready. The custom property --grow goes from 228 units to the outside of the bark. The edge is hard."
+      },
+      {
+        "name": "stage-grow-reduced",
+        "value": "animation: none, --grow: 1500",
+        "purpose": "With prefers-reduced-motion, the rings are fully grown when the page opens."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "side-space",
+        "value": "40rem",
+        "purpose": "After sign-in: the side space of the page is 2rem. On the home page the trunk is beside the greeting."
+      },
+      {
+        "name": "two-columns",
+        "value": "48rem",
+        "purpose": "The sections of the home page are in two columns."
+      },
+      {
+        "name": "left-column",
+        "value": "60rem",
+        "purpose": "The menu is a left column of 16.5rem. Body text is 1.125rem. Titles are larger."
+      },
+      {
+        "name": "home-cap",
+        "value": "73rem",
+        "purpose": "The largest width of the first screen and of the two columns of the home page. It is a max-width, not a media query."
+      },
+      {
+        "name": "stage-tablet",
+        "value": "(min-aspect-ratio: 2 / 3)",
+        "purpose": "Before sign-in: the form is inside the trunk, with rings-wide.png."
+      },
+      {
+        "name": "stage-comp-years",
+        "value": "(min-aspect-ratio: 2 / 3), (min-width: 34rem)",
+        "purpose": "Before sign-in: the year labels are where the comp has them."
+      },
+      {
+        "name": "stage-wide",
+        "value": "(min-aspect-ratio: 5 / 4) and (min-width: 48rem), (min-aspect-ratio: 3 / 2) and (min-width: 40rem)",
+        "purpose": "Before sign-in: the trunk is on the left and the words are in one column on the right."
+      }
+    ],
+    "trunk": {
+      "source": "apps/web/src/ui/Trunk.tsx, apps/web/src/ui/Trunk.module.css, apps/web/src/ui/rings.ts",
+      "radiusUnits": 160,
+      "size": "0.5 + 0.5 * min(1, rings / 90)",
+      "pointsOnRing": 72,
+      "ringLine": "0.5px",
+      "decadeLine": "1.3px",
+      "barkLine": "2.2px",
+      "homeBelow60rem": {
+        "ringLine": "0.4px",
+        "decadeLine": "1.1px",
+        "barkLine": "1.8px"
+      },
+      "goldBandUnits": 7,
+      "goldBandEdge": "1.6px, deep colour",
+      "yearSizeUnits": 11.5,
+      "yearSizeUnitsFrom60rem": 7.4,
+      "yearAngleRadians": -0.85,
+      "strokes": "non-scaling",
+      "homeWidth": {
+        "phone": "min(87vw, 21.5rem, 40svh)",
+        "from40rem": "min(46vw, 24rem)",
+        "from60rem": "min(40vw, 38rem)"
+      },
+      "pastEdge": {
+        "phone": "1.875rem",
+        "from40rem": "2.5rem"
+      },
+      "smallTrunkBelowRings": 45
+    },
+    "stage": {
+      "unit": "--u",
+      "width": 1536,
+      "height": 2752,
+      "heart": {
+        "x": 768,
+        "y": 1055
+      },
+      "unitPhone": "clamp(calc(100cqw / 1536), 0.0222rem, calc(100cqw * 1.5 / 1536))",
+      "unitTablet": "clamp(0.0206rem, calc(100svh / 2260), 0.031rem)",
+      "source": "apps/web/src/features/rings/RingStage.module.css",
+      "plates": "apps/web/src/assets/plates, made by tools/make-ring-plates.py (README.md, \"Ring plates\")"
+    }
+  },
+  "components": [
+    {
+      "name": "Trunk",
+      "kind": "custom",
+      "refersTo": "trunk-mark",
+      "description": "The signature: the cross-section of the tree of one person. This sample has 12 rings and the gold ring of the next birthday. The sample has 36 points on each ring. The site uses 72.",
+      "html": "<div class=\"ds-trunk-box\"><svg class=\"ds-trunk\" viewBox=\"-99.9 -96.5 201.9 199.1\" role=\"img\" aria-label=\"A tree trunk with 12 rings and a gold ring for the thirteenth year.\"><path class=\"ds-ring\" d=\"M12.8 1.1Q12.8 2.3 12.5 3.4Q12.2 4.5 11.8 5.5Q11.3 6.5 10.6 7.4Q10.0 8.4 9.1 9.1Q8.3 9.9 7.4 10.6Q6.5 11.2 5.4 11.7Q4.4 12.2 3.3 12.5Q2.3 12.8 1.1 12.9Q0.0 13.0 -1.1 12.9Q-2.2 12.8 -3.3 12.4Q-4.4 12.1 -5.4 11.7Q-6.5 11.2 -7.4 10.5Q-8.3 9.9 -9.1 9.1Q-9.9 8.3 -10.5 7.3Q-11.1 6.4 -11.5 5.4Q-11.9 4.3 -12.1 3.2Q-12.3 2.2 -12.5 1.1Q-12.6 0.0 -12.5 -1.1Q-12.5 -2.2 -12.1 -3.3Q-11.8 -4.3 -11.3 -5.3Q-10.8 -6.2 -10.1 -7.1Q-9.4 -7.9 -8.7 -8.7Q-7.9 -9.4 -7.1 -10.1Q-6.2 -10.7 -5.2 -11.2Q-4.2 -11.6 -3.2 -11.9Q-2.1 -12.1 -1.1 -12.2Q-0.0 -12.3 1.1 -12.2Q2.1 -12.1 3.2 -11.9Q4.2 -11.7 5.2 -11.2Q6.3 -10.8 7.2 -10.3Q8.1 -9.7 9.0 -8.9Q9.8 -8.2 10.5 -7.3Q11.2 -6.5 11.7 -5.4Q12.2 -4.4 12.4 -3.3Q12.7 -2.2 12.8 -1.1Q12.9 0.0 12.8 1.1Z\"/><path class=\"ds-ring\" d=\"M20.5 1.8Q20.4 3.6 20.0 5.4Q19.6 7.1 18.9 8.8Q18.1 10.5 17.0 11.9Q16.0 13.4 14.7 14.7Q13.3 15.9 11.9 16.9Q10.4 17.9 8.7 18.7Q7.1 19.5 5.3 19.9Q3.6 20.4 1.8 20.6Q0.0 20.7 -1.8 20.6Q-3.6 20.4 -5.3 19.9Q-7.1 19.5 -8.7 18.7Q-10.4 18.0 -11.9 16.9Q-13.4 15.9 -14.6 14.6Q-15.8 13.3 -16.8 11.7Q-17.7 10.2 -18.3 8.5Q-18.8 6.9 -19.2 5.2Q-19.6 3.5 -19.8 1.7Q-20.0 0.0 -19.9 -1.8Q-19.9 -3.5 -19.4 -5.2Q-18.9 -6.9 -18.0 -8.4Q-17.1 -9.9 -16.1 -11.2Q-15.0 -12.6 -13.8 -13.8Q-12.6 -15.0 -11.2 -16.1Q-9.9 -17.1 -8.3 -17.8Q-6.7 -18.5 -5.1 -18.9Q-3.4 -19.3 -1.7 -19.4Q-0.0 -19.5 1.7 -19.3Q3.4 -19.2 5.1 -18.9Q6.7 -18.5 8.4 -17.9Q10.0 -17.3 11.5 -16.4Q13.0 -15.5 14.4 -14.3Q15.7 -13.2 16.8 -11.8Q18.0 -10.4 18.7 -8.7Q19.5 -7.1 19.9 -5.3Q20.4 -3.6 20.5 -1.8Q20.7 0.0 20.5 1.8Z\"/><path class=\"ds-ring\" d=\"M29.6 2.6Q29.4 5.2 28.9 7.7Q28.3 10.3 27.2 12.7Q26.1 15.1 24.6 17.2Q23.0 19.3 21.1 21.1Q19.2 22.9 17.1 24.4Q15.0 25.9 12.6 27.0Q10.2 28.1 7.7 28.8Q5.2 29.5 2.6 29.7Q0.0 29.9 -2.6 29.6Q-5.2 29.4 -7.7 28.7Q-10.2 28.1 -12.6 27.0Q-15.0 25.9 -17.1 24.4Q-19.3 23.0 -21.1 21.1Q-22.9 19.2 -24.2 17.0Q-25.5 14.7 -26.4 12.3Q-27.3 9.9 -27.8 7.5Q-28.3 5.0 -28.6 2.5Q-28.9 0.0 -28.8 -2.5Q-28.7 -5.1 -28.0 -7.5Q-27.2 -9.9 -26.0 -12.1Q-24.7 -14.3 -23.2 -16.2Q-21.6 -18.1 -19.9 -19.9Q-18.2 -21.7 -16.2 -23.2Q-14.3 -24.7 -12.0 -25.7Q-9.8 -26.8 -7.3 -27.3Q-4.9 -27.9 -2.5 -28.0Q-0.0 -28.1 2.4 -27.9Q4.9 -27.7 7.3 -27.2Q9.7 -26.7 12.1 -25.8Q14.4 -25.0 16.6 -23.7Q18.8 -22.4 20.7 -20.7Q22.7 -19.1 24.3 -17.0Q25.9 -15.0 27.0 -12.6Q28.2 -10.2 28.8 -7.7Q29.4 -5.2 29.6 -2.6Q29.8 0.0 29.6 2.6Z\"/><path class=\"ds-ring\" d=\"M39.9 3.5Q39.6 7.0 38.9 10.4Q38.1 13.9 36.6 17.1Q35.2 20.3 33.1 23.2Q31.0 26.0 28.5 28.4Q25.9 30.9 23.0 32.9Q20.1 34.9 17.0 36.4Q13.8 37.9 10.4 38.8Q7.0 39.7 3.5 40.0Q0.0 40.3 -3.5 39.9Q-7.0 39.6 -10.4 38.7Q-13.8 37.8 -17.0 36.3Q-20.2 34.9 -23.1 32.9Q-25.9 30.9 -28.4 28.4Q-30.8 25.8 -32.6 22.8Q-34.3 19.8 -35.5 16.6Q-36.7 13.4 -37.4 10.0Q-38.2 6.7 -38.6 3.4Q-38.9 0.0 -38.8 -3.4Q-38.6 -6.8 -37.6 -10.1Q-36.6 -13.3 -34.9 -16.3Q-33.2 -19.2 -31.2 -21.8Q-29.1 -24.4 -26.8 -26.8Q-24.5 -29.2 -21.9 -31.2Q-19.2 -33.3 -16.2 -34.8Q-13.2 -36.2 -9.9 -36.9Q-6.6 -37.6 -3.3 -37.7Q-0.0 -37.8 3.3 -37.5Q6.6 -37.2 9.8 -36.5Q13.1 -35.9 16.2 -34.7Q19.4 -33.6 22.4 -31.9Q25.3 -30.2 28.0 -27.9Q30.6 -25.7 32.8 -22.9Q34.9 -20.2 36.4 -17.0Q38.0 -13.8 38.8 -10.4Q39.6 -7.0 39.9 -3.5Q40.1 0.0 39.9 3.5Z\"/><path class=\"ds-ring\" d=\"M47.0 4.1Q46.8 8.2 45.9 12.3Q44.9 16.4 43.2 20.2Q41.5 24.0 39.1 27.3Q36.6 30.7 33.6 33.6Q30.5 36.4 27.1 38.7Q23.7 41.0 20.0 42.8Q16.2 44.6 12.2 45.7Q8.3 46.8 4.1 47.2Q0.0 47.5 -4.1 47.1Q-8.2 46.7 -12.2 45.6Q-16.2 44.6 -20.0 42.9Q-23.8 41.1 -27.2 38.8Q-30.6 36.4 -33.4 33.4Q-36.2 30.4 -38.3 26.9Q-40.4 23.3 -41.8 19.5Q-43.2 15.7 -44.1 11.8Q-45.0 7.9 -45.5 4.0Q-46.0 0.0 -45.7 -4.0Q-45.5 -8.0 -44.4 -11.9Q-43.2 -15.7 -41.2 -19.2Q-39.2 -22.6 -36.7 -25.7Q-34.3 -28.8 -31.6 -31.6Q-28.8 -34.4 -25.8 -36.8Q-22.7 -39.3 -19.1 -41.0Q-15.5 -42.7 -11.7 -43.5Q-7.8 -44.3 -3.9 -44.4Q-0.0 -44.5 3.9 -44.2Q7.7 -43.9 11.6 -43.1Q15.4 -42.4 19.2 -41.0Q22.9 -39.7 26.4 -37.7Q29.9 -35.6 33.0 -33.0Q36.1 -30.3 38.7 -27.0Q41.2 -23.8 43.0 -20.0Q44.8 -16.3 45.7 -12.3Q46.7 -8.2 47.0 -4.1Q47.3 0.0 47.0 4.1Z\"/><path class=\"ds-ring\" d=\"M54.5 4.8Q54.2 9.6 53.1 14.3Q52.1 19.0 50.1 23.4Q48.1 27.8 45.3 31.7Q42.4 35.6 38.9 38.9Q35.4 42.2 31.4 44.9Q27.5 47.6 23.1 49.6Q18.8 51.7 14.2 53.0Q9.6 54.3 4.8 54.7Q0.0 55.1 -4.8 54.7Q-9.6 54.2 -14.2 52.9Q-18.8 51.7 -23.2 49.7Q-27.5 47.6 -31.4 44.9Q-35.4 42.2 -38.7 38.7Q-42.0 35.2 -44.4 31.1Q-46.8 27.0 -48.5 22.6Q-50.1 18.2 -51.1 13.7Q-52.2 9.2 -52.8 4.6Q-53.3 0.0 -53.1 -4.7Q-52.8 -9.3 -51.5 -13.8Q-50.2 -18.3 -47.8 -22.3Q-45.5 -26.3 -42.6 -29.8Q-39.8 -33.4 -36.6 -36.6Q-33.4 -39.9 -29.8 -42.7Q-26.3 -45.5 -22.1 -47.5Q-18.0 -49.4 -13.5 -50.4Q-9.1 -51.4 -4.5 -51.5Q-0.0 -51.6 4.5 -51.2Q9.0 -50.8 13.4 -50.0Q17.9 -49.1 22.2 -47.6Q26.6 -46.0 30.7 -43.7Q34.8 -41.4 38.4 -38.3Q42.0 -35.2 44.9 -31.4Q47.9 -27.6 49.9 -23.3Q52.0 -18.9 53.1 -14.2Q54.2 -9.6 54.5 -4.8Q54.8 0.0 54.5 4.8Z\"/><path class=\"ds-ring\" d=\"M59.8 5.2Q59.4 10.5 58.2 15.6Q57.0 20.8 54.9 25.6Q52.8 30.5 49.7 34.8Q46.5 39.1 42.7 42.7Q38.8 46.3 34.5 49.2Q30.1 52.2 25.4 54.4Q20.6 56.7 15.6 58.1Q10.5 59.5 5.2 60.0Q0.0 60.5 -5.2 60.0Q-10.5 59.5 -15.6 58.1Q-20.6 56.6 -25.4 54.4Q-30.1 52.2 -34.4 49.2Q-38.7 46.2 -42.3 42.4Q-46.0 38.6 -48.7 34.1Q-51.3 29.6 -53.2 24.8Q-55.0 20.0 -56.1 15.1Q-57.3 10.1 -57.9 5.1Q-58.5 0.0 -58.2 -5.1Q-58.0 -10.2 -56.5 -15.1Q-55.0 -20.0 -52.5 -24.4Q-49.9 -28.8 -46.8 -32.7Q-43.6 -36.6 -40.2 -40.2Q-36.7 -43.7 -32.7 -46.8Q-28.8 -49.8 -24.2 -52.0Q-19.7 -54.2 -14.8 -55.2Q-9.9 -56.3 -5.0 -56.4Q-0.0 -56.6 4.9 -56.2Q9.8 -55.8 14.7 -54.8Q19.6 -53.9 24.4 -52.2Q29.2 -50.6 33.7 -48.0Q38.2 -45.5 42.1 -42.1Q46.1 -38.7 49.3 -34.5Q52.5 -30.3 54.7 -25.5Q57.0 -20.7 58.2 -15.6Q59.4 -10.5 59.8 -5.2Q60.1 0.0 59.8 5.2Z\"/><path class=\"ds-ring\" d=\"M66.6 5.8Q66.2 11.7 64.9 17.4Q63.6 23.1 61.2 28.6Q58.8 34.0 55.4 38.8Q52.0 43.6 47.7 47.6Q43.4 51.7 38.5 55.0Q33.6 58.2 28.3 60.7Q23.0 63.2 17.4 64.8Q11.7 66.4 5.9 66.9Q0.0 67.5 -5.9 66.9Q-11.7 66.4 -17.3 64.8Q-23.0 63.2 -28.3 60.6Q-33.6 58.1 -38.3 54.8Q-43.1 51.4 -47.1 47.1Q-51.1 42.9 -54.2 38.0Q-57.2 33.0 -59.3 27.7Q-61.4 22.3 -62.7 16.8Q-64.0 11.3 -64.6 5.6Q-65.3 0.0 -65.0 -5.7Q-64.6 -11.4 -63.0 -16.9Q-61.3 -22.3 -58.5 -27.2Q-55.7 -32.2 -52.2 -36.5Q-48.7 -40.8 -44.8 -44.8Q-40.9 -48.7 -36.5 -52.1Q-32.0 -55.5 -27.0 -57.9Q-22.0 -60.4 -16.5 -61.5Q-11.1 -62.7 -5.5 -62.9Q-0.0 -63.1 5.5 -62.7Q11.0 -62.2 16.4 -61.2Q21.9 -60.2 27.3 -58.3Q32.6 -56.5 37.6 -53.7Q42.6 -50.8 47.0 -47.0Q51.4 -43.2 55.0 -38.5Q58.6 -33.8 61.1 -28.5Q63.6 -23.1 65.0 -17.4Q66.3 -11.7 66.7 -5.8Q67.1 0.0 66.6 5.8Z\"/><path class=\"ds-ring\" d=\"M75.3 6.6Q74.8 13.2 73.3 19.7Q71.8 26.1 69.2 32.3Q66.6 38.4 62.7 43.9Q58.8 49.4 54.0 54.0Q49.1 58.5 43.6 62.2Q38.0 65.9 32.0 68.7Q26.0 71.5 19.6 73.3Q13.2 75.1 6.6 75.7Q0.0 76.4 -6.6 75.7Q-13.2 75.1 -19.6 73.2Q-26.0 71.4 -31.9 68.5Q-37.9 65.6 -43.2 61.8Q-48.6 57.9 -53.1 53.1Q-57.7 48.4 -61.2 42.9Q-64.7 37.3 -67.1 31.3Q-69.5 25.3 -71.1 19.1Q-72.6 12.8 -73.3 6.4Q-74.0 0.0 -73.6 -6.4Q-73.2 -12.9 -71.3 -19.1Q-69.4 -25.3 -66.2 -30.8Q-63.0 -36.4 -59.1 -41.3Q-55.1 -46.2 -50.6 -50.6Q-46.2 -55.1 -41.2 -58.9Q-36.2 -62.7 -30.5 -65.5Q-24.8 -68.2 -18.7 -69.5Q-12.5 -70.9 -6.2 -71.1Q-0.0 -71.3 6.2 -70.8Q12.4 -70.4 18.6 -69.3Q24.8 -68.2 30.9 -66.1Q37.0 -64.1 42.7 -60.8Q48.3 -57.6 53.3 -53.2Q58.2 -48.9 62.3 -43.6Q66.3 -38.3 69.1 -32.2Q71.9 -26.2 73.5 -19.7Q75.0 -13.2 75.4 -6.6Q75.8 0.0 75.3 6.6Z\"/><path class=\"ds-decade\" d=\"M80.7 7.1Q80.1 14.1 78.6 21.1Q77.0 28.0 74.2 34.6Q71.4 41.2 67.2 47.1Q63.1 53.0 57.9 57.9Q52.7 62.8 46.8 66.8Q40.8 70.7 34.4 73.7Q27.9 76.7 21.1 78.7Q14.2 80.6 7.1 81.3Q0.0 81.9 -7.1 81.2Q-14.2 80.5 -21.0 78.5Q-27.9 76.6 -34.2 73.4Q-40.6 70.3 -46.3 66.2Q-52.0 62.0 -56.9 56.9Q-61.8 51.8 -65.6 45.9Q-69.4 40.0 -72.0 33.6Q-74.6 27.2 -76.3 20.5Q-78.0 13.7 -78.7 6.9Q-79.5 0.0 -79.0 -6.9Q-78.5 -13.8 -76.5 -20.5Q-74.5 -27.1 -71.1 -33.1Q-67.7 -39.1 -63.4 -44.4Q-59.2 -49.6 -54.4 -54.4Q-49.6 -59.1 -44.2 -63.2Q-38.9 -67.3 -32.7 -70.2Q-26.6 -73.1 -20.0 -74.6Q-13.4 -76.0 -6.7 -76.2Q-0.0 -76.5 6.7 -76.0Q13.3 -75.5 20.0 -74.4Q26.6 -73.2 33.2 -71.0Q39.7 -68.8 45.8 -65.3Q51.9 -61.9 57.2 -57.2Q62.6 -52.5 66.9 -46.8Q71.2 -41.1 74.2 -34.6Q77.2 -28.1 78.8 -21.1Q80.5 -14.2 80.9 -7.1Q81.3 0.0 80.7 7.1Z\"/><path class=\"ds-ring\" d=\"M86.7 7.6Q86.1 15.2 84.4 22.6Q82.7 30.1 79.7 37.2Q76.7 44.3 72.3 50.6Q67.9 57.0 62.3 62.3Q56.7 67.6 50.3 71.8Q43.9 76.1 37.0 79.3Q30.0 82.5 22.7 84.6Q15.3 86.6 7.6 87.3Q0.0 88.0 -7.6 87.3Q-15.3 86.5 -22.6 84.4Q-29.9 82.2 -36.8 78.8Q-43.6 75.5 -49.7 71.0Q-55.8 66.5 -61.1 61.1Q-66.3 55.7 -70.4 49.3Q-74.5 43.0 -77.4 36.1Q-80.3 29.2 -82.1 22.0Q-83.9 14.8 -84.7 7.4Q-85.5 0.0 -85.0 -7.4Q-84.5 -14.9 -82.3 -22.0Q-80.1 -29.2 -76.5 -35.6Q-72.8 -42.0 -68.2 -47.7Q-63.6 -53.4 -58.5 -58.5Q-53.3 -63.6 -47.6 -68.0Q-41.8 -72.4 -35.2 -75.5Q-28.6 -78.6 -21.5 -80.2Q-14.4 -81.7 -7.2 -82.0Q-0.0 -82.3 7.2 -81.8Q14.3 -81.3 21.5 -80.0Q28.7 -78.7 35.7 -76.4Q42.7 -74.0 49.3 -70.3Q55.9 -66.6 61.6 -61.5Q67.3 -56.5 71.9 -50.3Q76.6 -44.2 79.8 -37.2Q83.0 -30.2 84.8 -22.7Q86.5 -15.3 87.0 -7.6Q87.4 0.0 86.7 7.6Z\"/><path class=\"ds-bark\" d=\"M91.3 8.0Q90.6 16.0 88.8 23.8Q87.0 31.7 83.9 39.1Q80.7 46.6 76.1 53.3Q71.4 59.9 65.5 65.5Q59.7 71.1 52.9 75.6Q46.2 80.0 38.9 83.4Q31.6 86.7 23.8 88.9Q16.1 91.0 8.0 91.8Q0.0 92.5 -8.0 91.8Q-16.0 91.0 -23.8 88.8Q-31.5 86.5 -38.6 82.9Q-45.8 79.3 -52.2 74.6Q-58.7 69.9 -64.2 64.2Q-69.7 58.5 -74.0 51.9Q-78.4 45.2 -81.4 38.0Q-84.5 30.7 -86.4 23.2Q-88.3 15.6 -89.1 7.8Q-89.9 0.0 -89.4 -7.8Q-88.9 -15.7 -86.6 -23.2Q-84.3 -30.7 -80.5 -37.5Q-76.6 -44.2 -71.8 -50.2Q-67.0 -56.2 -61.5 -61.5Q-56.1 -66.9 -50.1 -71.5Q-44.0 -76.1 -37.0 -79.4Q-30.1 -82.7 -22.6 -84.3Q-15.2 -86.0 -7.6 -86.3Q-0.0 -86.5 7.5 -86.0Q15.1 -85.5 22.6 -84.2Q30.2 -82.8 37.6 -80.3Q44.9 -77.9 51.8 -73.9Q58.7 -70.0 64.8 -64.7Q70.8 -59.4 75.7 -53.0Q80.6 -46.5 84.0 -39.2Q87.4 -31.8 89.2 -23.9Q91.0 -16.1 91.5 -8.0Q91.9 0.0 91.3 8.0Z\"/><path class=\"ds-band\" fill-rule=\"evenodd\" d=\"M98.2 8.6Q97.5 17.2 95.6 25.6Q93.6 34.1 90.2 42.1Q86.8 50.1 81.8 57.3Q76.8 64.4 70.5 70.4Q64.2 76.5 56.9 81.3Q49.7 86.1 41.8 89.7Q34.0 93.3 25.6 95.6Q17.3 97.9 8.6 98.7Q0.0 99.5 -8.6 98.7Q-17.3 97.9 -25.6 95.5Q-33.9 93.1 -41.6 89.2Q-49.3 85.4 -56.2 80.3Q-63.2 75.3 -69.1 69.1Q-75.1 63.0 -79.8 55.9Q-84.4 48.7 -87.7 40.9Q-91.1 33.1 -93.1 25.0Q-95.2 16.8 -96.0 8.4Q-96.9 0.0 -96.3 -8.4Q-95.7 -16.9 -93.3 -25.0Q-90.9 -33.1 -86.8 -40.4Q-82.7 -47.7 -77.5 -54.2Q-72.3 -60.7 -66.5 -66.5Q-60.6 -72.3 -54.1 -77.2Q-47.5 -82.2 -40.0 -85.8Q-32.5 -89.3 -24.4 -91.1Q-16.4 -92.9 -8.2 -93.2Q-0.0 -93.5 8.1 -93.0Q16.3 -92.4 24.4 -90.9Q32.5 -89.4 40.5 -86.7Q48.4 -83.9 55.8 -79.6Q63.2 -75.4 69.7 -69.6Q76.2 -63.9 81.4 -57.0Q86.6 -50.0 90.3 -42.1Q94.0 -34.2 96.0 -25.7Q97.9 -17.3 98.4 -8.6Q98.9 0.0 98.2 8.6ZM91.3 8.0Q90.6 16.0 88.8 23.8Q87.0 31.7 83.9 39.1Q80.7 46.6 76.1 53.3Q71.4 59.9 65.5 65.5Q59.7 71.1 52.9 75.6Q46.2 80.0 38.9 83.4Q31.6 86.7 23.8 88.9Q16.1 91.0 8.0 91.8Q0.0 92.5 -8.0 91.8Q-16.0 91.0 -23.8 88.8Q-31.5 86.5 -38.6 82.9Q-45.8 79.3 -52.2 74.6Q-58.7 69.9 -64.2 64.2Q-69.7 58.5 -74.0 51.9Q-78.4 45.2 -81.4 38.0Q-84.5 30.7 -86.4 23.2Q-88.3 15.6 -89.1 7.8Q-89.9 0.0 -89.4 -7.8Q-88.9 -15.7 -86.6 -23.2Q-84.3 -30.7 -80.5 -37.5Q-76.6 -44.2 -71.8 -50.2Q-67.0 -56.2 -61.5 -61.5Q-56.1 -66.9 -50.1 -71.5Q-44.0 -76.1 -37.0 -79.4Q-30.1 -82.7 -22.6 -84.3Q-15.2 -86.0 -7.6 -86.3Q-0.0 -86.5 7.5 -86.0Q15.1 -85.5 22.6 -84.2Q30.2 -82.8 37.6 -80.3Q44.9 -77.9 51.8 -73.9Q58.7 -70.0 64.8 -64.7Q70.8 -59.4 75.7 -53.0Q80.6 -46.5 84.0 -39.2Q87.4 -31.8 89.2 -23.9Q91.0 -16.1 91.5 -8.0Q91.9 0.0 91.3 8.0Z\"/><path class=\"ds-bark\" d=\"M91.3 8.0Q90.6 16.0 88.8 23.8Q87.0 31.7 83.9 39.1Q80.7 46.6 76.1 53.3Q71.4 59.9 65.5 65.5Q59.7 71.1 52.9 75.6Q46.2 80.0 38.9 83.4Q31.6 86.7 23.8 88.9Q16.1 91.0 8.0 91.8Q0.0 92.5 -8.0 91.8Q-16.0 91.0 -23.8 88.8Q-31.5 86.5 -38.6 82.9Q-45.8 79.3 -52.2 74.6Q-58.7 69.9 -64.2 64.2Q-69.7 58.5 -74.0 51.9Q-78.4 45.2 -81.4 38.0Q-84.5 30.7 -86.4 23.2Q-88.3 15.6 -89.1 7.8Q-89.9 0.0 -89.4 -7.8Q-88.9 -15.7 -86.6 -23.2Q-84.3 -30.7 -80.5 -37.5Q-76.6 -44.2 -71.8 -50.2Q-67.0 -56.2 -61.5 -61.5Q-56.1 -66.9 -50.1 -71.5Q-44.0 -76.1 -37.0 -79.4Q-30.1 -82.7 -22.6 -84.3Q-15.2 -86.0 -7.6 -86.3Q-0.0 -86.5 7.5 -86.0Q15.1 -85.5 22.6 -84.2Q30.2 -82.8 37.6 -80.3Q44.9 -77.9 51.8 -73.9Q58.7 -70.0 64.8 -64.7Q70.8 -59.4 75.7 -53.0Q80.6 -46.5 84.0 -39.2Q87.4 -31.8 89.2 -23.9Q91.0 -16.1 91.5 -8.0Q91.9 0.0 91.3 8.0Z\"/><path class=\"ds-band-edge\" d=\"M98.2 8.6Q97.5 17.2 95.6 25.6Q93.6 34.1 90.2 42.1Q86.8 50.1 81.8 57.3Q76.8 64.4 70.5 70.4Q64.2 76.5 56.9 81.3Q49.7 86.1 41.8 89.7Q34.0 93.3 25.6 95.6Q17.3 97.9 8.6 98.7Q0.0 99.5 -8.6 98.7Q-17.3 97.9 -25.6 95.5Q-33.9 93.1 -41.6 89.2Q-49.3 85.4 -56.2 80.3Q-63.2 75.3 -69.1 69.1Q-75.1 63.0 -79.8 55.9Q-84.4 48.7 -87.7 40.9Q-91.1 33.1 -93.1 25.0Q-95.2 16.8 -96.0 8.4Q-96.9 0.0 -96.3 -8.4Q-95.7 -16.9 -93.3 -25.0Q-90.9 -33.1 -86.8 -40.4Q-82.7 -47.7 -77.5 -54.2Q-72.3 -60.7 -66.5 -66.5Q-60.6 -72.3 -54.1 -77.2Q-47.5 -82.2 -40.0 -85.8Q-32.5 -89.3 -24.4 -91.1Q-16.4 -92.9 -8.2 -93.2Q-0.0 -93.5 8.1 -93.0Q16.3 -92.4 24.4 -90.9Q32.5 -89.4 40.5 -86.7Q48.4 -83.9 55.8 -79.6Q63.2 -75.4 69.7 -69.6Q76.2 -63.9 81.4 -57.0Q86.6 -50.0 90.3 -42.1Q94.0 -34.2 96.0 -25.7Q97.9 -17.3 98.4 -8.6Q98.9 0.0 98.2 8.6Z\"/></svg></div>",
+      "css": ".ds-trunk-box { width: 12rem; } .ds-trunk { display: block; width: 100%; height: auto; overflow: visible; } .ds-ring, .ds-decade, .ds-bark, .ds-band-edge { fill: none; stroke: var(--ink, #000000); vector-effect: non-scaling-stroke; } .ds-ring { stroke-width: 0.5px; } .ds-decade { stroke-width: 1.3px; } .ds-bark { stroke-width: 2.2px; } .ds-band { fill: var(--bright, #f1c232); } .ds-band-edge { stroke: var(--deep, #1d5c3a); stroke-width: 1.6px; }"
+    },
+    {
+      "name": "Trunk mark",
+      "kind": "custom",
+      "refersTo": "trunk-mark",
+      "description": "The small trunk beside the name of a person in a list: the bark, one ring for each ten years and the heart.",
+      "html": "<div class=\"ds-person\"><svg class=\"ds-mark\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path class=\"ds-mark-ring\" d=\"M27.9 24.3Q28.0 24.7 27.9 25.0Q27.8 25.4 27.6 25.7Q27.5 26.0 27.3 26.3Q27.1 26.6 26.8 26.8Q26.6 27.1 26.3 27.3Q26.0 27.4 25.7 27.5Q25.3 27.6 25.0 27.7Q24.7 27.7 24.3 27.8Q24.0 27.8 23.7 27.8Q23.3 27.7 23.0 27.7Q22.7 27.6 22.4 27.5Q22.0 27.4 21.7 27.2Q21.4 27.1 21.1 26.9Q20.9 26.6 20.7 26.3Q20.5 26.0 20.4 25.7Q20.3 25.3 20.2 25.0Q20.2 24.7 20.1 24.3Q20.1 24.0 20.1 23.7Q20.1 23.3 20.2 23.0Q20.3 22.6 20.4 22.3Q20.5 22.0 20.7 21.7Q20.9 21.4 21.1 21.1Q21.4 20.9 21.7 20.7Q22.0 20.6 22.3 20.5Q22.7 20.4 23.0 20.3Q23.3 20.2 23.7 20.2Q24.0 20.1 24.3 20.2Q24.7 20.2 25.0 20.3Q25.3 20.4 25.6 20.6Q25.9 20.7 26.2 20.9Q26.5 21.1 26.7 21.3Q27.0 21.5 27.2 21.8Q27.4 22.1 27.5 22.4Q27.6 22.7 27.7 23.0Q27.8 23.3 27.8 23.7Q27.9 24.0 27.9 24.3Z\"/><path class=\"ds-mark-ring\" d=\"M30.2 24.6Q30.3 25.1 30.1 25.6Q30.0 26.2 29.8 26.7Q29.5 27.2 29.2 27.7Q28.9 28.1 28.5 28.5Q28.1 28.9 27.6 29.1Q27.1 29.4 26.6 29.5Q26.0 29.6 25.5 29.7Q25.0 29.8 24.5 29.8Q24.0 29.9 23.5 29.9Q23.0 29.9 22.4 29.8Q21.9 29.7 21.4 29.6Q20.9 29.4 20.4 29.2Q19.9 28.9 19.4 28.5Q19.0 28.2 18.7 27.7Q18.4 27.2 18.2 26.7Q18.1 26.2 18.0 25.6Q17.9 25.1 17.9 24.5Q17.8 24.0 17.9 23.5Q17.9 22.9 18.1 22.4Q18.2 21.9 18.4 21.4Q18.6 20.9 18.9 20.4Q19.1 19.9 19.5 19.5Q19.9 19.1 20.4 18.8Q20.9 18.6 21.4 18.4Q21.9 18.3 22.4 18.2Q23.0 18.1 23.5 18.0Q24.0 17.9 24.5 18.0Q25.1 18.0 25.5 18.2Q26.0 18.4 26.5 18.7Q26.9 19.0 27.3 19.3Q27.7 19.5 28.1 19.9Q28.5 20.2 28.8 20.6Q29.1 21.1 29.3 21.5Q29.5 22.0 29.7 22.5Q29.9 23.0 30.1 23.5Q30.2 24.0 30.2 24.6Z\"/><path class=\"ds-mark-ring\" d=\"M32.4 24.7Q32.4 25.5 32.2 26.2Q32.0 26.9 31.7 27.6Q31.4 28.3 31.0 28.9Q30.6 29.5 30.1 30.1Q29.5 30.6 28.8 30.9Q28.2 31.2 27.5 31.4Q26.8 31.6 26.1 31.7Q25.4 31.8 24.7 31.9Q24.0 32.0 23.3 32.0Q22.6 32.0 21.9 31.9Q21.2 31.8 20.5 31.6Q19.8 31.3 19.1 31.0Q18.4 30.7 17.8 30.2Q17.2 29.7 16.8 29.0Q16.4 28.4 16.1 27.7Q15.9 27.0 15.7 26.2Q15.6 25.5 15.6 24.7Q15.5 24.0 15.6 23.3Q15.7 22.5 16.0 21.8Q16.2 21.1 16.4 20.5Q16.7 19.8 17.1 19.1Q17.4 18.5 18.0 18.0Q18.5 17.4 19.1 17.0Q19.8 16.7 20.5 16.5Q21.2 16.3 21.9 16.1Q22.6 16.0 23.3 15.9Q24.0 15.8 24.7 15.9Q25.4 15.9 26.1 16.2Q26.7 16.5 27.3 16.9Q27.9 17.2 28.4 17.6Q29.0 18.1 29.5 18.5Q30.0 19.0 30.4 19.6Q30.8 20.1 31.1 20.7Q31.4 21.3 31.7 21.9Q32.0 22.6 32.2 23.3Q32.4 24.0 32.4 24.7Z\"/><path class=\"ds-mark-ring\" d=\"M34.4 24.9Q34.4 25.8 34.2 26.7Q34.0 27.6 33.6 28.5Q33.2 29.3 32.7 30.1Q32.2 30.9 31.6 31.6Q30.9 32.2 30.1 32.6Q29.2 33.0 28.3 33.2Q27.4 33.4 26.6 33.6Q25.7 33.7 24.9 33.9Q24.0 34.0 23.1 34.1Q22.2 34.1 21.3 34.0Q20.4 33.8 19.5 33.6Q18.6 33.3 17.8 32.9Q16.9 32.4 16.2 31.8Q15.4 31.2 14.9 30.4Q14.3 29.6 14.0 28.7Q13.7 27.7 13.5 26.8Q13.4 25.9 13.4 24.9Q13.3 24.0 13.5 23.1Q13.6 22.2 13.9 21.3Q14.2 20.5 14.6 19.6Q15.0 18.8 15.5 18.0Q15.9 17.2 16.5 16.5Q17.1 15.8 17.9 15.3Q18.7 14.8 19.6 14.5Q20.5 14.3 21.3 14.1Q22.2 13.9 23.1 13.8Q24.0 13.8 24.9 13.9Q25.8 14.0 26.6 14.4Q27.4 14.7 28.1 15.2Q28.8 15.6 29.5 16.2Q30.2 16.7 30.8 17.2Q31.4 17.8 31.9 18.5Q32.4 19.2 32.8 19.9Q33.2 20.6 33.6 21.5Q33.9 22.3 34.2 23.1Q34.4 24.0 34.4 24.9Z\"/><path class=\"ds-mark-ring\" d=\"M36.8 25.1Q36.8 26.3 36.5 27.3Q36.1 28.4 35.7 29.4Q35.2 30.5 34.6 31.4Q34.0 32.4 33.2 33.2Q32.5 34.1 31.5 34.6Q30.4 35.2 29.4 35.4Q28.3 35.7 27.2 35.9Q26.1 36.1 25.1 36.3Q24.0 36.4 22.9 36.5Q21.8 36.6 20.7 36.4Q19.6 36.2 18.5 35.8Q17.4 35.5 16.3 34.9Q15.3 34.4 14.4 33.6Q13.4 32.9 12.8 31.9Q12.1 30.9 11.7 29.8Q11.3 28.6 11.1 27.5Q10.9 26.3 10.8 25.2Q10.8 24.0 11.0 22.9Q11.3 21.8 11.7 20.7Q12.1 19.7 12.6 18.7Q13.1 17.7 13.7 16.8Q14.3 15.8 15.0 15.0Q15.7 14.1 16.7 13.5Q17.6 12.9 18.6 12.5Q19.7 12.1 20.7 11.9Q21.8 11.6 22.9 11.6Q24.0 11.5 25.1 11.7Q26.1 11.8 27.1 12.3Q28.1 12.7 29.0 13.3Q29.9 13.8 30.7 14.5Q31.5 15.1 32.2 15.8Q33.0 16.5 33.6 17.3Q34.2 18.1 34.7 19.0Q35.3 19.9 35.7 20.9Q36.2 21.9 36.5 22.9Q36.8 24.0 36.8 25.1Z\"/><path class=\"ds-mark-ring\" d=\"M38.7 25.3Q38.7 26.6 38.3 27.8Q37.9 29.0 37.3 30.2Q36.7 31.4 36.1 32.5Q35.4 33.6 34.6 34.6Q33.7 35.5 32.5 36.2Q31.4 36.8 30.1 37.1Q28.9 37.4 27.7 37.6Q26.4 37.8 25.2 38.1Q24.0 38.3 22.7 38.4Q21.4 38.5 20.2 38.3Q18.9 38.1 17.6 37.6Q16.4 37.2 15.2 36.5Q14.1 35.9 13.0 35.0Q12.0 34.1 11.2 33.0Q10.4 31.9 9.9 30.6Q9.4 29.3 9.2 28.0Q8.9 26.7 8.9 25.3Q8.9 24.0 9.2 22.7Q9.4 21.4 9.9 20.2Q10.4 19.1 11.0 18.0Q11.6 16.9 12.3 15.8Q13.0 14.7 13.8 13.8Q14.6 12.8 15.7 12.1Q16.7 11.3 17.9 10.9Q19.1 10.4 20.3 10.1Q21.5 9.9 22.8 9.8Q24.0 9.7 25.2 9.9Q26.4 10.1 27.6 10.6Q28.7 11.1 29.7 11.7Q30.7 12.3 31.7 13.0Q32.6 13.7 33.5 14.5Q34.3 15.3 35.0 16.3Q35.7 17.2 36.3 18.3Q36.9 19.3 37.5 20.4Q38.0 21.5 38.4 22.8Q38.7 24.0 38.7 25.3Z\"/><path class=\"ds-mark-ring\" d=\"M40.6 25.5Q40.5 26.9 40.0 28.3Q39.6 29.7 38.9 31.0Q38.3 32.2 37.6 33.5Q36.9 34.8 35.9 35.9Q34.9 37.0 33.7 37.8Q32.4 38.5 30.9 38.8Q29.5 39.2 28.1 39.4Q26.8 39.7 25.4 40.0Q24.0 40.2 22.5 40.4Q21.1 40.5 19.6 40.2Q18.2 40.0 16.8 39.4Q15.4 38.9 14.1 38.1Q12.8 37.3 11.6 36.3Q10.5 35.4 9.6 34.1Q8.7 32.9 8.1 31.4Q7.5 30.0 7.2 28.5Q7.0 27.0 7.0 25.5Q7.0 24.0 7.3 22.6Q7.6 21.1 8.2 19.8Q8.7 18.4 9.4 17.2Q10.1 15.9 10.8 14.7Q11.5 13.5 12.5 12.5Q13.4 11.4 14.6 10.6Q15.8 9.7 17.1 9.2Q18.4 8.7 19.8 8.4Q21.2 8.1 22.6 8.0Q24.0 7.9 25.4 8.2Q26.7 8.4 28.0 9.0Q29.3 9.5 30.4 10.1Q31.6 10.8 32.7 11.6Q33.8 12.3 34.8 13.2Q35.8 14.1 36.6 15.2Q37.3 16.3 38.0 17.5Q38.6 18.7 39.2 19.9Q39.8 21.2 40.2 22.6Q40.6 24.0 40.6 25.5Z\"/><path class=\"ds-mark-ring\" d=\"M42.3 25.6Q42.3 27.2 41.7 28.7Q41.2 30.3 40.5 31.7Q39.8 33.1 39.1 34.6Q38.3 36.0 37.2 37.2Q36.2 38.5 34.7 39.3Q33.3 40.1 31.7 40.5Q30.2 40.9 28.6 41.2Q27.1 41.5 25.5 41.8Q24.0 42.1 22.4 42.2Q20.8 42.4 19.1 42.1Q17.5 41.9 16.0 41.2Q14.4 40.6 13.0 39.7Q11.5 38.9 10.2 37.8Q9.0 36.6 8.0 35.2Q7.0 33.8 6.4 32.2Q5.7 30.7 5.4 29.0Q5.1 27.3 5.1 25.7Q5.0 24.0 5.4 22.4Q5.7 20.8 6.3 19.3Q7.0 17.8 7.7 16.4Q8.4 15.0 9.3 13.7Q10.1 12.3 11.1 11.1Q12.2 9.9 13.5 9.0Q14.8 8.1 16.3 7.5Q17.8 7.0 19.3 6.7Q20.9 6.3 22.4 6.3Q24.0 6.2 25.5 6.4Q27.0 6.7 28.5 7.3Q29.9 7.8 31.2 8.5Q32.5 9.2 33.8 10.0Q35.1 10.8 36.2 11.8Q37.3 12.9 38.1 14.1Q39.0 15.4 39.6 16.7Q40.3 18.1 40.9 19.5Q41.5 20.9 42.0 22.5Q42.4 24.0 42.3 25.6Z\"/><path class=\"ds-mark-bark\" d=\"M43.9 25.8Q43.9 27.5 43.3 29.2Q42.8 30.8 42.0 32.4Q41.2 33.9 40.4 35.5Q39.5 37.0 38.3 38.4Q37.2 39.7 35.6 40.6Q34.1 41.5 32.4 42.0Q30.7 42.4 29.0 42.8Q27.4 43.1 25.7 43.4Q24.0 43.8 22.2 43.9Q20.5 44.0 18.7 43.8Q16.9 43.5 15.2 42.8Q13.5 42.2 11.9 41.2Q10.3 40.3 9.0 39.0Q7.6 37.8 6.5 36.2Q5.5 34.7 4.8 33.0Q4.1 31.2 3.8 29.4Q3.4 27.6 3.4 25.8Q3.3 24.0 3.7 22.2Q4.0 20.5 4.7 18.8Q5.3 17.2 6.1 15.7Q6.9 14.1 7.8 12.6Q8.7 11.1 9.8 9.8Q11.0 8.5 12.5 7.6Q14.0 6.6 15.6 6.0Q17.2 5.4 18.9 5.1Q20.6 4.7 22.3 4.6Q24.0 4.6 25.7 4.8Q27.3 5.1 28.9 5.7Q30.4 6.3 31.9 7.0Q33.4 7.7 34.8 8.6Q36.2 9.4 37.4 10.6Q38.7 11.7 39.6 13.1Q40.5 14.5 41.2 16.0Q41.9 17.5 42.5 19.1Q43.2 20.6 43.6 22.3Q44.0 24.0 43.9 25.8Z\"/><circle class=\"ds-mark-heart\" cx=\"24\" cy=\"24\" r=\"1.6\"/></svg><span><b>Peg Daly</b>Turns 90 on Saturday 16 January</span></div>",
+      "css": ".ds-person { display: flex; align-items: center; gap: 0.875rem; padding: 0.5rem 0; color: var(--soft, #595959); font-family: var(--font, \"Commissioner\", system-ui, sans-serif); font-size: 0.96875rem; } .ds-person b { display: block; color: var(--ink, #000000); font-family: var(--display, \"Brygada 1918\", Georgia, serif); font-size: 1.25rem; font-weight: 600; line-height: 1.2; } .ds-mark { display: block; flex: none; width: 3rem; height: 3rem; } .ds-mark-ring, .ds-mark-bark { fill: none; stroke: var(--ink, #000000); } .ds-mark-ring { stroke-width: 0.6px; } .ds-mark-bark { stroke-width: 1.5px; } .ds-mark-heart { fill: var(--ink, #000000); }"
+    },
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action of a page after sign-in. It has the deep colour of the crest.",
+      "html": "<button class=\"ds-button\" type=\"button\">Send the invite</button>",
+      "css": ".ds-button { display: inline-flex; align-items: center; justify-content: center; min-height: 3.125rem; padding: 0.5rem 1.375rem; border: 0.09375rem solid var(--deep, #1d5c3a); border-radius: 0.375rem; background: var(--deep, #1d5c3a); color: #ffffff; font-family: var(--font, \"Commissioner\", system-ui, sans-serif); font-size: 1.0625rem; font-weight: 600; word-spacing: 0.06em; cursor: pointer; } .ds-button:hover { border-color: color-mix(in oklab, var(--deep, #1d5c3a) 82%, #000000); background: color-mix(in oklab, var(--deep, #1d5c3a) 82%, #000000); } .ds-button:active { border-color: color-mix(in oklab, var(--deep, #1d5c3a) 68%, #000000); background: color-mix(in oklab, var(--deep, #1d5c3a) 68%, #000000); } .ds-button:focus-visible { outline: 0.1875rem solid var(--ink, #000000); outline-offset: 0.1875rem; box-shadow: 0 0 0 0.1875rem var(--ground, #ffffff); }"
+    },
+    {
+      "name": "Quiet button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "A second action: a white button with a black line.",
+      "html": "<button class=\"ds-button-quiet\" type=\"button\">Set the password</button>",
+      "css": ".ds-button-quiet { display: inline-flex; align-items: center; justify-content: center; min-height: 3.125rem; padding: 0.5rem 1.375rem; border: 0.09375rem solid var(--ink, #000000); border-radius: 0.375rem; background: var(--ground, #ffffff); color: var(--ink, #000000); font-family: var(--font, \"Commissioner\", system-ui, sans-serif); font-size: 1.0625rem; font-weight: 600; word-spacing: 0.06em; cursor: pointer; } .ds-button-quiet:hover { background: #f0f0f0; } .ds-button-quiet:active { background: #e2e2e2; } .ds-button-quiet:focus-visible { outline: 0.1875rem solid var(--ink, #000000); outline-offset: 0.1875rem; box-shadow: 0 0 0 0.1875rem var(--ground, #ffffff); }"
+    },
+    {
+      "name": "Plain button",
+      "kind": "button",
+      "refersTo": "button-plain",
+      "description": "An action with no box: underlined words. The space around the words makes it easy to touch.",
+      "html": "<button class=\"ds-plain\" type=\"button\">Can’t make it</button>",
+      "css": ".ds-plain { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--ink, #000000); font-family: var(--font, \"Commissioner\", system-ui, sans-serif); font-size: 1.0625rem; font-weight: 600; word-spacing: 0.06em; text-decoration: underline; text-decoration-thickness: 0.09375rem; text-underline-offset: 0.25rem; cursor: pointer; } .ds-plain:hover { color: var(--deep, #1d5c3a); } .ds-plain:focus-visible { outline: 0.1875rem solid var(--ink, #000000); outline-offset: 0.1875rem; box-shadow: 0 0 0 0.1875rem var(--ground, #ffffff); }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "A text field after sign-in, with a label and a hint above it.",
+      "html": "<div class=\"ds-field-block\"><label class=\"ds-label\" for=\"ds-email\">Their email address</label><p class=\"ds-hint\">They get an email with a link. The link lets them in.</p><input class=\"ds-field\" id=\"ds-email\" type=\"email\"></div>",
+      "css": ".ds-field-block { width: 20rem; font-family: var(--font, \"Commissioner\", system-ui, sans-serif); font-size: 1.0625rem; line-height: 1.45; color: var(--ink, #000000); } .ds-label { display: block; font-weight: 600; word-spacing: 0.06em; } .ds-hint { margin: 0.125rem 0 0; color: var(--soft, #595959); font-size: 0.9375rem; } .ds-field { display: block; width: 100%; height: 3.25rem; margin-top: 0.5rem; padding: 0 0.875rem; border: 0.09375rem solid var(--ink, #000000); border-radius: 0.375rem; background: var(--ground, #ffffff); font: inherit; color: inherit; } .ds-field[aria-invalid=\"true\"] { border-width: 0.1875rem; } .ds-field:focus-visible { outline: 0.1875rem solid var(--ink, #000000); outline-offset: 0.1875rem; box-shadow: 0 0 0 0.1875rem var(--ground, #ffffff); }"
+    },
+    {
+      "name": "Phone menu",
+      "kind": "nav",
+      "refersTo": "menu-place",
+      "description": "The bottom menu of a phone. The open place has the deep colour, heavier words and a short line at the top.",
+      "html": "<nav class=\"ds-menu\"><a class=\"ds-place\" href=\"#\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m3.5 11.5 8.5-7.5 8.5 7.5\"/><path d=\"M6 9.5V20h12V9.5\"/><path d=\"M10 20v-5.5h4V20\"/></svg>Home</a><a class=\"ds-place\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"1.5\"/><circle cx=\"8.5\" cy=\"10\" r=\"1.5\"/><path d=\"m3.5 17 6-4.5L13 15l3.5-3.5 4 4\"/></svg>Photos</a><a class=\"ds-place\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3.5\" y=\"5.5\" width=\"17\" height=\"15\" rx=\"1.5\"/><path d=\"M3.5 10.5h17M8 3v5M16 3v5\"/></svg>Events</a></nav>",
+      "css": ".ds-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 15rem; height: 4.5rem; border-top: 0.0625rem solid var(--line, #d9d9d9); background: var(--ground, #ffffff); } .ds-place { position: relative; display: grid; justify-items: center; align-content: center; gap: 0.25rem; color: var(--soft, #595959); font-family: var(--font, \"Commissioner\", system-ui, sans-serif); font-size: 0.875rem; font-weight: 500; text-decoration: none; } .ds-place svg { width: 1.5rem; height: 1.5rem; stroke-width: 1.6; } .ds-place:hover { color: var(--ink, #000000); } .ds-place[aria-current=\"page\"] { color: var(--deep, #1d5c3a); font-weight: 700; } .ds-place[aria-current=\"page\"]::before { position: absolute; top: -0.0625rem; width: 1.75rem; height: 0.1875rem; background: var(--deep, #1d5c3a); content: \"\"; } .ds-place:focus-visible { outline: 0.1875rem solid var(--ink, #000000); outline-offset: -0.375rem; }"
+    },
+    {
+      "name": "Member row",
+      "kind": "custom",
+      "refersTo": "member-initials",
+      "description": "A row of a list: the initials of a member in a circle, a first line and a second line. A fine line is between two rows.",
+      "html": "<ul class=\"ds-rows\"><li><span class=\"ds-initials\">PD</span><span class=\"ds-row-text\"><b>Peg Daly</b></span></li><li><span class=\"ds-initials\">SM</span><span class=\"ds-row-text\"><b>Seán McKinney</b><span>Looks after the site</span></span></li></ul>",
+      "css": ".ds-rows { margin: 0; padding: 0; list-style: none; width: 20rem; font-family: var(--font, \"Commissioner\", system-ui, sans-serif); font-size: 1.0625rem; line-height: 1.45; color: var(--ink, #000000); } .ds-rows > li { display: flex; align-items: center; gap: 0.875rem; padding: 0.6875rem 0; } .ds-rows > li + li { border-top: 0.0625rem solid var(--line, #d9d9d9); } .ds-row-text b { display: block; font-weight: 600; word-spacing: 0.06em; } .ds-row-text span { display: block; color: var(--soft, #595959); font-size: 0.9375rem; } .ds-initials { display: grid; flex: none; place-items: center; width: 2.625rem; height: 2.625rem; border: 0.09375rem solid var(--ink, #000000); border-radius: 50%; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.01em; }"
+    },
+    {
+      "name": "Main button before sign-in",
+      "kind": "button",
+      "refersTo": "stage-button",
+      "description": "The one main action of a page before sign-in: a solid black bar with white words. A press turns it to black on white.",
+      "html": "<button class=\"ds-send\" type=\"button\">Send my sign-in link</button>",
+      "css": ".ds-send { --u: 0.0222rem; width: calc(868 * var(--u)); height: calc(120 * var(--u)); border: 0; border-radius: calc(17 * var(--u)); background: var(--ink, #000000); color: var(--ground, #ffffff); font-family: var(--font, \"Commissioner\", system-ui, sans-serif); font-size: calc(48.5 * var(--u)); font-weight: 700; cursor: pointer; } .ds-send:active { background: var(--ground, #ffffff); color: var(--ink, #000000); box-shadow: inset 0 0 0 calc(5 * var(--u)) var(--ink, #000000); } .ds-send:focus-visible { outline: 0.1875rem solid var(--ink, #000000); outline-offset: 0.1875rem; box-shadow: 0 0 0 0.1875rem var(--ground, #ffffff); }"
+    },
+    {
+      "name": "Field before sign-in",
+      "kind": "input",
+      "refersTo": "stage-field",
+      "description": "A text field in the pocket of the ring stage. The placeholder names the field. Typed text is heavy.",
+      "html": "<input class=\"ds-stage-field\" type=\"email\" placeholder=\"Your email\" aria-label=\"Your email\">",
+      "css": ".ds-stage-field { --u: 0.0222rem; width: calc(868 * var(--u)); height: calc(118 * var(--u)); padding: 0 calc(40 * var(--u)); border: calc(5 * var(--u)) solid var(--ink, #000000); border-radius: calc(16 * var(--u)); background: var(--ground, #ffffff); color: var(--ink, #000000); font-family: var(--font, \"Commissioner\", system-ui, sans-serif); font-weight: 400; font-size: max(calc(47 * var(--u)), 1rem); } .ds-stage-field::placeholder { color: var(--ink, #000000); opacity: 1; } .ds-stage-field:not(:placeholder-shown) { font-weight: 700; } .ds-stage-field:focus-visible { outline: 0.1875rem solid var(--ink, #000000); outline-offset: 0.1875rem; box-shadow: 0 0 0 0.1875rem var(--ground, #ffffff); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "One Ring for Every Year",
+    "overview": "Each person is a tree, and each year of a life is one ring. The site draws a person as the cross-section of a trunk. The drawing has dates, as a specimen in a tree-ring laboratory has. The page is white and the line is fine and black. Two colours come from the crest of the family.\n\nThe trunk is the one unusual thing on a page. All other parts are usual: a menu, titles, text, lists, fields and buttons. Typography does the primary work. A serif gives the names and the titles. A sans gives the controls and the short text.\n\nThe system has two contexts. The values in this record are the values in the code on 2026-12-23.\n\n- **Before sign-in:** the sign-in page, the invite page, the setup pages and the message page. Each of them is the cross-section of the tree of the family. The rings are black pictures. The crest is at the heart. The main button is black.\n- **After sign-in:** the frame with the menu, the home page, and the pages You, Family members and Site settings. The trunk of a person is a drawing that the code computes. The main button has the deep colour of the crest.\n\nThe pages Photos, Tree, Stories and Events are not built. Each shows a title and one sentence. This record gives them no components.\n\nThe product name is provisional. The name is in `packages/shared/src/product.ts` only. Read the name from that file.",
+    "keyCharacteristics": [
+      "A white page, black text and fine black lines.",
+      "Two colours from the crest: a deep colour and a bright colour.",
+      "Two typefaces: Brygada 1918 and Commissioner. The site serves both from its own files.",
+      "One trunk is the one large or coloured thing on a page.",
+      "A trunk has one ring for each year and a heavier ring each ten years.",
+      "Controls are usual. A button is a box with words. A field is a box with a label above it.",
+      "A page has one motion: the trunk grows one time when the page opens.",
+      "There are no cards, pills, badges, gradients or cast shadows."
+    ],
+    "rules": [
+      {
+        "name": "The Two Jobs Rule",
+        "body": "The deep colour is for an action and for the open page. The bright colour is for the gold ring only. Black on white does all other work.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Trunk Rule",
+        "body": "The trunk is the one large or coloured thing on a page. Do not add a second large drawing, a coloured panel or a coloured title.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Colour Before Sign-in Rule",
+        "body": "Before sign-in, the crest is the only colour on a page. The button is black and the rings are black.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Typefaces Rule",
+        "body": "Brygada 1918 is for names, titles and stories. Commissioner is for controls and short text. Do not add a third typeface.",
+        "section": "typography"
+      },
+      {
+        "name": "The Serif Weight Rule",
+        "body": "After sign-in, a serif title is 500. A serif name of a family or a person in a list is 600. Do not use a serif title in 700.",
+        "section": "typography"
+      },
+      {
+        "name": "The Word Space Rule",
+        "body": "Commissioner has a narrow word space. Text in 600 gets a word space of 0.06em more: labels, buttons and the first line of a row.",
+        "section": "typography"
+      },
+      {
+        "name": "The Usual Layout Rule",
+        "body": "After sign-in, the frame, the menu and the forms are the usual ones. Only the trunk leaves the column.",
+        "section": "layout"
+      },
+      {
+        "name": "The Real Data Rule",
+        "body": "The home page shows a section only when the family has data for it. An empty section does not show.",
+        "section": "layout"
+      },
+      {
+        "name": "The Fixed Pocket Rule",
+        "body": "Before sign-in, nothing below a change moves. A problem takes the place of the line about the site. An answer takes the place of the form.",
+        "section": "layout"
+      },
+      {
+        "name": "The Past the Edges Rule",
+        "body": "Before sign-in, the trunk is larger than the screen in each layout. Do not show a full ring plate with white space around it.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Rule",
+        "body": "A surface does not lift, glow or cast a shadow. To separate two things, use white space or a line of 0.0625rem in Line Grey.",
+        "section": "elevation"
+      },
+      {
+        "name": "The No Box Rule",
+        "body": "A group of content has no card around it. A status has no pill and no badge. A section is a title and its content.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Closed Ring Rule",
+        "body": "Each ring of a computed trunk is one closed line. No line ends, and no line joins a different line.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Constant Line Rule",
+        "body": "The lines of a large trunk keep their weight when the drawing changes size. A trunk on a phone and a trunk on a wide screen have the same fine line.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do make the trunk the one large or coloured thing on a page.",
+      "Do use the deep colour for the main action and for the open page.",
+      "Do use the bright colour for the gold ring only.",
+      "Do read `--deep` and `--bright` from the frame. The server takes them from the crest.",
+      "Do use Brygada 1918 for names, titles and stories, and Commissioner for controls and short text.",
+      "Do use the shared controls in `apps/web/src/ui/ui.tsx`: `Button`, `ButtonLink`, `Field`, `PageTitle`, `Section`, `Initials` and `GoRow`.",
+      "Do put a label above each field after sign-in.",
+      "Do keep a form page or a list page in one column of 34rem at most.",
+      "Do separate rows with a line of 0.0625rem in Line Grey.",
+      "Do keep each target for a finger 2.75rem high or more.",
+      "Do show the full trunk at once when a person asks for reduced motion.",
+      "Do use `RingStage` for each page before sign-in, and keep its black button.",
+      "Do make a ring plate with `tools/make-ring-plates.py`."
+    ],
+    "donts": [
+      "Don't put a card, a pill or a badge around content.",
+      "Don't use a gradient fill, a blur or a cast shadow.",
+      "Don't use the bright colour for text, a button or a background.",
+      "Don't use the deep colour for decoration or for a title.",
+      "Don't add a second motion to a page. The growth of the trunk is the only motion.",
+      "Don't draw a ring as a perfect circle.",
+      "Don't show two large trunks on one page.",
+      "Don't add a third typeface.",
+      "Don't show a section of the home page that has no real data.",
+      "Don't use the colours of the crest on a page before sign-in.",
+      "Don't show a member name, a face or a family fact on a page before sign-in.",
+      "Don't write the product name in a component or a style."
+    ]
+  }
+}

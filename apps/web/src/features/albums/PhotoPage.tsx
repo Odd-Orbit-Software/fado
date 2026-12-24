@@ -1,0 +1,144 @@
+import { type FormEvent, useRef, useState } from "react";
+import { Button, ButtonLink, Field, uiStyles as ui, useAction } from "../../ui/ui.tsx";
+import styles from "./Albums.module.css";
+import { OnePhoto } from "./Photos.tsx";
+import type { AlbumView } from "./words.ts";
+
+const dayWords = (date: string | Date) =>
+  new Date(date)
+    .toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+    .replaceAll(" ", "\u00a0");
+
+/** One photo for a member, with the caption and what the member can do with the photo. */
+export function PhotoPage({
+  album,
+  photoId,
+  onCaption,
+  onCover,
+  onRemove,
+  onRestore,
+}: {
+  album: AlbumView;
+  photoId: string;
+  onCaption(caption: string): Promise<void>;
+  onCover(): Promise<void>;
+  onRemove(): Promise<void>;
+  onRestore(): Promise<void>;
+}) {
+  const home = `/photos/${album.id}`;
+  const photo = album.photos.find((one) => one.id === photoId);
+  const [caption, setCaption] = useState(photo?.caption ?? "");
+  // True after the member removed this photo on this page: the page then offers to put it back.
+  const [isRemoved, setIsRemoved] = useState(false);
+  const save = useAction();
+  const more = useAction();
+  const wasCover = useRef(false);
+  const isCover =
+    album.coverPhotoId === photoId ||
+    (album.coverPhotoId === null && album.photos[0]?.id === photoId);
+
+  if (isRemoved && photo === undefined) {
+    return (
+      <div className={ui.narrow}>
+        <h1 className={ui.title}>The photo is removed</h1>
+        <p className={ui.pageText}>It is not in the album “{album.name}” now.</p>
+        {more.message}
+        <div className={`${ui.actions} ${styles.albumActions}`}>
+          <Button
+            quiet
+            busy={more.busy}
+            onClick={() =>
+              void more.run(async () => {
+                await onRestore();
+                setIsRemoved(false);
+                return undefined;
+              })
+            }
+          >
+            Put the photo back
+          </Button>
+          <ButtonLink to={home} plain>
+            Go to the album
+          </ButtonLink>
+        </div>
+      </div>
+    );
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void save.run(async () => {
+      await onCaption(caption);
+      return caption.trim() === "" ? "The photo has no caption now." : "The caption is saved.";
+    });
+  }
+
+  return (
+    <OnePhoto
+      photos={album.photos}
+      photoId={photoId}
+      albumName={album.name}
+      toAlbum={home}
+      toPhoto={(id) => `${home}/photo/${id}`}
+    >
+      {photo !== undefined && (
+        <div className={styles.about}>
+          <form className={ui.stack} onSubmit={submit} noValidate>
+            <Field
+              label="Caption"
+              hint="For example who is in the photo, and where."
+              value={caption}
+              onChange={(event) => setCaption(event.target.value)}
+              maxLength={500}
+              autoComplete="off"
+              aria-describedby={save.problemId}
+            />
+            {save.message}
+            <Button type="submit" quiet busy={save.busy}>
+              Save the caption
+            </Button>
+          </form>
+
+          <div className={ui.stack}>
+            {photo.createdAt !== undefined && (
+              <p className={ui.note}>
+                {photo.addedByName ?? "A member"} added this photo on {dayWords(photo.createdAt)}.
+              </p>
+            )}
+            {more.message}
+            <div className={ui.actions}>
+              {isCover || wasCover.current ? (
+                <p className={ui.note}>This photo shows the album in the list of albums.</p>
+              ) : (
+                <Button
+                  plain
+                  onClick={() =>
+                    void more.run(async () => {
+                      await onCover();
+                      wasCover.current = true;
+                      return "This photo now shows the album in the list of albums.";
+                    })
+                  }
+                >
+                  Use as the cover
+                </Button>
+              )}
+              <Button
+                plain
+                onClick={() =>
+                  void more.run(async () => {
+                    await onRemove();
+                    setIsRemoved(true);
+                    return undefined;
+                  })
+                }
+              >
+                Remove the photo
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </OnePhoto>
+  );
+}

@@ -1,0 +1,355 @@
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const expiresAt = () => timestamp("expires_at", { withTimezone: true }).notNull();
+
+/**
+ * The family that owns this install. One install has one family,
+ * so this table has one row at most. The check keeps it to one row.
+ */
+export const family = pgTable(
+  "family",
+  {
+    id: smallint("id").primaryKey().default(1),
+    /** The name as the site shows it, for example "The McKinney Family". */
+    name: text("name").notNull(),
+    /** The path of the crest image in the media folder. */
+    crestPath: text("crest_path"),
+    /** Null until the first admin completes the setup sequence. */
+    setupCompletedAt: timestamp("setup_completed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [check("family_single_row", sql`${table.id} = 1`)],
+);
+
+/** The login of one member. An account is not a person on the tree. */
+export const account = pgTable("account", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** Always lower case. */
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  role: text("role", { enum: ["admin", "member"] })
+    .notNull()
+    .default("member"),
+  picturePath: text("picture_path"),
+  /** Null when the member logs in with email links only. */
+  passwordHash: text("password_hash"),
+  /** The person on the tree who this member is. The tree shows each relative in relation to this person. */
+  personId: uuid("person_id").references(() => person.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+/** One browser where a member is logged in. The cookie holds the token. The table holds its hash. */
+export const session = pgTable("session", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  accountId: uuid("account_id")
+    .notNull()
+    .references(() => account.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdAt: createdAt(),
+  expiresAt: expiresAt(),
+});
+
+/** A login link that the server sent by email. A link works one time. */
+export const loginLink = pgTable(
+  "login_link",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => account.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdAt: createdAt(),
+    expiresAt: expiresAt(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+  },
+  (table) => [index("login_link_account_created").on(table.accountId, table.createdAt)],
+);
+
+/** An invite from a member to a relative who has no account. */
+export const invite = pgTable("invite", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** Always lower case. */
+  email: text("email").notNull(),
+  invitedBy: uuid("invited_by")
+    .notNull()
+    .references(() => account.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdAt: createdAt(),
+  expiresAt: expiresAt(),
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+});
+
+/**
+ * A person on the family tree, living or dead. Most people on the tree have no account.
+ * A date is text in the form "1902", "1902-03" or "1902-03-14", because a family
+ * does not always know the day.
+ */
+export const person = pgTable("person", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  givenName: text("given_name").notNull(),
+  familyName: text("family_name"),
+  /** The family name at birth, if it changed later. */
+  birthFamilyName: text("birth_family_name"),
+  /** The name that the family uses, for example "Nana Kit". */
+  knownAs: text("known_as"),
+  sex: text("sex", { enum: ["female", "male"] }),
+  birthDate: text("birth_date"),
+  birthPlace: text("birth_place"),
+  deathDate: text("death_date"),
+  deathPlace: text("death_place"),
+  isLiving: boolean("is_living").notNull().default(true),
+  photoPath: text("photo_path"),
+  /** When an admin locked the person. Only an admin can change a locked person. */
+  lockedAt: timestamp("locked_at", { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Says that one person is a parent of another person. */
+export const parentLink = pgTable(
+  "parent_link",
+  {
+    parentId: uuid("parent_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    childId: uuid("child_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["birth", "adoptive", "step", "foster"] })
+      .notNull()
+      .default("birth"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.parentId, table.childId] }),
+    index("parent_link_child").on(table.childId),
+    check("parent_link_not_self", sql`${table.parentId} <> ${table.childId}`),
+  ],
+);
+
+/** Two people who are or were a couple. The person with the smaller id is always person A. */
+export const partnership = pgTable(
+  "partnership",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    personAId: uuid("person_a_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    personBId: uuid("person_b_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["married", "partners"] })
+      .notNull()
+      .default("married"),
+    startDate: text("start_date"),
+    endDate: text("end_date"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("partnership_pair").on(table.personAId, table.personBId),
+    index("partnership_person_b").on(table.personBId),
+    check("partnership_order", sql`${table.personAId} < ${table.personBId}`),
+  ],
+);
+
+/**
+ * A file that a member added to a person, for example a certificate or a letter.
+ * The bytes of the file are in the media folder.
+ */
+export const personFile = pgTable(
+  "person_file",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    /** The name that the member gave to the file, for example "Birth certificate". */
+    name: text("name").notNull(),
+    /** The type that the server found in the bytes of the file. */
+    mime: text("mime").notNull(),
+    /** The size in bytes. */
+    size: integer("size").notNull(),
+    /** The place of the file in the media folder. */
+    path: text("path").notNull(),
+    /** Null when the account does not exist any more. */
+    addedBy: uuid("added_by").references(() => account.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (table) => [index("person_file_person").on(table.personId)],
+);
+
+/**
+ * A photo album. Each member sees each album. A member can share one album with guests:
+ * the guests get a link and a password.
+ */
+export const album = pgTable("album", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  /** When the photos are from, in the form "1978", "1978-07" or "1978-07-14". */
+  date: text("date"),
+  /** The photo that shows the album in a list. Null means the first photo. */
+  coverPhotoId: uuid("cover_photo_id"),
+  /** The secret part of the link for guests. Null when the album is not shared. */
+  shareToken: text("share_token").unique(),
+  /**
+   * The password for guests. The site makes it, so it is never a password that a member
+   * uses in a different place. It is not a hash, because each member must be able to read it again.
+   */
+  sharePassword: text("share_password"),
+  sharedBy: uuid("shared_by").references(() => account.id, { onDelete: "set null" }),
+  sharedAt: timestamp("shared_at", { withTimezone: true }),
+  /** Null when the account does not exist any more. */
+  createdBy: uuid("created_by").references(() => account.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  /** When a member removed the album. A removed album can come back. */
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+});
+
+/** One photo of an album. The bytes of the photo are in the media folder, in two sizes. */
+export const photo = pgTable(
+  "photo",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => album.id, { onDelete: "cascade" }),
+    /** The order of the photos in the album. */
+    seq: bigint("seq", { mode: "number" }).notNull().generatedAlwaysAsIdentity(),
+    /** The place of the large picture in the media folder. */
+    path: text("path").notNull(),
+    /** The place of the small picture in the media folder. */
+    smallPath: text("small_path").notNull(),
+    /** The size of the large picture in pixels. */
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    caption: text("caption"),
+    /** Null when the account does not exist any more. */
+    addedBy: uuid("added_by").references(() => account.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    /** When a member removed the photo. A removed photo can come back. */
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+  },
+  (table) => [index("photo_album_seq").on(table.albumId, table.seq)],
+);
+
+/**
+ * A guest who typed the password of a shared album. The cookie of the guest has the token.
+ * One token can open more than one album.
+ */
+export const guestSession = pgTable(
+  "guest_session",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => album.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    createdAt: createdAt(),
+    expiresAt: expiresAt(),
+  },
+  (table) => [unique("guest_session_token_album").on(table.tokenHash, table.albumId)],
+);
+
+/**
+ * One change that a member made to the tree. The rows let the family see who
+ * changed what, and let a member undo a change. The changes of one action have
+ * the same `actionId`, and an undo reverses them together.
+ */
+export const treeChange = pgTable(
+  "tree_change",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /**
+     * The order of the changes. The changes of one action have the same time,
+     * so the time cannot give the order.
+     */
+    seq: bigint("seq", { mode: "number" }).notNull().generatedAlwaysAsIdentity(),
+    actionId: uuid("action_id").notNull(),
+    /** Null when the account does not exist any more. */
+    accountId: uuid("account_id").references(() => account.id, { onDelete: "set null" }),
+    /** `accountLink` is the link from an account to the person on the tree who is that member. */
+    entity: text("entity", {
+      enum: ["person", "parentLink", "partnership", "accountLink", "personFile"],
+    }).notNull(),
+    /** The row before the change. Null when the change made the row. */
+    before: jsonb("before"),
+    /** The row after the change. Null when the change removed the row. */
+    after: jsonb("after"),
+    /** A short description for the history page, for example "added Nora Kelly". */
+    summary: text("summary").notNull(),
+    createdAt: createdAt(),
+    /** When a member reversed this change. */
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("tree_change_action").on(table.actionId),
+    index("tree_change_seq").on(table.seq),
+  ],
+);
+
+/** The linked names and the other people of a story, as the database keeps them. */
+type StoryMentionRow = { name: string; personId: string };
+
+/**
+ * One piece of the family history. The text is plain: an empty line starts a new paragraph.
+ * A person of a story has no foreign key, so a link comes back when a member puts a removed person back.
+ */
+export const story = pgTable("story", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  /** When the story happened, in the form "1976", "1976-08" or "1976-08-14". Null when the family does not know. */
+  date: text("date"),
+  body: text("body").notNull(),
+  /** The names in the text that a member linked to a person. */
+  mentions: jsonb("mentions").$type<StoryMentionRow[]>().notNull().default([]),
+  /** The ids of people who are in the story but whose names are not in the text. */
+  alsoPeople: jsonb("also_people").$type<string[]>().notNull().default([]),
+  /** Words that look like a name of the tree but are not. The editor does not ask about them again. */
+  ignoredNames: jsonb("ignored_names").$type<string[]>().notNull().default([]),
+  /** Null when the account does not exist any more. */
+  createdBy: uuid("created_by").references(() => account.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedBy: uuid("updated_by").references(() => account.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  /** When a member removed the story. A removed story can come back. */
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+});
+
+/** A story as it was before a member changed it. A member can put an earlier version back. */
+export const storyVersion = pgTable(
+  "story_version",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    storyId: uuid("story_id")
+      .notNull()
+      .references(() => story.id, { onDelete: "cascade" }),
+    seq: bigint("seq", { mode: "number" }).notNull().generatedAlwaysAsIdentity(),
+    title: text("title").notNull(),
+    date: text("date"),
+    body: text("body").notNull(),
+    mentions: jsonb("mentions").$type<StoryMentionRow[]>().notNull(),
+    alsoPeople: jsonb("also_people").$type<string[]>().notNull(),
+    ignoredNames: jsonb("ignored_names").$type<string[]>().notNull(),
+    /** Who wrote this version, and when. */
+    writtenBy: uuid("written_by").references(() => account.id, { onDelete: "set null" }),
+    writtenAt: timestamp("written_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("story_version_story_seq").on(table.storyId, table.seq)],
+);

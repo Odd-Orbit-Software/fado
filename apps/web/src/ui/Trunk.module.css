@@ -1,0 +1,150 @@
+/*
+ * The trunk of a person. A line keeps its weight when the drawing gets larger or smaller,
+ * so a trunk on a phone and a trunk on a wide screen have the same fine line.
+ */
+.trunk {
+  display: block;
+  height: auto;
+  overflow: visible;
+}
+
+.ring,
+.decade,
+.bark,
+.bandEdge {
+  fill: none;
+  stroke: var(--ink);
+  vector-effect: non-scaling-stroke;
+}
+
+/* A page can make the lines finer for a small trunk, so that the rings stay apart. */
+.ring {
+  stroke-width: var(--ring-line, 0.5px);
+}
+
+.decade {
+  stroke-width: var(--decade-line, 1.3px);
+}
+
+.bark {
+  stroke-width: var(--bark-line, 2.2px);
+}
+
+.band {
+  fill: var(--bright);
+}
+
+.bandEdge {
+  stroke: var(--deep);
+  stroke-width: 1.6px;
+}
+
+/* A touch on the rings chooses a year. A finger that moves up or down still moves the page. */
+.canPick {
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The chosen year: its ring in the deep colour, and a handle on the line from the heart to the bark. */
+.pickRing {
+  fill: none;
+  stroke: var(--deep);
+  stroke-width: 2.6px;
+  vector-effect: non-scaling-stroke;
+}
+
+.pickLine {
+  stroke: var(--ink);
+  stroke-width: 1.2px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A ring with a story has a dot on the line. */
+.storyMark {
+  fill: var(--ink);
+  stroke: var(--ground);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.pickHandle {
+  fill: var(--deep);
+  stroke: var(--ground);
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The years are figures on the rings. A white edge keeps the rings off the figures. */
+.year {
+  font-family: var(--font);
+  font-size: var(--year-size, 11.5px);
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  fill: var(--ink);
+  stroke: var(--ground);
+  stroke-width: calc(var(--year-size, 11.5px) * 0.4);
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.fine {
+  display: var(--fine-years, none);
+}
+
+/*
+ * The one movement of the site: when the page opens, the trunk grows from the heart to the bark,
+ * one ring after another, and the gold ring comes last.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .ring,
+  .decade,
+  .trunk > .bark {
+    animation: grow 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i) * 900ms / max(var(--rings), 30));
+  }
+
+  .year {
+    animation: grow 500ms cubic-bezier(0.16, 1, 0.3, 1) 900ms both;
+  }
+
+  .next {
+    animation: grow 700ms cubic-bezier(0.16, 1, 0.3, 1) 1150ms both;
+  }
+
+  .pick {
+    animation: grow 500ms cubic-bezier(0.16, 1, 0.3, 1) 1000ms both;
+  }
+}
+
+@keyframes grow {
+  from {
+    opacity: 0;
+  }
+}
+
+.mark {
+  display: block;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+}
+
+.markRing,
+.markBark {
+  fill: none;
+  stroke: var(--ink);
+  vector-effect: non-scaling-stroke;
+}
+
+.markRing {
+  stroke-width: 0.6px;
+}
+
+.markBark {
+  stroke-width: 1.5px;
+}
+
+.heart {
+  fill: var(--ink);
+}

@@ -1,0 +1,26 @@
+# The database and a mail catcher for development and tests. The app runs on the host.
+name: app-dev
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports:
+      - "127.0.0.1:54320:5432"
+    volumes:
+      - db-dev:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  # Catches each email that the app sends. It delivers none. Read them at http://127.0.0.1:54326
+  mail:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:54325:1025"
+      - "127.0.0.1:54326:8025"
+volumes:
+  db-dev:

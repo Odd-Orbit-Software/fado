@@ -1,0 +1,352 @@
+/*
+ * The page of one person, and the row for a person in a list.
+ * The trunk is the one large thing on the page. A member chooses a year on it.
+ */
+.page,
+.columns {
+  max-width: 73rem;
+}
+
+.name {
+  font-family: var(--display);
+  font-size: clamp(2.5rem, 12vw, 3.25rem);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* Below the name: the picture of the person, as a small print, and the two lines beside it. */
+.under {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.portrait {
+  display: block;
+  flex: none;
+  width: 4.25rem;
+  aspect-ratio: 4 / 5;
+  background: var(--line);
+}
+
+.portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.also {
+  font-family: var(--display);
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+
+.kin {
+  margin-top: 0.375rem;
+  color: var(--deep);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.plate {
+  --trunk-width: min(84vw, 20.5rem, 42svh);
+  --ring-line: 0.4px;
+  --decade-line: 1.1px;
+  --bark-line: 1.8px;
+
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.plate svg {
+  width: calc(var(--trunk-width) * var(--size));
+}
+
+.year {
+  margin-top: 0.75rem;
+  scroll-margin: 6rem;
+}
+
+/* The chosen year is a large figure. The line beside it says how old the person is in that year. */
+.yearLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  color: var(--soft);
+}
+
+.yearLine b {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 2.75rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+
+.slider {
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  margin: 0.25rem 0 0;
+  accent-color: var(--deep);
+  cursor: pointer;
+}
+
+/* The ring of the keyboard focus stays inside the control, so it does not cover the text below. */
+.slider:focus-visible {
+  outline-offset: -0.375rem;
+  box-shadow: none;
+}
+
+.sliderEnds {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -0.375rem;
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.inYear {
+  margin-top: 0.625rem;
+  font-family: var(--display);
+  font-size: 1.1875rem;
+  line-height: 1.4;
+}
+
+.sliderEnds + p {
+  margin-top: 0.625rem;
+}
+
+/* All the dated events of the life. Each year is in one column, so the eye goes down the dates. */
+.years > li + li {
+  border-top: 0.0625rem solid var(--line);
+}
+
+.yearRow {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5625rem 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.yearOf {
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.yearRow:hover .yearOf,
+.yearRow[aria-pressed="true"] .yearOf {
+  color: var(--deep);
+}
+
+.yearRow[aria-pressed="true"] {
+  font-weight: 600;
+}
+
+/* A story in the list of a person. The row is a link, and the title is in the story typeface. */
+.storyName {
+  font-family: var(--display);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.yearRow:hover .storyName {
+  text-decoration: underline;
+  text-decoration-thickness: 0.09375rem;
+  text-underline-offset: 0.25rem;
+}
+
+.storyWord {
+  color: var(--soft);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--soft);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.afterList {
+  margin-top: 1rem;
+}
+
+/* The answer of the picture buttons is on its own line, below the buttons. */
+.fullLine {
+  flex-basis: 100%;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 0;
+}
+
+.file + .file {
+  border-top: 0.0625rem solid var(--line);
+}
+
+.fileWords {
+  min-width: 0;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.fileWords a {
+  display: block;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-decoration-thickness: 0.09375rem;
+  text-underline-offset: 0.25rem;
+  word-spacing: 0.06em;
+}
+
+.fileWords a:hover {
+  color: var(--deep);
+}
+
+.fileWords span {
+  display: block;
+  margin-top: 0.125rem;
+}
+
+.rows > li + li {
+  border-top: 0.0625rem solid var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 3.5rem;
+  padding: 0.375rem 0;
+  text-decoration: none;
+}
+
+.rowWords {
+  min-width: 0;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.rowWords b {
+  display: block;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.rowWords span {
+  display: block;
+}
+
+.row:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 0.09375rem;
+  text-underline-offset: 0.25rem;
+}
+
+@media (min-width: 48rem) {
+  .withTrunk {
+    display: grid;
+    grid-template-areas:
+      "who plate"
+      "year plate";
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 2.5rem;
+  }
+
+  .who {
+    grid-area: who;
+  }
+
+  .plate {
+    --trunk-width: min(44vw, 26rem);
+
+    grid-area: plate;
+    align-self: start;
+    margin-top: 0;
+  }
+
+  .year {
+    grid-area: year;
+    max-width: 30rem;
+    margin-top: 2rem;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(2.5rem, 6vw, 6rem);
+  }
+}
+
+@media (min-width: 60rem) {
+  .name {
+    font-size: clamp(3.5rem, 5.5vw, 4.75rem);
+  }
+
+  .also {
+    font-size: 1.375rem;
+  }
+
+  .portrait {
+    width: 5.5rem;
+  }
+
+  .under {
+    gap: 1.25rem;
+    margin-top: 0.875rem;
+  }
+
+  .plate {
+    --trunk-width: min(38vw, 34rem);
+    --year-size: 8px;
+    --fine-years: inline;
+    --ring-line: 0.5px;
+    --decade-line: 1.3px;
+    --bark-line: 2.2px;
+
+    margin-top: -1rem;
+  }
+
+  .yearLine b {
+    font-size: 3.5rem;
+  }
+}

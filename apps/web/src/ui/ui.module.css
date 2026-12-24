@@ -1,0 +1,410 @@
+/*
+ * The controls and the text styles that the pages share.
+ * A control is a usual one: a button is a box with words, a field is a box with a label above it.
+ */
+
+/* A page that is a form or a list is one column, as wide as a line of text that is easy to read. */
+.narrow {
+  max-width: 34rem;
+}
+
+.title {
+  font-family: var(--display);
+  font-size: 2.5rem;
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.008em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  margin-top: 0.5rem;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+/* The one sentence of a page that has no other content. */
+.pageText {
+  max-width: 34rem;
+  margin-top: 0.75rem;
+}
+
+.lead b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.section {
+  margin-top: 2.75rem;
+}
+
+.sectionTitle {
+  margin-bottom: 0.75rem;
+  font-family: var(--display);
+  font-size: 1.5625rem;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.008em;
+  text-wrap: balance;
+}
+
+.text {
+  max-width: 34rem;
+}
+
+.note {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+/* The parts of a form, one below the other. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+
+.fieldBlock {
+  width: 100%;
+}
+
+.label {
+  display: block;
+  font-weight: 600;
+  /* Commissioner has a narrow word space. Heavy words need a little more. */
+  word-spacing: 0.06em;
+}
+
+.hint {
+  margin-top: 0.125rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.field {
+  display: block;
+  width: 100%;
+  height: 3.25rem;
+  margin-top: 0.5rem;
+  padding: 0 0.875rem;
+  border: 0.09375rem solid var(--ink);
+  border-radius: 0.375rem;
+  background: var(--ground);
+}
+
+.field::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.field[aria-invalid="true"] {
+  border-width: 0.1875rem;
+}
+
+/* A list of choices has the same shape as a text field, with an arrow on the right. */
+/* A field for many lines. It is as tall as its text, and never shorter than `rows`. */
+.area {
+  height: auto;
+  min-height: 3.25rem;
+  padding: 0.75rem 0.875rem;
+  line-height: 1.5;
+  resize: vertical;
+  field-sizing: content;
+}
+
+.select {
+  padding-right: 2.75rem;
+  background:
+    var(--ground)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E")
+    no-repeat right 0.875rem center / 0.875rem;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  appearance: none;
+  cursor: pointer;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 1.625rem;
+  height: 1.625rem;
+  margin: 0;
+  border: 0.09375rem solid var(--ink);
+  border-radius: 0.25rem;
+  background: var(--ground);
+  appearance: none;
+  cursor: pointer;
+}
+
+.check input:checked {
+  border-color: var(--deep);
+  background:
+    var(--deep)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E")
+    center / 1rem no-repeat;
+}
+
+/* Fields that belong together, with one name for all of them: the day, the month and the year of a date. */
+.group {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  padding: 0;
+  font-weight: 600;
+  word-spacing: 0.06em;
+}
+
+.dateRow {
+  display: grid;
+  grid-template-columns: minmax(0, 4.5rem) minmax(0, 1fr) minmax(0, 6rem);
+  gap: 0.5rem;
+}
+
+.smallLabel {
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.smallLabel + .field {
+  margin-top: 0.125rem;
+}
+
+/* A row of actions below a form or a page. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.125rem;
+  padding: 0.5rem 1.375rem;
+  border: 0.09375rem solid var(--deep);
+  border-radius: 0.375rem;
+  background: var(--deep);
+  color: #ffffff;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  /* Commissioner has a narrow word space. Heavy words need a little more. */
+  word-spacing: 0.06em;
+}
+
+.button:hover {
+  border-color: color-mix(in oklab, var(--deep) 82%, #000000);
+  background: color-mix(in oklab, var(--deep) 82%, #000000);
+}
+
+.button:active {
+  border-color: color-mix(in oklab, var(--deep) 68%, #000000);
+  background: color-mix(in oklab, var(--deep) 68%, #000000);
+}
+
+.quiet {
+  border-color: var(--ink);
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.quiet:hover {
+  border-color: var(--ink);
+  background: #f0f0f0;
+}
+
+.quiet:active {
+  border-color: var(--ink);
+  background: #e2e2e2;
+}
+
+.wide {
+  width: 100%;
+}
+
+/* An action with no box: underlined words. The space around the words makes it easy to touch. */
+.plain {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 0.09375rem;
+  text-underline-offset: 0.25rem;
+  cursor: pointer;
+  /* Commissioner has a narrow word space. Heavy words need a little more. */
+  word-spacing: 0.06em;
+}
+
+.plain:hover {
+  color: var(--deep);
+}
+
+.button[aria-disabled="true"],
+.plain[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* The line of a form that says what happened. It has no height while it has nothing to say. */
+.messageLine:empty {
+  display: none;
+}
+
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-weight: 500;
+}
+
+.message svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.15em;
+  color: var(--deep);
+}
+
+.problem {
+  font-weight: 700;
+}
+
+.problem svg {
+  color: var(--ink);
+}
+
+/* A list of members, invites or pages: one row for each, with a fine line between two rows. */
+.rows > li {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.6875rem 0;
+}
+
+.rows > li + li {
+  border-top: 0.0625rem solid var(--line);
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rowText b {
+  display: block;
+  font-weight: 600;
+  /* Commissioner has a narrow word space. Heavy words need a little more. */
+  word-spacing: 0.06em;
+}
+
+.rowText span {
+  display: block;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.go {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+
+.go svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--soft);
+}
+
+.go:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 0.09375rem;
+  text-underline-offset: 0.25rem;
+}
+
+.initials {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.625rem;
+  height: 2.625rem;
+  border: 0.09375rem solid var(--ink);
+  border-radius: 50%;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.crestNow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.crestNow img {
+  flex: none;
+  width: auto;
+  height: 4.5rem;
+}
+
+.monogram {
+  flex: none;
+  font-family: var(--display);
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* The file field is not on the screen. Its label is the button that the member sees. */
+.file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.file:focus-visible + label {
+  outline: 0.1875rem solid var(--ink);
+  outline-offset: 0.1875rem;
+}
+
+@media (min-width: 60rem) {
+  .title {
+    font-size: 3.25rem;
+  }
+
+  .sectionTitle {
+    font-size: 1.8125rem;
+  }
+}

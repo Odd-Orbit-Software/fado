@@ -1,0 +1,377 @@
+import { type Account, birthdaysInMonth, type Inks, nextBirthday } from "@app/shared";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { api, client } from "../../api.ts";
+import { toProblem } from "../../lib/problem.ts";
+import { BrowserRoutes, usePath } from "../../lib/route.tsx";
+import { saveFile, savePhoto, savePicture } from "../../lib/upload.ts";
+import { openAlbumId, useAlbumPage } from "../albums/AlbumPages.tsx";
+import { albumLine } from "../albums/words.ts";
+import { birthdayLead, HomePage } from "../home/HomePage.tsx";
+import { MembersPage } from "../members/MembersPage.tsx";
+import { SettingsPage } from "../settings/SettingsPage.tsx";
+import { saveCrest } from "../setup/SetupScreen.tsx";
+import { isStoryPath, openStoryId, useStoryPage } from "../stories/StoryPages.tsx";
+import { dayWords } from "../stories/words.ts";
+import { isTreePath, openPersonId, useTreePage } from "../tree/TreePages.tsx";
+import { YouPage } from "../you/YouPage.tsx";
+import { LATER, LaterPage, NoPage } from "./LaterPage.tsx";
+import { Shell } from "./Shell.tsx";
+
+type Family = { name: string; crestUrl: string | null; inks: Inks };
+
+/** Sends a request and changes an error from the server into a sentence for a relative. */
+const ask = <T,>(request: Promise<T>) =>
+  request.catch((error: unknown) => {
+    throw toProblem(error);
+  });
+
+/** The site for a member who is logged in, connected to the server. */
+export function SignedIn({ family, account }: { family: Family; account: Account }) {
+  return (
+    <BrowserRoutes>
+      <Pages family={family} account={account} />
+    </BrowserRoutes>
+  );
+}
+
+function Pages({ family, account }: { family: Family; account: Account }) {
+  const path = usePath();
+  const queryClient = useQueryClient();
+  const isHome = path === "/";
+  const members = useQuery({
+    ...api.family.members.queryOptions(),
+    enabled: isHome || path === "/members",
+  });
+  const invites = useQuery({ ...api.invite.listOpen.queryOptions(), enabled: path === "/members" });
+  const tree = useQuery({
+    ...api.tree.get.queryOptions(),
+    enabled: isHome || isTreePath(path) || isStoryPath(path),
+  });
+  const stories = useQuery({
+    ...api.story.list.queryOptions(),
+    enabled: isHome || isTreePath(path) || isStoryPath(path),
+  });
+  const storyId = openStoryId(path);
+  const story = useQuery({
+    ...api.story.get.queryOptions({ id: storyId ?? "" }),
+    enabled: storyId !== null,
+    retry: false,
+  });
+  const changes = useQuery({
+    ...api.tree.history.queryOptions({ limit: 8 }),
+    enabled: path === "/tree",
+  });
+
+  const albums = useQuery({
+    ...api.album.list.queryOptions(),
+    enabled: isHome || path === "/photos",
+  });
+  const albumId = openAlbumId(path);
+  const album = useQuery({
+    ...api.album.get.queryOptions({ id: albumId ?? "" }),
+    enabled: albumId !== null,
+    retry: false,
+  });
+  const personId = openPersonId(path);
+  const files = useQuery({
+    ...api.tree.files.queryOptions({ personId: personId ?? "" }),
+    enabled: personId !== null && tree.data?.people.some((one) => one.id === personId) === true,
+  });
+
+  const refresh = (queryKey: readonly unknown[]) => queryClient.invalidateQueries({ queryKey });
+  const refreshTree = () =>
+    Promise.all([
+      refresh(api.tree.get.queryKey()),
+      refresh(api.tree.history.queryKey()),
+      refresh(api.tree.files.queryKey()),
+    ]);
+  const refreshAlbums = () =>
+    Promise.all([refresh(api.album.list.queryKey()), refresh(api.album.get.queryKey())]);
+  /** Does an action on the albums, then gets the albums again. */
+  const change = async (request: Promise<unknown>) => {
+    await ask(request);
+    await refreshAlbums();
+  };
+  const albumPage = useAlbumPage({
+    path,
+    albums: albums.data ?? (albums.isError ? "problem" : "loading"),
+    // The album stays on the page after a member removes it, so the page can offer to put it back.
+    album:
+      albumId === null
+        ? "loading"
+        : (album.data ??
+          (album.isError
+            ? album.error.data?.code === "NOT_FOUND" || album.error.data?.code === "BAD_REQUEST"
+              ? "none"
+              : "problem"
+            : "loading")),
+    actions: {
+      async create(fields) {
+        const created = await ask(client.album.create.mutate(fields));
+        await refresh(api.album.list.queryKey());
+        return created.id;
+      },
+      update: (id, fields) => change(client.album.update.mutate({ id, ...fields })),
+      async remove(id) {
+        await ask(client.album.remove.mutate({ id }));
+        await refresh(api.album.list.queryKey());
+      },
+      restore: (id) => change(client.album.restore.mutate({ id })),
+      async addPhoto(id, photo) {
+        await savePhoto(id, photo);
+      },
+      async refresh() {
+        await refreshAlbums();
+      },
+      setCaption: (photoId, caption) =>
+        change(client.album.setCaption.mutate({ photoId, caption })),
+      setCover: (id, photoId) => change(client.album.setCover.mutate({ id, photoId })),
+      removePhoto: (photoId) => change(client.album.removePhoto.mutate({ photoId })),
+      restorePhoto: (photoId) => change(client.album.restorePhoto.mutate({ photoId })),
+      share: (id) => change(client.album.share.mutate({ id })),
+      newPassword: (id) => change(client.album.newPassword.mutate({ id })),
+      stopSharing: (id) => change(client.album.stopSharing.mutate({ id })),
+    },
+  });
+
+  /** Does an action on the stories, then gets the stories again. */
+  const changeStory = async (request: Promise<unknown>) => {
+    await ask(request);
+    await Promise.all([refresh(api.story.list.queryKey()), refresh(api.story.get.queryKey())]);
+  };
+  const storyPage = useStoryPage({
+    path,
+    stories: stories.data ?? (stories.isError ? "problem" : "loading"),
+    story:
+      storyId === null
+        ? "loading"
+        : (story.data ??
+          (story.isError
+            ? story.error.data?.code === "NOT_FOUND" || story.error.data?.code === "BAD_REQUEST"
+              ? "none"
+              : "problem"
+            : "loading")),
+    tree: tree.data ?? (tree.isError ? "problem" : "loading"),
+    viewerPersonId: tree.data?.viewerPersonId ?? null,
+    now: new Date(),
+    actions: {
+      async create(fields) {
+        const created = await ask(client.story.create.mutate(fields));
+        await refresh(api.story.list.queryKey());
+        return created.id;
+      },
+      update: (id, fields) => changeStory(client.story.update.mutate({ id, ...fields })),
+      putBack: (id, versionId) => changeStory(client.story.putBack.mutate({ id, versionId })),
+      async remove(id) {
+        await ask(client.story.remove.mutate({ id }));
+        await refresh(api.story.list.queryKey());
+      },
+      restore: (id) => changeStory(client.story.restore.mutate({ id })),
+    },
+  });
+
+  const treePage = useTreePage({
+    path,
+    tree: tree.data ?? (tree.isError ? "problem" : "loading"),
+    viewerPersonId: tree.data?.viewerPersonId ?? null,
+    stories: stories.data ?? [],
+    now: new Date(),
+    changes: changes.data ?? null,
+    files: files.data ?? null,
+    actions: {
+      async setPicture(id, picture) {
+        await savePicture(id, picture);
+        await refreshTree();
+      },
+      async removePicture(id) {
+        await ask(client.tree.removePicture.mutate({ id }));
+        await refreshTree();
+      },
+      async addFile(id, name, file) {
+        await saveFile(id, name, file);
+        await refreshTree();
+      },
+      async removeFile(id) {
+        await ask(client.tree.removeFile.mutate({ id })).finally(refreshTree);
+      },
+      async addPerson(fields, relation) {
+        const added = await ask(client.tree.addPerson.mutate({ fields, relation }));
+        await refreshTree();
+        return added.id;
+      },
+      async updatePerson(id, fields) {
+        await ask(client.tree.updatePerson.mutate({ id, fields }));
+        await refreshTree();
+      },
+      async removePerson(id) {
+        await ask(client.tree.removePerson.mutate({ id }));
+        await refreshTree();
+      },
+      async setMe(personId) {
+        await ask(client.tree.setMe.mutate({ personId }));
+        await refreshTree();
+      },
+      async undo(actionId) {
+        await ask(client.tree.undo.mutate({ actionId })).finally(refreshTree);
+      },
+    },
+  });
+
+  const frame = (title: string, page: ReactNode) => (
+    <Shell
+      familyName={family.name}
+      crestUrl={family.crestUrl}
+      inks={family.inks}
+      memberName={account.name}
+      title={title}
+    >
+      {page}
+    </Shell>
+  );
+
+  if (isHome) {
+    const today = new Date();
+    const isAlone = members.data?.length === 1;
+    // The album with the newest photo, if it has a photo to show.
+    const newest = albums.data?.find((one) => one.photos.length > 0);
+    // The server gives the stories with the newest first.
+    const newestStory = stories.data?.[0];
+    const next =
+      tree.data === undefined
+        ? null
+        : nextBirthday(
+            tree.data.people,
+            today.getFullYear(),
+            today.getMonth() + 1,
+            today.getDate(),
+          );
+    return frame(
+      "Home",
+      <HomePage
+        memberName={account.name}
+        today={today}
+        firstSteps={
+          isAlone
+            ? {
+                addCrest: account.role === "admin" && family.crestUrl === null,
+                setPassword: !account.hasPassword,
+              }
+            : null
+        }
+        // Events and stories are not in this version of the site.
+        lead={next === null ? null : birthdayLead(next, today)}
+        album={
+          newest === undefined
+            ? null
+            : {
+                name: newest.name,
+                text: albumLine(newest),
+                to: `/photos/${newest.id}`,
+                pictures: newest.photos.map((photo, index) => ({
+                  url: photo.smallUrl,
+                  alt: photo.caption ?? `Photo ${index + 1}`,
+                })),
+              }
+        }
+        story={
+          newestStory === undefined
+            ? null
+            : {
+                name: newestStory.title,
+                text: newestStory.excerpt,
+                by: `${newestStory.createdByName ?? "A member"} wrote it on ${dayWords(newestStory.createdAt)}.`,
+                to: `/stories/${newestStory.id}`,
+              }
+        }
+        birthdays={
+          tree.isError
+            ? "problem"
+            : tree.data === undefined
+              ? "loading"
+              : birthdaysInMonth(tree.data.people, today.getFullYear(), today.getMonth() + 1)
+        }
+        memberCount={members.data?.length ?? null}
+      />,
+    );
+  }
+
+  if (treePage !== null) {
+    return frame(treePage.title, treePage.page);
+  }
+  if (albumPage !== null) {
+    return frame(albumPage.title, albumPage.page);
+  }
+  if (storyPage !== null) {
+    return frame(storyPage.title, storyPage.page);
+  }
+
+  if (path === "/you") {
+    return frame(
+      "You",
+      <YouPage
+        account={account}
+        onName={async (name) => {
+          await ask(client.auth.setName.mutate({ name }));
+          await Promise.all([
+            refresh(api.auth.me.queryKey()),
+            refresh(api.family.members.queryKey()),
+          ]);
+        }}
+        onPassword={async (password) => {
+          await ask(client.auth.setPassword.mutate({ password }));
+          await refresh(api.auth.me.queryKey());
+        }}
+        onSignOut={async () => {
+          await ask(client.auth.logOut.mutate());
+          history.replaceState(null, "", "/");
+          await refresh(api.auth.me.queryKey());
+        }}
+      />,
+    );
+  }
+
+  if (path === "/members") {
+    return frame(
+      "Family members",
+      <MembersPage
+        myId={account.id}
+        members={members.data ?? null}
+        invites={invites.data ?? null}
+        onInvite={async (email) => {
+          await ask(client.invite.create.mutate({ email }));
+          await refresh(api.invite.listOpen.queryKey());
+        }}
+        onCancel={async (id) => {
+          await ask(client.invite.cancel.mutate({ id })).finally(() =>
+            refresh(api.invite.listOpen.queryKey()),
+          );
+        }}
+      />,
+    );
+  }
+
+  if (path === "/settings") {
+    return frame(
+      "Site settings",
+      <SettingsPage
+        isAdmin={account.role === "admin"}
+        familyName={family.name}
+        crestUrl={family.crestUrl}
+        onName={async (name) => {
+          await ask(client.family.setName.mutate({ name }));
+          await refresh(api.family.public.queryKey());
+        }}
+        onCrest={async (picture) => {
+          await saveCrest(picture);
+          await refresh(api.family.public.queryKey());
+        }}
+      />,
+    );
+  }
+
+  const later = LATER[path as keyof typeof LATER];
+  return later === undefined
+    ? frame("This page does not exist", <NoPage />)
+    : frame(later.title, <LaterPage {...later} />);
+}

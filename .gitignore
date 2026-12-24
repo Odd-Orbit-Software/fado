@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+test-results/
+.impeccable/config.local.json
+
+# Local data of the dev server
+apps/server/data/
+
+# Python cache of the tools
+__pycache__/
+
+# Impeccable build evidence: screenshots and comps of this machine
+.impeccable/build/
+.impeccable/hook.cache.json
