@@ -1,3 +1,5 @@
+# Caddy gets the HTTPS certificate and compresses the answers.
+# The app sends the headers for the cache and for security itself.
 {$APP_DOMAIN} {
 	encode zstd gzip
 	reverse_proxy app:3000

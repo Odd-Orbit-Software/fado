@@ -1,4 +1,13 @@
-# One family site: the app, its database, and Caddy for HTTPS.
+# One family site: the app, its database and the backups.
+# This file has no web server for HTTPS. Add one file from deploy/ with COMPOSE_FILE in .env:
+#
+#   deploy/compose.caddy.yaml        a server with nothing else on ports 80 and 443
+#   deploy/compose.caddy-proxy.yaml  a server that already runs caddy-docker-proxy
+#   deploy/compose.port.yaml         your own reverse proxy, or a test on one computer
+#
+# The install document is docs/install.md.
+name: ${COMPOSE_PROJECT_NAME:-family-site}
+
 services:
   db:
     image: postgres:18-alpine
@@ -13,9 +22,17 @@ services:
       test: ["CMD-SHELL", "pg_isready -U app -d app"]
       interval: 5s
       timeout: 3s
+      start_period: 20s
       retries: 20
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - app
 
   app:
+    # `docker compose up --build` builds the image from this folder.
+    # `docker compose pull` gets the released image, for an install with no source code.
+    image: ${APP_IMAGE:-ghcr.io/odd-orbit-software/fado:latest}
     build: .
     restart: unless-stopped
     depends_on:
@@ -26,7 +43,8 @@ services:
       HOST: 0.0.0.0
       PORT: "3000"
       DATABASE_URL: postgres://app:${POSTGRES_PASSWORD}@db:5432/app
-      PUBLIC_URL: https://${APP_DOMAIN:?Set APP_DOMAIN in .env}
+      # The address that the family types. Links in emails use it.
+      PUBLIC_URL: ${PUBLIC_URL:-https://${APP_DOMAIN:?Set APP_DOMAIN in .env}}
       WEB_DIST: /app/apps/web/dist
       MEDIA_DIR: /data/media
       SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST in .env}
@@ -36,25 +54,59 @@ services:
       MAIL_FROM: ${MAIL_FROM:?Set MAIL_FROM in .env}
     volumes:
       - media:/data/media
+    # The app writes only to the media folder and to /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    expose:
+      - "3000"
+    networks:
+      - app
 
-  caddy:
-    image: caddy:2-alpine
+  # Makes a backup of the database and of the media each day. Start it with the profile "backup":
+  # put COMPOSE_PROFILES=backup in .env. See docs/backup.md.
+  backup:
+    build: ./deploy/backup
+    image: ${BACKUP_IMAGE:-ghcr.io/odd-orbit-software/fado-backup:latest}
+    profiles:
+      - backup
     restart: unless-stopped
     depends_on:
-      - app
+      db:
+        condition: service_healthy
     environment:
-      APP_DOMAIN: ${APP_DOMAIN}
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD}@db:5432/app
+      MEDIA_DIR: /data/media
+      BACKUP_DIR: /backups
+      # The hour of the backup each day, on the clock of TZ. From 0 to 23.
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      TZ: ${TZ:-UTC}
+      # The server keeps the backups of this number of days.
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      # With a password, each backup file is encrypted.
+      BACKUP_PASSWORD: ${BACKUP_PASSWORD:-}
+      # A second place for each backup, in the form of rclone: "name:folder". Empty for none.
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+    # rclone reads the settings of the second place from variables with the names RCLONE_CONFIG_...
+    env_file:
+      - path: .env
+        required: false
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
+      # A restore writes to the media folder. A backup only reads it.
+      - media:/data/media
+      - ${BACKUP_FOLDER:-./backups}:/backups
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - app
 
 volumes:
   db:
   media:
-  caddy-data:
-  caddy-config:
+
+networks:
+  app:

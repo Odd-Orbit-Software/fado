@@ -1,0 +1,7 @@
+# Opens the app on one port of this computer, with no HTTPS.
+# Use it behind your own reverse proxy, or for a test on one computer.
+# The app is then at http://127.0.0.1:APP_PORT. Set PUBLIC_URL in .env to the address that the family types.
+services:
+  app:
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:3000"

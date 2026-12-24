@@ -1,0 +1,19 @@
+# For a server that already runs caddy-docker-proxy (lucaslorentz/caddy-docker-proxy)
+# for other sites. That Caddy reads the labels below and gets the HTTPS certificate.
+# CADDY_NETWORK is the name of the Docker network of that Caddy. The default is "caddy".
+services:
+  app:
+    networks:
+      - app
+      - caddy
+    labels:
+      caddy: ${APP_DOMAIN}
+      caddy.reverse_proxy: "{{upstreams 3000}}"
+      caddy.encode: zstd gzip
+      # The app sends the headers for the cache and for security itself.
+      caddy_ingress_network: ${CADDY_NETWORK:-caddy}
+
+networks:
+  caddy:
+    external: true
+    name: ${CADDY_NETWORK:-caddy}

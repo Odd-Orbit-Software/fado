@@ -17,3 +17,6 @@ __pycache__/
 # Impeccable build evidence: screenshots and comps of this machine
 .impeccable/build/
 .impeccable/hook.cache.json
+
+# The backup files of a production install.
+/backups/

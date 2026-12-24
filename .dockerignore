@@ -6,3 +6,11 @@
 !.env.example
 **/test-results
 **/coverage
+# The media of a development site, the tests and the design files are not part of the image.
+apps/server/data
+apps/server/test
+backups
+.impeccable
+.github
+docs
+tools

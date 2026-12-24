@@ -16,7 +16,7 @@ COPY apps/server/package.json apps/server/
 COPY packages/shared/package.json packages/shared/
 # The files in node_modules are hard links, so they stay when the store goes.
 RUN pnpm install --frozen-lockfile --prod --filter @app/server... --store-dir /tmp/pnpm-store \
-    && rm -rf /tmp/pnpm-store
+    && rm -rf /tmp/pnpm-store /root/.cache /root/.npm
 COPY packages/shared packages/shared
 COPY apps/server apps/server
 COPY --from=build /app/apps/web/dist apps/web/dist
