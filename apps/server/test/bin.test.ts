@@ -148,6 +148,12 @@ describe("the removed things", () => {
     await nora.mutate("story.remove", { id: storyId });
     await admin.mutate("bin.deleteForEver", { kind: "story", id: storyId });
     expect(await files(`story/${storyId}`)).toEqual([]);
-    expect(await bin()).toEqual({ albums: [], photos: [], stories: [], events: [] });
+    expect(await bin()).toEqual({
+      albums: [],
+      photos: [],
+      stories: [],
+      events: [],
+      recordings: [],
+    });
   });
 });

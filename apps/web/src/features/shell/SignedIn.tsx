@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import { api, client } from "../../api.ts";
 import { toProblem } from "../../lib/problem.ts";
 import { BrowserRoutes, useGo, usePath } from "../../lib/route.tsx";
-import { saveFile, savePhoto, savePicture, sendGedcom } from "../../lib/upload.ts";
+import { saveFile, savePhoto, savePicture, saveRecording, sendGedcom } from "../../lib/upload.ts";
 import { isAlbumPath, openAlbumId, useAlbumPage } from "../albums/AlbumPages.tsx";
 import { albumLine } from "../albums/words.ts";
 import type { CommentActions, CommentHome } from "../comments/Comments.tsx";
@@ -254,6 +254,17 @@ function Pages({ family, account }: { family: Family; account: Account }) {
       restore: (id) => changeStory(client.story.restore.mutate({ id })),
       addPhoto: async (id, photo) => {
         await savePhoto(id, photo, "story");
+      },
+      async addRecording(id, sound, name) {
+        await saveRecording(id, sound, name);
+        await refresh(api.story.get.queryKey());
+      },
+      // The row of the recording stays on the page, so the member can put the recording back.
+      async removeRecording(id) {
+        await ask(client.story.removeRecording.mutate({ id }));
+      },
+      async restoreRecording(id) {
+        await ask(client.story.restoreRecording.mutate({ id }));
       },
       refresh: async () => {
         await refresh(api.story.get.queryKey());

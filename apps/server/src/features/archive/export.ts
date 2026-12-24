@@ -7,12 +7,14 @@ import { ZipFile } from "yazl";
 import {
   account,
   album,
+  comment,
   event,
   eventAnswer,
   family,
   personFile,
   photo,
   photoPerson,
+  recording,
   story,
 } from "../../db/schema.ts";
 import type { Services } from "../../trpc/trpc.ts";
@@ -51,7 +53,7 @@ This file has all that the family put on the site.
 family-tree.ged   The family tree. Programs for genealogy can read this file.
 people/           One folder for each person who has a picture or files.
 photos/           One folder for each album, with its photos.
-stories/          One folder for each story, with its text and its photos.
+stories/          One folder for each story, with its text, its photos and its recordings.
 data/             The same data as JSON files, for a program.
 
 The photos are the copies that the site made. The site did not keep the original files.
@@ -78,16 +80,28 @@ export function registerExportRoute(app: FastifyInstance, services: Services) {
 
     const [site] = await db.select().from(family).limit(1);
     const tree = await readTree(db);
-    const [members, albums, photos, tags, stories, events, answers, files] = await Promise.all([
-      db.select().from(account).orderBy(asc(account.createdAt)),
-      db.select().from(album).where(isNull(album.removedAt)).orderBy(asc(album.createdAt)),
-      db.select().from(photo).where(isNull(photo.removedAt)).orderBy(asc(photo.seq)),
-      db.select().from(photoPerson).orderBy(asc(photoPerson.createdAt)),
-      db.select().from(story).where(isNull(story.removedAt)).orderBy(asc(story.createdAt)),
-      db.select().from(event).where(isNull(event.removedAt)).orderBy(asc(event.date)),
-      db.select().from(eventAnswer),
-      db.select().from(personFile).orderBy(asc(personFile.createdAt)),
-    ]);
+    const [members, albums, photos, tags, stories, events, answers, files, recordings, comments] =
+      await Promise.all([
+        db.select().from(account).orderBy(asc(account.createdAt)),
+        db.select().from(album).where(isNull(album.removedAt)).orderBy(asc(album.createdAt)),
+        db.select().from(photo).where(isNull(photo.removedAt)).orderBy(asc(photo.seq)),
+        db.select().from(photoPerson).orderBy(asc(photoPerson.createdAt)),
+        db.select().from(story).where(isNull(story.removedAt)).orderBy(asc(story.createdAt)),
+        db.select().from(event).where(isNull(event.removedAt)).orderBy(asc(event.date)),
+        db.select().from(eventAnswer),
+        db.select().from(personFile).orderBy(asc(personFile.createdAt)),
+        db
+          .select()
+          .from(recording)
+          .where(isNull(recording.removedAt))
+          .orderBy(asc(recording.createdAt)),
+        db.select().from(comment).orderBy(asc(comment.createdAt)),
+      ]);
+    /** The comments on a photo or on a story, the oldest first. */
+    const commentsOn = (key: "photoId" | "storyId", id: string) =>
+      comments
+        .filter((one) => one[key] === id)
+        .map((one) => ({ text: one.body, writtenBy: by(one.createdBy), writtenAt: one.createdAt }));
     const nameOf = new Map(members.map((one) => [one.id, one.name]));
     const by = (id: string | null) => (id === null ? null : (nameOf.get(id) ?? null));
     const peopleIn = Map.groupBy(tags, (tag) => tag.photoId);
@@ -121,6 +135,7 @@ export function registerExportRoute(app: FastifyInstance, services: Services) {
           height: row.height,
           caption: row.caption,
           people: (peopleIn.get(row.id) ?? []).map((tag) => tag.personId),
+          comments: commentsOn("photoId", row.id),
           addedBy: by(row.addedBy),
           addedAt: row.createdAt,
         });
@@ -228,6 +243,20 @@ export function registerExportRoute(app: FastifyInstance, services: Services) {
           photos.filter((row) => row.storyId === one.id),
           folder,
         ),
+        recordings: await Promise.all(
+          recordings
+            .filter((row) => row.storyId === one.id)
+            .map(async (row, index) => ({
+              name: row.name,
+              file: await addMedia(
+                row.path,
+                `${folder}/recording-${index + 1}${path.extname(row.path)}`,
+              ),
+              addedBy: by(row.addedBy),
+              addedAt: row.createdAt,
+            })),
+        ),
+        comments: commentsOn("storyId", one.id),
       });
     }
     addJson("stories", storyRows);

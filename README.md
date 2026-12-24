@@ -326,6 +326,18 @@ A member can ask a second member for a story of a person. `story.ask` in `apps/s
 - **Sign-in:** if the member who gets the email is not signed in, the site notes the page of the link. After the sign-in, also in a different tab, that page opens. The note is good for 60 minutes. Each link from an email works this way.
 - **Limit:** one member can send 20 questions in one hour.
 
+## Recordings
+
+A story can have sound recordings, for example a grandmother who tells the story. The code is in `apps/server/src/features/media/recording.ts` and `apps/web/src/features/stories/Recordings.tsx`.
+
+- **Add:** a member records with the microphone of the phone or computer, or chooses a sound file. Then the member says what the recording is.
+- **Types:** M4A, MP3, WAV, Ogg, WebM and AAC. The server finds the type from the first bytes of the file. It keeps the file as it is.
+- **Size:** 30 MB at most. That is about 30 minutes of speech from a phone.
+- **Play:** the page has its own small player: a button, a line and the time. The server sends parts of the file (`Range` requests), so the member can go to a later point.
+- **Who:** only members get a recording. A guest of a shared album gets none.
+- **Remove:** a member removes a recording and can put it back. An admin deletes it for ever on the page of the removed things.
+- **Export:** each recording is in the folder of its story.
+
 ## Comments
 
 A member writes a comment on a photo or on a story. `apps/server/src/features/comments/router.ts` has the procedures.

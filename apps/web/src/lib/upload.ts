@@ -13,7 +13,7 @@ export async function sendFile<T>({
 }: {
   url: string;
   method: "PUT" | "POST";
-  file: File;
+  file: Blob;
   tooLarge: string;
   wrongType: string;
 }): Promise<T> {
@@ -94,4 +94,15 @@ export const sendGedcom = (file: File, check: boolean) =>
     tooLarge: "This file is too large. A GEDCOM file can be 30 MB at most.",
     wrongType:
       "The site cannot read this file as a family tree. Use a GEDCOM file. Its name ends with “.ged”.",
+  });
+
+/** Sends one sound recording of a story to the server. */
+export const saveRecording = (storyId: string, sound: Blob, name: string) =>
+  sendFile<{ id: string }>({
+    url: `/api/media/story/${storyId}/recordings?name=${encodeURIComponent(name)}`,
+    method: "POST",
+    file: sound,
+    tooLarge: "A recording can be 30 MB at most. That is about 30 minutes of speech.",
+    wrongType:
+      "The site cannot read this file as a recording. Use an M4A, MP3, WAV, Ogg or WebM file.",
   });

@@ -77,13 +77,17 @@ export async function startTestApp(options: Pick<AppOptions, "setupToken"> = {})
       url: string;
       body?: Buffer;
       type?: string;
+      headers?: Record<string, string>;
     }) {
       return app.inject({
         method: options.method,
         url: options.url,
         cookies: Object.fromEntries(cookies),
         ...(options.body === undefined ? {} : { payload: options.body }),
-        ...(options.type === undefined ? {} : { headers: { "content-type": options.type } }),
+        headers: {
+          ...options.headers,
+          ...(options.type === undefined ? {} : { "content-type": options.type }),
+        },
       });
     }
 

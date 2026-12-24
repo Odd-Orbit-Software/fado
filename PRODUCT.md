@@ -76,6 +76,7 @@ The owner delegated this selection to Claude on 2026-12-23.
 - A search finds a name or a word in the people, the stories, the albums, the photos and the events.
 - Members write comments on photos and on stories.
 - A member asks a second member for a story of a person, also from a ring of the trunk. The second member gets an email with one link to the form.
+- Sound recordings with a story: a member records a relative, or adds a sound file.
 - A full export of the family's data.
 - An optional GEDCOM import. An install can also start empty.
 

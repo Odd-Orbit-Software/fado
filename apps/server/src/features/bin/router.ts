@@ -3,11 +3,11 @@ import path from "node:path";
 import { TRPCError } from "@trpc/server";
 import { and, count, desc, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
-import { album, event, photo, story } from "../../db/schema.ts";
+import { album, event, photo, recording, story } from "../../db/schema.ts";
 import { adminProcedure, router } from "../../trpc/trpc.ts";
 
 const itemInput = z.object({
-  kind: z.enum(["album", "photo", "story", "event"]),
+  kind: z.enum(["album", "photo", "story", "event", "recording"]),
   id: z.uuid(),
 });
 
@@ -16,7 +16,7 @@ const NOT_HERE = new TRPCError({
   message: "This is not with the removed things any more.",
 });
 
-const tables = { album, photo, story, event };
+const tables = { album, photo, story, event, recording };
 
 /**
  * The removed things. A member removes an album, a photo, a story or an event, and the site
@@ -24,7 +24,7 @@ const tables = { album, photo, story, event };
  */
 export const binRouter = router({
   list: adminProcedure.query(async ({ ctx }) => {
-    const [albums, photos, stories, events] = await Promise.all([
+    const [albums, photos, stories, events, recordings] = await Promise.all([
       ctx.db
         .select({
           id: album.id,
@@ -70,6 +70,18 @@ export const binRouter = router({
         .from(event)
         .where(isNotNull(event.removedAt))
         .orderBy(desc(event.removedAt)),
+      // A recording of a removed story is part of that story.
+      ctx.db
+        .select({
+          id: recording.id,
+          name: recording.name,
+          removedAt: recording.removedAt,
+          from: story.title,
+        })
+        .from(recording)
+        .innerJoin(story, and(eq(recording.storyId, story.id), isNull(story.removedAt)))
+        .where(isNotNull(recording.removedAt))
+        .orderBy(desc(recording.removedAt)),
     ]);
     return {
       albums,
@@ -82,6 +94,7 @@ export const binRouter = router({
       })),
       stories,
       events,
+      recordings,
     };
   }),
 
@@ -128,6 +141,21 @@ export const binRouter = router({
               rm(path.join(mediaRoot, file), { force: true }),
             ),
           );
+        }
+      }
+      return { done: true };
+    }
+
+    if (input.kind === "recording") {
+      const [gone] = await ctx.db.delete(recording).where(eq(recording.id, input.id)).returning();
+      if (gone !== undefined) {
+        // Two recordings with the same contents with one story use the same file.
+        const [twin] = await ctx.db
+          .select({ id: recording.id })
+          .from(recording)
+          .where(eq(recording.path, gone.path));
+        if (twin === undefined) {
+          await rm(path.join(mediaRoot, gone.path), { force: true });
         }
       }
       return { done: true };

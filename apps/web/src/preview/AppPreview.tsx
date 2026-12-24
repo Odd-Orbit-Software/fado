@@ -175,6 +175,9 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
       remove: () => pretend(),
       restore: () => pretend(),
       addPhoto: () => pretend(),
+      addRecording: (_id, _sound, name) => pretend(name),
+      removeRecording: () => pretend(),
+      restoreRecording: () => pretend(),
       refresh: () => pretend(),
       setCaption: () => pretend(),
       setPeople: () => pretend(),
@@ -488,6 +491,14 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
                     title: "The day the hay shed burned",
                     date: "1976-08",
                     removedAt: "2026-12-28T10:00:00Z",
+                  },
+                ],
+                recordings: [
+                  {
+                    id: "r6",
+                    name: "Joe sings at the wedding",
+                    removedAt: "2027-01-05T10:00:00Z",
+                    from: "The night of the regatta",
                   },
                 ],
                 events: [

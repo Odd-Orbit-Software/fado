@@ -13,6 +13,7 @@ import { PhotoGrid, useAddPhotos } from "../albums/Photos.tsx";
 import { type CommentActions, Comments } from "../comments/Comments.tsx";
 import { PersonRow } from "../people/PersonRow.tsx";
 import { dayOf, kinWords, lifeYears } from "../people/words.ts";
+import { type RecordingActions, Recordings } from "./Recordings.tsx";
 import styles from "./Stories.module.css";
 import { dayWords, type StorySummary, type StoryView, storyYear, whenWords } from "./words.ts";
 
@@ -49,6 +50,7 @@ export function StoryPage({
   after,
   onAddPhoto,
   onAdded,
+  recordings,
   comments,
 }: {
   story: StoryView;
@@ -62,6 +64,8 @@ export function StoryPage({
   onAddPhoto(photo: File): Promise<void>;
   /** Gets the story again after the last photo. */
   onAdded(): Promise<void>;
+  /** What the recordings of the story do. The page has no recordings without it. */
+  recordings?: RecordingActions;
   /** The comments of the story. The page has no comments without it. */
   comments?: CommentActions;
 }) {
@@ -179,6 +183,10 @@ export function StoryPage({
         <div className={styles.photosAdd}>{add.button(true)}</div>
         {add.message}
       </section>
+
+      {recordings !== undefined && (
+        <Recordings recordings={story.recordings} actions={recordings} />
+      )}
 
       {comments !== undefined && (
         <div className={styles.comments}>

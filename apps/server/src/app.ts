@@ -10,6 +10,7 @@ import { registerEventRoutes } from "./features/events/calendar.ts";
 import { registerAlbumMediaRoutes } from "./features/media/album.ts";
 import { registerCrestRoutes } from "./features/media/crest.ts";
 import { registerPersonMediaRoutes } from "./features/media/person.ts";
+import { registerRecordingRoutes } from "./features/media/recording.ts";
 import { RateLimiter } from "./security/rate-limit.ts";
 import { type AppRouter, appRouter } from "./trpc/router.ts";
 import type { Context, Services } from "./trpc/trpc.ts";
@@ -102,6 +103,7 @@ export async function buildApp(options: AppOptions) {
   registerCrestRoutes(app, services);
   registerPersonMediaRoutes(app, services);
   registerAlbumMediaRoutes(app, services);
+  registerRecordingRoutes(app, services);
   registerEventRoutes(app, services);
   registerGedcomRoutes(app, services);
   registerExportRoute(app, services);

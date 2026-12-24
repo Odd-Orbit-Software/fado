@@ -459,3 +459,30 @@ export const comment = pgTable(
     check("comment_one_home", sql`(${table.photoId} is null) <> (${table.storyId} is null)`),
   ],
 );
+
+/**
+ * A sound recording with a story, for example a relative who tells the story.
+ * The bytes are in the media folder, as the member sent them.
+ */
+export const recording = pgTable(
+  "recording",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    storyId: uuid("story_id")
+      .notNull()
+      .references(() => story.id, { onDelete: "cascade" }),
+    /** What the recording is, for example "Peg tells the story". */
+    name: text("name").notNull(),
+    /** The place of the file in the media folder. */
+    path: text("path").notNull(),
+    mime: text("mime").notNull(),
+    /** The size of the file in bytes. */
+    size: integer("size").notNull(),
+    /** Null when the account does not exist any more. */
+    addedBy: uuid("added_by").references(() => account.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    /** When a member removed the recording. A removed recording can come back. */
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+  },
+  (table) => [index("recording_story").on(table.storyId, table.createdAt)],
+);

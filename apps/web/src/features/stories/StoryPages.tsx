@@ -37,6 +37,10 @@ export type StoryActions = {
   setPeople(photoId: string, people: string[]): Promise<void>;
   removePhoto(photoId: string): Promise<void>;
   restorePhoto(photoId: string): Promise<void>;
+  /** Sends one recording of a story. */
+  addRecording(storyId: string, sound: Blob, name: string): Promise<void>;
+  removeRecording(recordingId: string): Promise<void>;
+  restoreRecording(recordingId: string): Promise<void>;
   /** The comments of a story or of a photo of a story. */
   comments(on: CommentHome): CommentActions;
 };
@@ -202,6 +206,11 @@ export function useStoryPage({
         after={at === -1 ? null : (order[at + 1] ?? null)}
         onAddPhoto={(photo) => actions.addPhoto(story.id, photo)}
         onAdded={actions.refresh}
+        recordings={{
+          add: (sound, name) => actions.addRecording(story.id, sound, name),
+          remove: actions.removeRecording,
+          restore: actions.restoreRecording,
+        }}
         comments={actions.comments({ storyId: story.id })}
       />
     ),

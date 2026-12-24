@@ -397,6 +397,7 @@ Each size is a number of stage units (see Layout). The token values are the size
 - **The form:** one column, 34rem wide at most. The text field is in Brygada 1918, 1.125rem, and gets taller with its text. Each question about a name has a line of 0.1875rem in ink at its left. A person in a question is a row with a trunk mark and a quiet button.
 - **The photos of a story:** a section below the text with the title "Photos", in the rows of an album. The button "Add photos" is the second button of the page, with a line and no fill. Each photo opens the page of one photo, as in an album. The title of the story is above the photo.
 - **A story on a trunk:** a ring with a story has a dot in ink on the line of the chosen year. The radius of the dot is 3.4 units.
+- **Recordings:** a section with the title "Recordings", below the photos of a story. Each recording is a row between two lines: the name in 600, the player, who added it in Soft Grey, and a plain "Remove the recording". The player is a quiet button with the word "Play" or "Pause", a line in Deep Green and the time in Soft Grey. The page does not use the player of the browser, because each browser draws a different one.
 - **Comments:** a section with the title "Comments", below the photos of a story and below the people of a photo. Each comment is a row between two lines: the initials of the member, the name in 600, the day in Soft Grey, then the text. The member who wrote a comment has a plain "Remove" at the right of the name. The form is one text field and a quiet button.
 
 ### The event pages

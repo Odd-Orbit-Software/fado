@@ -1,17 +1,22 @@
 import { displayName, storyExcerpt, storyFieldsSchema, storyPeople } from "@app/shared";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import type { Database } from "../../db/client.ts";
-import { account, person, story, storyVersion } from "../../db/schema.ts";
+import { account, person, recording, story, storyVersion } from "../../db/schema.ts";
 import { askStoryMail } from "../../mail/templates.ts";
 import { memberProcedure, router } from "../../trpc/trpc.ts";
 import { photosOf } from "../albums/router.ts";
 import { getSiteName } from "../family/site.ts";
+import { recordingUrlFor } from "../media/recording-url.ts";
 
 const idInput = z.object({ id: z.uuid() });
 const NO_STORY = new TRPCError({ code: "NOT_FOUND", message: "This story does not exist." });
+const NO_RECORDING = new TRPCError({
+  code: "NOT_FOUND",
+  message: "This recording does not exist.",
+});
 
 type Writer = Pick<Database, "select" | "insert" | "update">;
 
@@ -164,7 +169,46 @@ export const storyRouter = router({
       versions,
       /** The photos that members added to the story. A change of the text does not change them. */
       photos: await photosOf(ctx.db, { storyId: one.id }),
+      /** The sound recordings with the story, the oldest first. */
+      recordings: (
+        await ctx.db
+          .select({
+            id: recording.id,
+            name: recording.name,
+            createdAt: recording.createdAt,
+            addedByName: account.name,
+          })
+          .from(recording)
+          .leftJoin(account, eq(recording.addedBy, account.id))
+          .where(and(eq(recording.storyId, one.id), isNull(recording.removedAt)))
+          .orderBy(asc(recording.createdAt))
+      ).map((row) => ({ ...row, url: recordingUrlFor(row.id) })),
     };
+  }),
+
+  /** Removes a recording from its story. `restoreRecording` puts it back. */
+  removeRecording: memberProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    const removed = await ctx.db
+      .update(recording)
+      .set({ removedAt: new Date() })
+      .where(and(eq(recording.id, input.id), isNull(recording.removedAt)))
+      .returning({ id: recording.id });
+    if (removed.length === 0) {
+      throw NO_RECORDING;
+    }
+    return { done: true };
+  }),
+
+  restoreRecording: memberProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    const restored = await ctx.db
+      .update(recording)
+      .set({ removedAt: null })
+      .where(and(eq(recording.id, input.id), isNotNull(recording.removedAt)))
+      .returning({ id: recording.id });
+    if (restored.length === 0) {
+      throw NO_RECORDING;
+    }
+    return { done: true };
   }),
 
   create: memberProcedure.input(storyFieldsSchema).mutation(async ({ ctx, input }) => {

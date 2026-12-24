@@ -37,8 +37,40 @@ const story = (
   isChanged: false,
   versions: [],
   photos: [],
+  recordings: [],
   ...more,
 });
+
+/**
+ * A silent sound file of 75 seconds, as a WAV file. The preview has no real recording.
+ * The browser makes it, so the site does not carry the bytes.
+ */
+function silence() {
+  const rate = 8000;
+  const samples = rate * 75;
+  const bytes = new Uint8Array(44 + samples).fill(128, 44);
+  const view = new DataView(bytes.buffer);
+  const text = (at: number, word: string) =>
+    bytes.set(
+      Array.from(word, (letter) => letter.charCodeAt(0)),
+      at,
+    );
+  text(0, "RIFF");
+  view.setUint32(4, 36 + samples, true);
+  text(8, "WAVEfmt ");
+  view.setUint32(16, 16, true);
+  // PCM, one channel, 8 bits for each sample.
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  text(36, "data");
+  view.setUint32(40, samples, true);
+  return URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+}
+const SILENCE = typeof URL.createObjectURL === "function" ? silence() : "";
 
 const photo = (
   id: string,
@@ -80,6 +112,15 @@ They were married in 1934. He kept the cap.`,
         photo("t-pier", pier, [609, 696], "The pier at Dingle, where Kit stood"),
         photo("t-boat", boat, [1000, 679], "A boat of the Dingle crew"),
         photo("t-harbour", harbour, [480, 480], null),
+      ],
+      recordings: [
+        {
+          id: "r-kit",
+          name: "Peg tells how Nana Kit told it",
+          url: SILENCE,
+          addedByName: "Máire McKinney",
+          createdAt: "2026-12-20T16:40:00Z",
+        },
       ],
     },
   ),

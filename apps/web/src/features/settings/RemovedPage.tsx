@@ -4,7 +4,7 @@ import { dateWords } from "../people/words.ts";
 import { dayWords } from "../stories/words.ts";
 import styles from "./Removed.module.css";
 
-export type RemovedKind = "album" | "photo" | "story" | "event";
+export type RemovedKind = "album" | "photo" | "story" | "recording" | "event";
 
 /** One thing that a member removed. */
 export type RemovedItem = {
@@ -42,6 +42,12 @@ export type RemovedData = {
     removedAt: string | Date | null;
   }[];
   events: readonly { id: string; title: string; date: string; removedAt: string | Date | null }[];
+  recordings: readonly {
+    id: string;
+    name: string;
+    removedAt: string | Date | null;
+    from: string;
+  }[];
 };
 
 /** The removed things as the lines of the page. */
@@ -75,6 +81,13 @@ export function removedItems(data: RemovedData): RemovedItem[] {
       ...(story.date === null ? {} : { fact: `A story of ${dateWords(story.date)}` }),
       removedAt: at(story.removedAt),
     })),
+    ...data.recordings.map((recording) => ({
+      kind: "recording" as const,
+      id: recording.id,
+      name: recording.name,
+      fact: `From the story “${recording.from}”`,
+      removedAt: at(recording.removedAt),
+    })),
     ...data.events.map((event) => ({
       kind: "event" as const,
       id: event.id,
@@ -89,6 +102,7 @@ const TITLES: Record<RemovedKind, string> = {
   album: "Albums",
   photo: "Photos",
   story: "Stories",
+  recording: "Recordings",
   event: "Events",
 };
 
@@ -96,6 +110,7 @@ const THE: Record<RemovedKind, string> = {
   album: "the album",
   photo: "the photo",
   story: "the story",
+  recording: "the recording",
   event: "the event",
 };
 
