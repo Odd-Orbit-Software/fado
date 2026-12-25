@@ -104,6 +104,43 @@ async function addParentLink(
   await record(action, "parentLink", null, created ?? null);
 }
 
+/**
+ * Removes the links from parents to one child as one change. The people stay on the tree.
+ * An admin lock on one of the people stops a member. Gives the id of the action.
+ */
+async function removeParents(tx: Tx, member: AccountRow, childId: string, parentIds: string[]) {
+  const child = await getPerson(tx, childId);
+  assertCanChange(member, child);
+  const found = [];
+  for (const parentId of new Set(parentIds)) {
+    const [before] = await tx
+      .select()
+      .from(parentLink)
+      .where(and(eq(parentLink.parentId, parentId), eq(parentLink.childId, childId)));
+    if (before === undefined) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "The tree does not have this link." });
+    }
+    const parent = await getPerson(tx, parentId);
+    assertCanChange(member, parent);
+    found.push({ before, parent });
+  }
+  const names = found.map(({ parent }) => displayName(parent)).join(" and ");
+  const action = startAction(
+    tx,
+    member.id,
+    found.length === 1
+      ? `removed the link from the parent ${names} to ${displayName(child)}`
+      : `removed the links from the parents ${names} to ${displayName(child)}`,
+  );
+  for (const { before } of found) {
+    await tx
+      .delete(parentLink)
+      .where(and(eq(parentLink.parentId, before.parentId), eq(parentLink.childId, childId)));
+    await record(action, "parentLink", before, null);
+  }
+  return action.actionId;
+}
+
 const coupleInput = z.object({ personId: z.uuid(), partnerId: z.uuid() });
 
 /** Gets a couple and its two people. An admin lock on one of them stops a member. */
@@ -668,20 +705,18 @@ export const treeRouter = router({
   removeParentLink: memberProcedure
     .input(z.object({ parentId: z.uuid(), childId: z.uuid() }))
     .mutation(({ ctx, input }) =>
-      ctx.db.transaction(async (tx) => {
-        const [removed] = await tx
-          .delete(parentLink)
-          .where(
-            and(eq(parentLink.parentId, input.parentId), eq(parentLink.childId, input.childId)),
-          )
-          .returning();
-        if (removed === undefined) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "The tree does not have this link." });
-        }
-        const action = startAction(tx, ctx.account.id, "removed a parent");
-        await record(action, "parentLink", removed, null);
-        return { actionId: action.actionId };
-      }),
+      ctx.db.transaction(async (tx) => ({
+        actionId: await removeParents(tx, ctx.account, input.childId, [input.parentId]),
+      })),
+    ),
+
+  /** Removes a child from one parent or from more, as one change. This also removes a sibling. */
+  removeParents: memberProcedure
+    .input(z.object({ childId: z.uuid(), parentIds: z.array(z.uuid()).min(1).max(8) }))
+    .mutation(({ ctx, input }) =>
+      ctx.db.transaction(async (tx) => ({
+        actionId: await removeParents(tx, ctx.account, input.childId, input.parentIds),
+      })),
     ),
 
   addPartnership: memberProcedure

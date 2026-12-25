@@ -58,6 +58,14 @@ describe("eventWords", () => {
   const event = (kind: LifeEvent["kind"], other: TreePerson, more: Partial<LifeEvent> = {}) =>
     eventWords({ year: 1950, age: 13, kind, other, ...more }, peg);
 
+  it("shows the words of a member for a date that the member added", () => {
+    const own = (text: string) =>
+      event("own", peg, { milestone: { id: "d1", personId: "Peg", date: "1950", text } });
+    expect(own("Moved to Dublin")).toBe("Moved to Dublin.");
+    expect(own("Moved to Dublin!")).toBe("Moved to Dublin!");
+    expect(own("Finished college.")).toBe("Finished college.");
+  });
+
   it("writes one sentence for each kind of event", () => {
     expect(event("born", peg)).toBe("Peg is born in Dingle.");
     expect(event("died", peg)).toBe("Peg dies.");

@@ -160,6 +160,21 @@
   font-weight: 600;
 }
 
+/* A link of the family while the page asks if the member is sure: the two answers are below the name. */
+.askRow {
+  flex-wrap: wrap;
+}
+
+.askActions {
+  width: 100%;
+}
+
+/* What the removal does, in the colour of the text and not of a note. */
+.askRow .effect {
+  color: var(--ink);
+  margin-top: 0.25rem;
+}
+
 /* A date that a member added: the row, then the link that changes the date. */
 .ownYear {
   display: grid;

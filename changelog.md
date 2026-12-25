@@ -3,6 +3,14 @@
 Each release has a section here. The version in `package.json` selects the
 section for the next release. See [docs/release.md](docs/release.md).
 
+## 1.1.0
+
+- **A wrong link in a family.** A member can remove a link of the tree
+  that is not correct, for example a mother that a member added as a
+  sister. The page of a person has the link "Remove a link" below the
+  family. The two people stay on the tree, and the member can put the link
+  back.
+
 ## 1.0.0
 
 The first release. One install is the private site of one family, on the

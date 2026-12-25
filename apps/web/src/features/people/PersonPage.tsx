@@ -498,6 +498,15 @@ export function PersonPage({
               <ButtonLink to={`/person/${person.id}/add/child`} plain>
                 Add a child
               </ButtonLink>
+              {family.parents.length +
+                family.partners.length +
+                family.siblings.length +
+                family.children.length >
+                0 && (
+                <ButtonLink to={`/person/${person.id}/family`} plain>
+                  Remove a link
+                </ButtonLink>
+              )}
             </div>
           </Section>
 

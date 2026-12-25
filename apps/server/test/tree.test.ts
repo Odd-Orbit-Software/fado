@@ -643,3 +643,84 @@ describe("the dates in the life of a person", () => {
     ).toBe(403);
   });
 });
+
+describe("a link of the family that is not correct", () => {
+  const links = async () =>
+    (await tree()).parentLinks.map((link: { parentId: string; childId: string }) => [
+      link.parentId,
+      link.childId,
+    ]);
+
+  it("removes a person from the children of two parents as one change, with an undo", async () => {
+    const tom = await add("Tom");
+    const kit = await add("Kit", { as: "partner", of: tom });
+    const nora2 = await add("Orla", { as: "child", of: tom });
+    await nora.mutate("tree.addParentLink", { parentId: kit, childId: nora2 });
+    // A member added the mother of Orla as a sister of Orla.
+    const mam = await add("Mam", { as: "child", of: tom });
+    await nora.mutate("tree.addParentLink", { parentId: kit, childId: mam });
+    expect(await links()).toHaveLength(4);
+
+    const removed = await nora.mutate("tree.removeParents", {
+      childId: mam,
+      parentIds: [tom, kit],
+    });
+    expect(removed.message).toBeUndefined();
+    expect(await links()).toEqual(
+      expect.arrayContaining([
+        [tom, nora2],
+        [kit, nora2],
+      ]),
+    );
+    expect(await links()).toHaveLength(2);
+    // The two people stay on the tree.
+    expect((await tree()).people).toHaveLength(4);
+
+    const changes = (await nora.query("tree.history")).data;
+    expect(changes[0].summary).toBe(
+      "removed the links from the parents Tom Kelly and Kit Kelly to Mam Kelly",
+    );
+
+    // The member then adds the correct link.
+    expect(
+      (await nora.mutate("tree.addParentLink", { parentId: mam, childId: nora2, kind: "step" }))
+        .message,
+    ).toBeUndefined();
+
+    await nora.mutate("tree.undo", { actionId: removed.data.actionId });
+    expect(await links()).toHaveLength(5);
+  });
+
+  it("refuses a link that the tree does not have, and removes nothing", async () => {
+    const tom = await add("Tom");
+    const kit = await add("Kit");
+    const orla = await add("Orla", { as: "child", of: tom });
+    const result = await nora.mutate("tree.removeParents", {
+      childId: orla,
+      parentIds: [tom, kit],
+    });
+    expect(result.status).toBe(404);
+    expect(await links()).toHaveLength(1);
+    expect(
+      (await t.browser().mutate("tree.removeParents", { childId: orla, parentIds: [tom] })).status,
+    ).toBe(401);
+  });
+
+  it("stops a member when an admin locked the parent or the child", async () => {
+    const tom = await add("Tom");
+    const orla = await add("Orla", { as: "child", of: tom });
+    const admin = await t.addAccount({ email: "admin@example.com", name: "Ann", role: "admin" });
+    const ann = t.browser();
+    await ann.signInAs(admin.id);
+    await ann.mutate("tree.setLocked", { id: tom, locked: true });
+    expect(
+      (await nora.mutate("tree.removeParentLink", { parentId: tom, childId: orla })).status,
+    ).toBe(403);
+    expect(
+      (await ann.mutate("tree.removeParentLink", { parentId: tom, childId: orla })).status,
+    ).toBe(200);
+    expect((await nora.query("tree.history")).data[0].summary).toBe(
+      "removed the link from the parent Tom Kelly to Orla Kelly",
+    );
+  });
+});

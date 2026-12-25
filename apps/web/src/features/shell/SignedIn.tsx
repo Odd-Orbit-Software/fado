@@ -479,8 +479,14 @@ function Pages({ family, account }: { family: Family; account: Account }) {
         await refreshTree();
       },
       async removeCouple(personId, partnerId) {
-        await ask(client.tree.removeCouple.mutate({ personId, partnerId }));
+        const { actionId } = await ask(client.tree.removeCouple.mutate({ personId, partnerId }));
         await refreshTree();
+        return actionId;
+      },
+      async removeParents(childId, parentIds) {
+        const { actionId } = await ask(client.tree.removeParents.mutate({ childId, parentIds }));
+        await refreshTree();
+        return actionId;
       },
       async askStory(personId, question) {
         return (await ask(client.story.ask.mutate({ personId, ...question }))).toName;

@@ -12,6 +12,7 @@ import { useGo } from "../../lib/route.tsx";
 import { ButtonLink, PageTitle, uiStyles as ui } from "../../ui/ui.tsx";
 import type { PersonPhotoView } from "../albums/words.ts";
 import { type CoupleFacts, CouplePage } from "../people/CouplePage.tsx";
+import { FamilyLinksPage } from "../people/FamilyLinksPage.tsx";
 import { LifeDateForm } from "../people/LifeDateForm.tsx";
 import { PersonForm } from "../people/PersonForm.tsx";
 import type { PersonFileView } from "../people/PersonMedia.tsx";
@@ -23,7 +24,7 @@ import { namesOf } from "../you/who.ts";
 import { type TreeChange, TreePage } from "./TreePage.tsx";
 
 const PERSON =
-  /^\/person\/([^/]+)(?:\/(edit|add\/(parent|partner|child)|ask(?:\/(\d{4}))?|couple\/([^/]+)|date\/([^/]+)))?$/;
+  /^\/person\/([^/]+)(?:\/(edit|add\/(parent|partner|child)|ask(?:\/(\d{4}))?|couple\/([^/]+)|date\/([^/]+)|family))?$/;
 
 /** The drawing of the tree that starts from one person. */
 const FROM = /^\/tree\/from\/([^/]+)$/;
@@ -92,8 +93,10 @@ export type TreeActions = {
   removeDate(dateId: string): Promise<void>;
   /** Changes the facts of two partners as a couple. */
   setCouple(personId: string, partnerId: string, facts: CoupleFacts): Promise<void>;
-  /** Removes the link between two partners. */
-  removeCouple(personId: string, partnerId: string): Promise<void>;
+  /** Removes the link between two partners. Gives the id of the action, for an undo. */
+  removeCouple(personId: string, partnerId: string): Promise<string>;
+  /** Removes a child from one parent or from more. Gives the id of the action, for an undo. */
+  removeParents(childId: string, parentIds: string[]): Promise<string>;
   /** Asks a member for a story of a person. Gives the name of the member. */
   askStory(personId: string, question: StoryQuestion): Promise<string>;
 };
@@ -303,6 +306,30 @@ export function useTreePage({
             await actions.removeCouple(id, partnerId);
             go(home);
           }}
+        />
+      ),
+    };
+  }
+  if (form === "family") {
+    const parentsOf = (childId: string) =>
+      new Set(
+        tree.parentLinks.filter((link) => link.childId === childId).map((link) => link.parentId),
+      );
+    const mine = parentsOf(id);
+    return {
+      title: `The family of ${firstName(person)}`,
+      page: (
+        <FamilyLinksPage
+          key={path}
+          person={person}
+          family={relativesOf(tree, id)}
+          sharedParents={(sibling) => {
+            const theirs = parentsOf(sibling.id);
+            return tree.people.filter((one) => mine.has(one.id) && theirs.has(one.id));
+          }}
+          onRemoveParents={actions.removeParents}
+          onRemoveCouple={actions.removeCouple}
+          onUndo={actions.undo}
         />
       ),
     };

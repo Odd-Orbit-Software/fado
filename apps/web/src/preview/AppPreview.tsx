@@ -290,7 +290,8 @@ function Pages({ query, path }: { query: URLSearchParams; path: string }) {
     members: members.filter((one) => one.id !== account.id),
     actions: {
       setCouple: () => pretend(),
-      removeCouple: () => pretend(),
+      removeCouple: () => pretend().then(() => "a9"),
+      removeParents: () => pretend().then(() => "a9"),
       askStory: (_id, question) =>
         pretend(question.question).then(
           () => members.find((one) => one.id === question.toAccountId)?.name ?? "The member",

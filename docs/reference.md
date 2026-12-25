@@ -66,6 +66,17 @@ A GEDCOM file or two members can put the same person on the tree two times. `tre
 - **Not the same person:** the site refuses two people of one line of the family, and two partners.
 - **Undo:** one undo makes two entries again, with their facts, their family and their files. The photos and the stories stay with the entry that stayed.
 
+## A link of the family that is not correct
+
+A member can add a link that is not correct, for example the mother of a person as a sister. The page of a person has the link "Remove a link" below the family. It opens the page `/person/<id>/family`.
+
+- **The page:** it shows the parents, the partners, the children, and the brothers and sisters of the person. Each row has the button "Remove the link". The page asks one time before it removes the link.
+- **The people stay:** the page removes only the link. The two people stay on the tree. The member then adds the correct link with "Add a parent", "Add a partner" or "Add a child". The form has the list "Is the parent on the tree already?".
+- **A brother or a sister:** the tree has no link between two siblings. It finds them from the parents. Thus the page removes the brother or the sister from the children of the parents that the two people have together. The row says which parents.
+- **Undo:** after the removal, the page shows the button "Put the link back". Each removal is also in the history of the tree.
+- **Locked person:** only an admin removes a link of a locked person.
+- **Procedures:** `tree.removeParents` removes one child from one parent or more as one change. `tree.removeCouple` removes the link between two partners.
+
 ## Dates in the life of a person
 
 The page of a person has the list "The years of". The tree gives most of its lines: the birth, the wedding, the births of children and grandchildren, and the deaths. A member adds the other dates, for example "Moved to Dublin" or "Finished college". The table is `person_milestone`. The procedures are `tree.addMilestone`, `tree.updateMilestone` and `tree.removeMilestone`.
