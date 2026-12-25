@@ -17,7 +17,7 @@ Claude recommended this stack. The owner accepted it on 2026-12-23.
 - **Database:** PostgreSQL. Background jobs (email, thumbnails, reminders) use the database. The stack has no Redis.
 - **Story editor:** one plain text field. The first plan named Tiptap. The owner accepted the plain field on 2026-12-24: "thats honestly a fine thing, we can maybe later attach photos to the stories after". The site asks who each name in the text is. It also asks about the words for the relatives of the writer, such as "Mam" and "my brother". The owner asked for that on 2026-12-24.
 - **Deployment:** one `docker compose` file. Caddy supplies HTTPS for the family domain.
-- **Email:** the app sends email through SMTP. The SMTP settings are in the configuration.
+- **Email:** the app sends email through SMTP. The SMTP settings are in the configuration. Each email has the look of the family site: the tree rings and the crest.
 
 The owner has little experience of TypeScript on the server. Review this choice after the first milestone (accounts, invites and the login page).
 

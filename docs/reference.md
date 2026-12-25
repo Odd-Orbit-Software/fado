@@ -280,6 +280,23 @@ The frame of each page has a link to the search. `apps/server/src/features/searc
 - **No news, no email:** in a week with nothing new, the server sends no email.
 - **Stop:** a member stops the weekly email on the page "You".
 
+## The look of the emails
+
+Each email of the site has two forms: text with no HTML, and HTML with the look of the family site. A mail program shows the HTML form when it can. The code is in `apps/server/src/mail`.
+
+| Look      | Emails                                                                                              | What it is                                                                                                                                      |
+| --------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| The heart | The sign-in link, the invite, the link for a new email address and the notice of a changed address. | The sign-in page as an email: the crest at the heart of the rings, centred words and a black button.                                            |
+| The core  | The emails about events, the weekly email and the requests for a story or a recipe.                 | A letter. At the top is the strip from the heart of the tree to the bark, with the years below it. The button has the deep colour of the crest. |
+
+- **The crest:** the picture at the top shows the crest of the family. A family with no crest gets its initials, as on the sign-in page. If the tool has no picture of a letter, the heart has a black dot.
+- **The years:** the strip has the years 1900, 1950 and 2000. The bark has the present year.
+- **The picture is in the email:** the server puts the picture in each email. Thus a mail program shows it with no request to the site, and the site does not learn who opened an email. A picture is 20 to 100 KB.
+- **Typefaces:** some mail programs get the two typefaces of the site from the address `/fonts` of the site, for example Apple Mail. The other mail programs show Georgia and a system typeface.
+- **The button:** each email has one button at most. The address of the button is also text at the end of the email, for a mail program that shows no button.
+- **Dark mode:** the emails ask for the light look. Some mail programs make the page dark and keep the picture white.
+- **If the picture fails:** the server sends the email with no picture. An email does not wait for a picture.
+
 ## Removed things
 
 When a member removes an album, a photo, a story, a recipe, a recording or an event, the site keeps the rows and the files. `apps/server/src/features/bin/router.ts` gives the removed things to an admin.

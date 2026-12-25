@@ -633,6 +633,19 @@ The shared stage for each page before sign-in (`apps/web/src/features/rings/Ring
 - **Answer:** an answer has the place of the form: a Stage headline, one paragraph and one button.
 - **What's inside:** a Stage headline, a list of four lines and the "Made with" line (`Inside.tsx`).
 
+### Emails
+
+An email has the look of one of the two contexts (`apps/server/src/mail/html.ts`). The page is white and 600px wide at most. Each style is on its element, because many mail programs read no style sheet.
+
+- **Heart email:** for an email that opens the door: the sign-in link, the invite and the two emails about an email address. It follows the sign-in page. The picture at the top is 600 by 280: the rings past each edge, with the crest at the heart. Below it is the family name (Brygada 600, 30px). Then comes a title (Commissioner 700, 22px) and centred text in a column of 430px. The button is black and 380px wide at most, with words in 700.
+- **Core email:** for an email from inside the site: events, the weekly email and the requests. It is a letter with a left alignment. The picture at the top is 600 by 145. The crest is at the heart on the left, and the rings go out to the bark on the right. The years 1900, 1950, 2000 and the present year are below their rings. Below the picture is the family name (Brygada 600, 21px). Then comes a title (Brygada 500, 38px, and 33px on a phone) and the text. The button has the deep colour, with words in 600.
+- **Pictures:** `tools/make-mail-art.mjs` makes the ring pictures, the years and the letters of the initials. The server puts the crest on the picture (`apps/server/src/mail/art.ts`). Text in a picture is only the years and the initials.
+- **Rows:** a list is rows with a line of 1px in Line Grey between them. A row has a first line in 600 and a second line in Soft Grey at 15px. A row with a page is a link with no underline.
+- **Words of a member:** a question from a member is in Brygada 400 at 18.5px, as a story.
+- **Last part:** small lines in Soft Grey at 14.5px. In a core email a line of 1px in Line Grey is above them. The link that stops an email is here.
+- **One button:** an email has one button at most. Do not add a second button or a coloured panel.
+- **No gold:** an email does not use the bright colour. The crest and the button are its only colour.
+
 ### Differences between the two contexts
 
 | Part | Before sign-in | After sign-in |

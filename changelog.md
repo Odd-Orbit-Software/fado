@@ -3,6 +3,17 @@
 Each release has a section here. The version in `package.json` selects the
 section for the next release. See [docs/release.md](docs/release.md).
 
+## 1.2.0
+
+- **Emails with the look of the site.** Each email now has the tree rings
+  and the crest of the family. The sign-in link, the invite and the emails
+  about an email address look like the sign-in page. The other emails are
+  a letter with the rings from the heart of the tree to the bark. These
+  are the emails about events, the weekly email, and the requests for a
+  story or a recipe. Each email has one clear button. The text form of
+  each email stays.
+- The weekly email shows each new thing as a row with its name.
+
 ## 1.1.0
 
 - **A wrong link in a family.** A member can remove a link of the tree

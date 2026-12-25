@@ -13,6 +13,8 @@ beforeEach(async () => {
   await mkdir(path.join(webDist, "assets"));
   await writeFile(path.join(webDist, "index.html"), "<!doctype html><title>Family</title>");
   await writeFile(path.join(webDist, "assets", "index-abc123.js"), "console.log(1);");
+  await mkdir(path.join(webDist, "fonts"));
+  await writeFile(path.join(webDist, "fonts", "commissioner-latin-normal.woff2"), "font");
   t = await startTestApp({ webDist });
 });
 afterEach(async () => {
@@ -36,6 +38,17 @@ describe("the headers that protect the family", () => {
       expect(page.headers["x-frame-options"]).toBe("DENY");
       expect(page.headers["x-robots-tag"]).toBe("noindex, nofollow");
     }
+  });
+
+  it("lets a mail program on a different address get the typefaces", async () => {
+    const font = await get("/fonts/commissioner-latin-normal.woff2");
+    expect(font.statusCode).toBe(200);
+    expect(font.headers["access-control-allow-origin"]).toBe("*");
+    expect(font.headers["cache-control"]).toBe("public, max-age=604800");
+    // No other file has this header.
+    expect((await get("/assets/index-abc123.js")).headers["access-control-allow-origin"]).toBe(
+      undefined,
+    );
   });
 
   it("lets a browser keep a built file for a year", async () => {

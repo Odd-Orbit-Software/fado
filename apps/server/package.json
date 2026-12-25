@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:seed": "node src/seed/run.ts"
+    "db:seed": "node src/seed/run.ts",
+    "mail:samples": "node --env-file-if-exists=../../.env src/mail/send-samples.ts"
   },
   "dependencies": {
     "@app/shared": "workspace:*",

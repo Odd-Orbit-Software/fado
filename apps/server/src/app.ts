@@ -180,6 +180,12 @@ export async function buildApp(options: AppOptions) {
             ? "public, max-age=31536000, immutable"
             : "no-cache",
         );
+        // The typefaces have no hash in their names. A mail program on a different
+        // address reads them for the emails of the site, so each origin can get them.
+        if (file.includes(`${path.sep}fonts${path.sep}`)) {
+          response.header("cache-control", "public, max-age=604800");
+          response.header("access-control-allow-origin", "*");
+        }
       },
     });
   }

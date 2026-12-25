@@ -158,6 +158,34 @@ The pages after the login draw a person as the cross-section of a tree. One ring
 - `packages/shared/src/lifeline.ts` finds the length of a life, the close family, the dated events of a life and the generation of each person. It has no database code. `packages/shared/test/lifeline.test.ts` tests it.
 - On the tree page, the year control shows each small trunk as large as it was in the chosen year.
 
+## Emails
+
+In development the server sends each email to Mailpit. Open `http://localhost:54326` to read them.
+
+This command sends one example of each email, with the look of the family in the development database:
+
+```sh
+pnpm --filter @app/server mail:samples you@example.com
+```
+
+The pictures of the emails are in `apps/server/src/mail/art`. A tool makes them from the full ring plate and the typefaces of the site:
+
+```sh
+node tools/make-mail-art.mjs
+```
+
+| File          | Contents                                                                   |
+| ------------- | -------------------------------------------------------------------------- |
+| `heart.png`   | The rings around the heart of the tree, for the heart emails.              |
+| `core.png`    | The strip from the heart to the bark, with the years 1900, 1950 and 2000.  |
+| `years.png`   | One row for each year from 2026 to 2145. The server adds the present year. |
+| `letters.png` | The capital letters for the initials of a family with no crest.            |
+| `art.json`    | The sizes and the places of the pieces.                                    |
+
+The server has no typeface, so the tool draws each piece of text as a picture. Run the tool again after a change to a ring plate or to a typeface. Do not edit a picture by hand.
+
+The build of the web app puts the typefaces in `dist/fonts` with no hash in their names. The emails name these addresses, so do not change the names.
+
 ## Typefaces
 
 The site uses two typefaces with the SIL Open Font License. The files are in `apps/web/src/assets/fonts`, and `apps/web/src/styles/base.css` declares them.

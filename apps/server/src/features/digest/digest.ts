@@ -11,7 +11,7 @@ import {
   story,
   treeChange,
 } from "../../db/schema.ts";
-import { digestMail } from "../../mail/templates.ts";
+import { type DigestLine, digestMail } from "../../mail/templates.ts";
 import type { Services } from "../../trpc/trpc.ts";
 import { photoPageOf } from "../albums/router.ts";
 
@@ -22,7 +22,7 @@ const FIRST_HOUR = 8;
 const DAY = 24 * 60 * 60 * 1000;
 
 /** One line of the weekly email. `by` is the member who did it: that member does not read about it. */
-type News = { by: string | null; text: string; url?: string };
+type News = DigestLine & { by: string | null };
 
 const many = (number: number, one: string, more: string) =>
   `${number.toLocaleString("en-GB")} ${number === 1 ? one : more}`;
@@ -54,6 +54,8 @@ export async function newsOf(
     news.push({
       by: row.by,
       text: `${row.byName ?? "A member"} added ${many(row.total, "photo", "photos")} to the album “${row.albumName}”:`,
+      title: row.albumName,
+      line: `${many(row.total, "new photo", "new photos")} in this album. ${row.byName ?? "A member"} added them.`,
       url: `${site}/photos/${row.albumId}`,
     });
   }
@@ -68,6 +70,8 @@ export async function newsOf(
     news.push({
       by: row.by,
       text: `${row.byName ?? "A member"} wrote the story “${row.title}”:`,
+      title: row.title,
+      line: `A new story. ${row.byName ?? "A member"} wrote it.`,
       url: `${site}/stories/${row.id}`,
     });
   }
@@ -82,6 +86,8 @@ export async function newsOf(
     news.push({
       by: row.by,
       text: `${row.byName ?? "A member"} added the recipe “${row.title}”:`,
+      title: row.title,
+      line: `A new recipe. ${row.byName ?? "A member"} added it.`,
       url: `${site}/recipes/${row.id}`,
     });
   }
@@ -131,22 +137,29 @@ export async function newsOf(
     );
   for (const row of comments) {
     const wrote = `${row.byName ?? "A member"} wrote ${many(row.total, "comment", "comments")}`;
+    const line = `${many(row.total, "new comment", "new comments")} from ${row.byName ?? "a member"}.`;
     news.push(
       row.storyId !== null
         ? {
             by: row.by,
             text: `${wrote} on the story “${row.storyTitle}”:`,
+            title: row.storyTitle ?? "A story",
+            line,
             url: `${site}/stories/${row.storyId}`,
           }
         : row.recipeId !== null
           ? {
               by: row.by,
               text: `${wrote} on the recipe “${row.recipeTitle}”:`,
+              title: row.recipeTitle ?? "A recipe",
+              line,
               url: `${site}/recipes/${row.recipeId}`,
             }
           : {
               by: row.by,
               text: `${wrote} on a photo:`,
+              title: "A photo",
+              line,
               url: `${site}${photoPageOf({
                 id: row.photoId ?? "",
                 albumId: row.photoAlbumId,
@@ -176,6 +189,8 @@ export async function newsOf(
     news.push({
       by: row.by,
       text: `${row.byName ?? "A member"} added ${many(row.total, "person", "people")} to the family tree:`,
+      title: "The family tree",
+      line: `${many(row.total, "new person", "new people")}. ${row.byName ?? "A member"} added them.`,
       url: `${site}/tree`,
     });
   }
@@ -186,7 +201,12 @@ export async function newsOf(
     .where(and(gte(account.createdAt, since), lt(account.createdAt, now)))
     .orderBy(asc(account.createdAt));
   for (const row of joined) {
-    news.push({ by: row.id, text: `${row.name} joined the site.` });
+    news.push({
+      by: row.id,
+      text: `${row.name} joined the site.`,
+      title: row.name,
+      line: "A new member of the site.",
+    });
   }
 
   // The events of the next week are for each member. They are not news, so they do not start an email.
@@ -198,6 +218,8 @@ export async function newsOf(
     .orderBy(asc(event.date), asc(event.time));
   const coming = soon.map((row) => ({
     text: `${row.title}, ${eventWhenWords(row)}:`,
+    title: row.title,
+    line: row.place === "" ? eventWhenWords(row) : `${eventWhenWords(row)}. ${row.place}`,
     url: `${site}/events/${row.id}`,
   }));
   return { news, coming };
